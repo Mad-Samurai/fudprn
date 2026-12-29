@@ -33,7 +33,9 @@
   header h1 { margin: 0; font-size: 18px; letter-spacing: .01em; }
   header h1 span { color: var(--accent); font-weight: 500; font-size: 13px; margin-left: 6px; }
   header .grow { flex: 1; }
-  #toast { min-height: 20px; padding: 0 16px; margin-top: 6px; color: var(--warn); font-size: 13px; }
+  #toast { position: fixed; left: 50%; bottom: 18px; transform: translateX(-50%); z-index: 30; max-width: min(92vw, 760px); padding: 9px 14px; border-radius: 10px; background: #2a2210; border: 1px solid #7a6430; color: var(--warn); font-size: 13.5px; box-shadow: 0 8px 30px rgba(0, 0, 0, .45); }
+  #toast:empty { display: none; }
+  .chip.recchip { background: var(--rec); border-color: var(--rec); color: #fff; font-weight: 700; cursor: pointer; }
 
   main { padding: 8px 16px 24px; display: grid; gap: 12px; max-width: 1800px;
     grid-template-columns: minmax(0, 1fr) 340px minmax(0, 1fr);
@@ -102,6 +104,7 @@
   #btnRec.on { background: var(--rec); border-color: var(--rec); color: #fff; }
   #recStatus { font-size: 12.5px; color: var(--muted); flex: 1; min-width: 150px; }
   #recStatus b { font: 600 13px ui-monospace, Consolas, monospace; color: var(--text); }
+  #recStatus.err { color: var(--bad); }
   .opts { margin-top: 10px; font-size: 12.5px; color: var(--muted); display: flex; flex-direction: column; gap: 3px; }
 
   #library { grid-area: lib; }
@@ -134,6 +137,7 @@
   <span class="chip" id="midiChip">Controller: not connected</span>
   <button id="btnMidi">Connect FLX4</button>
   <span class="grow"></span>
+  <span class="chip recchip" id="recChip" hidden title="Recording. Click to stop">● REC 0:00</span>
   <span class="chip" id="audioChip">Audio: off</span>
   <select id="outSel" title="Sound output"><option value="default">Default output</option></select>
   <button id="btnNames" title="Lists your sound devices by name (uses the microphone permission only to read names)">Show device names</button>
@@ -235,6 +239,7 @@ class DeckPlayer extends AudioWorkletProcessor {
     this.fL = new Float32Array(this.F); this.fR = new Float32Array(this.F); this.fi = this.F;
     // key lock
     this.keylock = false; this.kl = false;
+    this.seq = 0; // number of the latest seek or load, echoed in each report
     let N = 1; while (N < 0.04 * sr) N <<= 1;          // grain length: 2048 samples at 44.1 or 48 kHz
     this.N = N; this.H = N >> 1; this.tol = N >> 3; this.D = 4; // a ±5 ms search keeps kicks within a few ms of the beat
     this.win = new Float32Array(N);
@@ -251,13 +256,14 @@ class DeckPlayer extends AudioWorkletProcessor {
   cmd(m) {
     switch (m.type) {
       case 'load':
+        this.seq = m.seq || 0;
         this.L = m.L; this.R = m.R; this.n = m.L.length;
         this.pos = 0; this.v = 0; this.g = 0; this.playing = false; this.loopOn = false; this.scratching = false; this.ended = false;
         this.kl = false; this.fi = this.F;
         break;
       case 'play': if (this.n) { this.playing = true; this.ended = false; } break;
       case 'pause': this.playing = false; break;
-      case 'seek': this.jump(Math.max(0, Math.min(this.n - 1, m.pos))); this.ended = false; break;
+      case 'seek': this.seq = m.seq || 0; this.jump(Math.max(0, Math.min(this.n - 1, m.pos))); this.ended = false; break;
       case 'rate': this.rate = m.rate; break;
       case 'bend': this.bend = m.bend; break;
       case 'keylock': this.keylock = !!m.on; break;
@@ -277,7 +283,7 @@ class DeckPlayer extends AudioWorkletProcessor {
     if (this.kl) this.prime();
   }
   report() {
-    this.port.postMessage({ type: 'pos', pos: this.pos, v: this.v, playing: this.playing, ended: this.ended, keylocked: this.kl, t: currentTime });
+    this.port.postMessage({ type: 'pos', pos: this.pos, v: this.v, playing: this.playing, ended: this.ended, keylocked: this.kl, t: currentTime, seq: this.seq });
   }
   // Source index for a position, following the loop when it's on.
   at(i) {
@@ -962,6 +968,7 @@ function tempo(x, sr) {
   function posNow(d) { return clamp(d.pos + d.v * (now() - d.reportT), 0, d.duration || 0); }
 
   function onReport(d, m) {
+    if ((m.seq || 0) < (d.seq || 0)) return; // sent before the latest seek or load reached the player
     d.pos = m.pos / d.sr; d.v = m.v; d.reportT = m.t; d.keylocked = m.keylocked;
     if (m.ended && d.playing) { d.playing = false; d.playLatch = false; refreshDeck(d); }
   }
@@ -976,7 +983,8 @@ function tempo(x, sr) {
     if (!d.track) return;
     sec = clamp(sec, 0, Math.max(0, d.duration - 0.001));
     d.pos = sec; d.reportT = now();
-    post(d, { type: 'seek', pos: sec * d.sr });
+    d.seq = (d.seq || 0) + 1;
+    post(d, { type: 'seek', pos: sec * d.sr, seq: d.seq });
   }
 
   // ---------- tempo, sync and key lock
@@ -1309,7 +1317,8 @@ function tempo(x, sr) {
     const R = (buf.numberOfChannels > 1 ? buf.getChannelData(1) : buf.getChannelData(0)).slice();
     const mono = new Float32Array(L.length);
     for (let i = 0; i < L.length; i++) mono[i] = (L[i] + R[i]) * 0.5;
-    d.node.port.postMessage({ type: 'load', L, R }, [L.buffer, R.buffer]); // hand the audio to the player without copying
+    d.seq = (d.seq || 0) + 1;
+    d.node.port.postMessage({ type: 'load', L, R, seq: d.seq }, [L.buffer, R.buffer]); // hand the audio to the player without copying
     Object.assign(d, { track: item, key, duration: buf.duration, pos: 0, v: 0, reportT: now(), playing: false,
       cue: 0, hot: Array(8).fill(null), loop: { on: false, in: null, out: null }, loopBeats: null,
       bpm: null, firstBeat: 0, an: null, cuePreview: false, hotPreview: -1, playLatch: false, scratching: false, bend: 0, phaseAdj: 0 });
@@ -1548,35 +1557,57 @@ function tempo(x, sr) {
     }
     throw new Error('too many recordings this minute');
   }
+  function recMessage(text, isErr) {
+    const st = $('recStatus');
+    st.textContent = text;
+    st.classList.toggle('err', !!isErr);
+    if (isErr) toast(text, 9000);
+  }
+  // Chrome only shows its permission prompts and file dialogs during a click, and a prompt can use the click up.
+  const clickStillActive = () => !navigator.userActivation || navigator.userActivation.isActive;
   async function startRec() {
-    if (Rec.on || Rec.stopping) return;
-    await startAudio();
-    let handle = null, where = '', name = mixName(1), inLibrary = false;
+    if (Rec.on || Rec.stopping || Rec.opening) return;
+    Rec.opening = true;
     try {
-      if (Lib.dir && Lib.dir.getDirectoryHandle) {
-        let perm = Lib.dir.queryPermission ? await Lib.dir.queryPermission({ mode: 'readwrite' }) : 'granted';
-        if (perm !== 'granted' && Lib.dir.requestPermission) perm = await Lib.dir.requestPermission({ mode: 'readwrite' });
+      let handle = null, where = '', name = mixName(1), inLibrary = false;
+      if (Lib.dir && Lib.dir.getDirectoryHandle && !Rec.pickNext) {
+        let perm = 'granted';
+        try {
+          if (Lib.dir.queryPermission) perm = await Lib.dir.queryPermission({ mode: 'readwrite' });
+          if (perm !== 'granted' && Lib.dir.requestPermission) perm = await Lib.dir.requestPermission({ mode: 'readwrite' });
+        } catch (e) { perm = 'denied'; }
         if (perm === 'granted') {
           const mixes = await Lib.dir.getDirectoryHandle('Mixes', { create: true });
           ({ name, handle } = await uniqueFile(mixes));
           where = `${Lib.dir.name}/Mixes/${name}`; inLibrary = true;
+        } else {
+          Rec.pickNext = true; // from now on, ask where to save instead
+          if (!window.showSaveFilePicker || !clickStillActive()) {
+            recMessage(`Chrome didn't allow saving into your “${Lib.dir.name}” folder, so nothing is recording yet. Press REC again to choose where to save the mix.`, true);
+            return;
+          }
         }
       }
-      if (!handle && window.showSaveFilePicker) {
-        handle = await window.showSaveFilePicker({ suggestedName: name, types: [{ description: 'WAV audio', accept: { 'audio/wav': ['.wav'] } }] });
+      if (!handle) {
+        if (!window.showSaveFilePicker) { recMessage("This browser can't save files, so it can't record. Use Chrome or Edge.", true); return; }
+        try {
+          handle = await window.showSaveFilePicker({ suggestedName: name, startIn: Lib.dir || 'music', id: 'mixes', types: [{ description: 'WAV audio', accept: { 'audio/wav': ['.wav'] } }] });
+        } catch (e) {
+          if (e && e.name === 'AbortError') { recMessage('No file chosen, so nothing is recording. Press REC to try again.'); return; }
+          if (e && e.name === 'SecurityError') { recMessage('Nothing is recording yet. Press REC once more to choose where to save the mix.', true); return; }
+          throw e;
+        }
         name = handle.name; where = handle.name;
       }
+      await startAudio();
+      const writer = await handle.createWritable();
+      await writer.write(wavHeader(0, A.ctx.sampleRate));
+      Object.assign(Rec, { on: true, writer, handle, bytes: 0, chain: Promise.resolve(), sr: A.ctx.sampleRate, where, name, err: null, started: performance.now(), inLibrary, rebuilt: false, last: null });
+      A.recNode.port.postMessage('start');
+      paintRec();
     } catch (e) {
-      if (e && e.name === 'AbortError') return;
-      toast('Could not create the recording file: ' + (e && e.message)); return;
-    }
-    if (!handle) { toast('This browser cannot save files. Use Chrome or Edge.'); return; }
-    let writer;
-    try { writer = await handle.createWritable(); await writer.write(wavHeader(0, A.ctx.sampleRate)); }
-    catch (e) { toast('Could not write the recording file: ' + (e && e.message)); return; }
-    Object.assign(Rec, { on: true, writer, handle, bytes: 0, chain: Promise.resolve(), sr: A.ctx.sampleRate, where, name, err: null, started: performance.now(), inLibrary });
-    A.recNode.port.postMessage('start');
-    paintRec();
+      recMessage('Recording could not start: ' + ((e && e.message) || e), true);
+    } finally { Rec.opening = false; }
   }
   function onRecData(f32) {
     if (!Rec.on && !Rec.stopping) return;
@@ -1588,7 +1619,7 @@ function tempo(x, sr) {
     Rec.chain = Rec.chain.then(() => w.write(pcm.buffer)).catch((e) => { Rec.err = e; });
   }
   async function stopRec() {
-    if (!Rec.on) return;
+    if (!Rec.on || Rec.stopping) return;
     Rec.on = false; Rec.stopping = true;
     paintRec();
     await new Promise((res) => { Rec.onStopped = res; A.recNode.port.postMessage('stop'); setTimeout(res, 1500); });
@@ -1611,12 +1642,29 @@ function tempo(x, sr) {
     paintRec();
   }
   function paintRec() {
-    const b = $('btnRec'), s = $('recStatus');
+    const b = $('btnRec'), st = $('recStatus'), chip = $('recChip');
     b.classList.toggle('on', Rec.on);
     b.textContent = Rec.on ? '■ STOP' : '● REC';
-    if (Rec.on) s.innerHTML = `Recording <b>${fmtLong(Rec.bytes / (Rec.sr * 4))}</b> → ${escapeHTML(Rec.where)}`;
-    else if (Rec.stopping) s.textContent = 'Saving…';
-    else if (Rec.last) s.innerHTML = `Saved <b>${fmtLong(Rec.last.secs)}</b> → ${escapeHTML(Rec.last.where)}`;
+    chip.hidden = !Rec.on;
+    if (Rec.on) {
+      const secs = Rec.bytes / (Rec.sr * 4);
+      chip.textContent = '● REC ' + fmtLong(secs);
+      if (!Rec.bytes && performance.now() - Rec.started > 2500) {
+        // The recorder hands over sound every third of a second, silence included; nothing yet means it's stuck.
+        if (!Rec.rebuilt) { Rec.rebuilt = true; Rec.started = performance.now(); rebuildRecorder(); }
+        else { recMessage('No sound is reaching the recorder, so the file is empty. Press STOP, then REC again. If it keeps happening, tell Claude.', true); return; }
+      }
+      if (Rec.err) { recMessage('Writing the file failed (' + ((Rec.err && Rec.err.message) || Rec.err) + '). Press STOP.', true); return; }
+      st.classList.remove('err');
+      st.innerHTML = `Recording <b>${fmtLong(secs)}</b> · ${(Rec.bytes / 1048576).toFixed(1)} MB → ${escapeHTML(Rec.where)}<br><span class="muted">The file is finished when you press STOP.</span>`;
+    } else if (Rec.stopping) { st.classList.remove('err'); st.textContent = 'Saving…'; }
+    else if (Rec.last) { st.classList.remove('err'); st.innerHTML = `Saved <b>${fmtLong(Rec.last.secs)}</b> → ${escapeHTML(Rec.last.where)}`; }
+  }
+  function rebuildRecorder() {
+    try { A.masterLim.disconnect(A.recNode); } catch (e) { /* ignore */ }
+    try { A.recNode.disconnect(); } catch (e) { /* ignore */ }
+    buildRecorder();
+    A.recNode.port.postMessage('start');
   }
   const escapeHTML = (t) => String(t).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
   window.addEventListener('beforeunload', (e) => { if (Rec.on) { e.preventDefault(); e.returnValue = ''; } });
@@ -2094,6 +2142,7 @@ function tempo(x, sr) {
   $('hpmix').addEventListener('input', (e) => { setHpMix(e.target.value / 1000); saveSettings(); });
   $('mvol').addEventListener('input', (e) => { setMasterVol(e.target.value / 1000); saveSettings(); });
   $('btnRec').onclick = () => (Rec.on ? stopRec() : startRec());
+  $('recChip').onclick = () => stopRec();
   $('outSel').addEventListener('change', (e) => setOutput(e.target.value));
   $('btnNames').onclick = async () => {
     try { const s = await navigator.mediaDevices.getUserMedia({ audio: true }); s.getTracks().forEach((t) => t.stop()); }

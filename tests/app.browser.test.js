@@ -39,12 +39,18 @@ const FAKES = () => {
     };
   };
   const fileHandle = (path, name) => ({ kind: 'file', name, createWritable: async () => makeWriter(path), getFile: async () => { const f = window.__files[path]; return new File([f.bytes.slice(0, f.size)], name); } });
-  window.showSaveFilePicker = async (o) => fileHandle('picked/' + o.suggestedName, o.suggestedName);
-  window.__fakeDir = (name) => {
-    const files = new Map(), dirs = new Map();
+  window.__pickerCalls = 0;
+  window.showSaveFilePicker = async (o) => {
+    window.__pickerCalls++;
+    if (window.__pickerRefuseOnce) { window.__pickerRefuseOnce = false; throw new DOMException('Must be handling a user gesture to show a file picker.', 'SecurityError'); }
+    if (navigator.userActivation && !navigator.userActivation.isActive) throw new DOMException('Must be handling a user gesture to show a file picker.', 'SecurityError');
+    return fileHandle('picked/' + o.suggestedName, o.suggestedName);
+  };
+  window.__fakeDir = (name, opt) => {
+    const files = new Map(), dirs = new Map(), deny = !!(opt && opt.deny);
     const dir = {
       kind: 'directory', name,
-      queryPermission: async () => 'granted', requestPermission: async () => 'granted',
+      queryPermission: async () => (deny ? 'prompt' : 'granted'), requestPermission: async () => (deny ? 'denied' : 'granted'),
       async getDirectoryHandle(n, o) { if (!dirs.has(n)) { if (!(o && o.create)) throw new DOMException('no such folder', 'NotFoundError'); dirs.set(n, window.__fakeDir(name + '/' + n)); } return dirs.get(n); },
       async getFileHandle(n, o) { if (!files.has(n)) { if (!(o && o.create)) throw new DOMException('no such file', 'NotFoundError'); files.set(n, fileHandle(name + '/' + n, n)); } return files.get(n); },
       async *entries() { for (const [n, h] of files) yield [n, h]; for (const [n, h] of dirs) yield [n, h]; }
@@ -308,9 +314,13 @@ const FAKES = () => {
   // ---------- recording the mix
   await fire(0x90, 0x0B, 0x7F); await sleep(50);
   if (!(await st(1)).playing) { await fire(0x90, 0x0B, 0x7F); }
+  check('messages float at the bottom of the window, so they show wherever you have scrolled', await page.evaluate(() => getComputedStyle(document.getElementById('toast')).position === 'fixed'));
   await page.click('#btnRec'); await sleep(200);
   check('REC starts recording', (await page.textContent('#btnRec')).includes('STOP') && /Recording/.test(await page.textContent('#recStatus')), await page.textContent('#recStatus'));
+  check('a red REC light with the time shows in the header', await page.isVisible('#recChip') && /● REC \d+:\d\d/.test(await page.textContent('#recChip')), await page.textContent('#recChip'));
   await sleep(1500);
+  if (shots) { await page.locator('#btnRec').scrollIntoViewIfNeeded(); await page.screenshot({ path: path.join(shots, 'rec_on.png') }); }
+  check('status shows the time, size and where it is saving', /Recording \d+:\d\d · \d+\.\d MB → Mix /.test(await page.textContent('#recStatus')) && /finished when you press STOP/.test(await page.textContent('#recStatus')), await page.textContent('#recStatus'));
   await page.click('#btnRec');
   await page.waitForFunction(() => window.__app.Rec.last, null, { timeout: 5000 });
   const wav = await page.evaluate(() => {
@@ -336,6 +346,43 @@ const FAKES = () => {
   const mixes = await page.evaluate(() => Object.keys(window.__files).filter((p) => p.startsWith('Music/Mixes/')));
   check('recordings land in the Mixes folder with their own names', mixes.length === 2 && mixes.some((p) => / \(2\)\.wav$/.test(p)), mixes);
   check('a new mix shows up in the library', await page.evaluate(() => window.__app.Lib.items.some((i) => /^Mixes\/Mix .*\.wav$/.test(i.path))));
+  check('the header light goes away after STOP', !(await page.isVisible('#recChip')));
+  const picked = () => page.evaluate(() => window.__pickerCalls); // times the save box opened (same-minute names reuse a file)
+  const stopAndWait = async () => { await page.click('#btnRec'); await page.waitForFunction(() => window.__app.Rec.last, null, { timeout: 5000 }); };
+  // Chrome refuses to let the app save into the music folder, and its prompt used up the click:
+  // say so next to REC; the next press opens the save box
+  await page.evaluate(() => {
+    window.__app.Lib.dir = window.__fakeDir('Locked', { deny: true }); window.__app.Rec.last = null; window.__app.Rec.pickNext = false; window.__pickerCalls = 0;
+    Object.defineProperty(navigator, 'userActivation', { value: { isActive: false, hasBeenActive: true }, configurable: true });
+  });
+  await page.click('#btnRec'); await sleep(250);
+  check('refused folder permission is explained next to REC (and nothing records)', !(await page.evaluate(() => window.__app.Rec.on)) && /Press REC again/.test(await page.textContent('#recStatus')) && /err/.test(await page.getAttribute('#recStatus', 'class')), await page.textContent('#recStatus'));
+  if (shots) await page.screenshot({ path: path.join(shots, 'rec_refused.png') });
+  check('the save box is not tried once the click is used up (Chrome would refuse it)', (await page.evaluate(() => window.__pickerCalls)) === 0);
+  await page.evaluate(() => { delete navigator.userActivation; });
+  let pickedBefore = await picked();
+  await page.click('#btnRec'); await sleep(400);
+  check('the next REC opens the save box and records', await page.evaluate(() => window.__app.Rec.on) && (await picked()) === pickedBefore + 1);
+  await stopAndWait();
+  // Chrome refuses without using up the click: the save box opens in the same press
+  await page.evaluate(() => { window.__app.Rec.last = null; window.__app.Rec.pickNext = false; });
+  pickedBefore = await picked();
+  await page.click('#btnRec'); await sleep(400);
+  check('a refusal that leaves the click usable goes straight to the save box and records', await page.evaluate(() => window.__app.Rec.on) && (await picked()) === pickedBefore + 1);
+  await stopAndWait();
+  // The save box itself refuses this click: explain, and the next press works
+  await page.evaluate(() => { window.__app.Rec.last = null; window.__pickerRefuseOnce = true; });
+  await page.click('#btnRec'); await sleep(250);
+  check('a refused save box is explained (and nothing records)', !(await page.evaluate(() => window.__app.Rec.on)) && /Press REC once more/.test(await page.textContent('#recStatus')), await page.textContent('#recStatus'));
+  await page.click('#btnRec'); await sleep(400);
+  check('the press after that records', await page.evaluate(() => window.__app.Rec.on));
+  await stopAndWait();
+  // The recorder stops getting sound: the app notices within a few seconds and rebuilds it
+  await page.evaluate(() => { const A = window.__app.A; A.masterLim.disconnect(A.recNode); window.__app.Rec.last = null; });
+  await page.click('#btnRec'); await sleep(4500);
+  const stuck = await page.evaluate(() => ({ on: window.__app.Rec.on, bytes: window.__app.Rec.bytes, rebuilt: window.__app.Rec.rebuilt }));
+  check('a stuck recorder is noticed and rebuilt, and sound flows again', stuck.on && stuck.rebuilt && stuck.bytes > 0, stuck);
+  await stopAndWait();
 
   // ---------- AIFF-C float file at 48 kHz on deck 1
   await fire(0x90, 0x0B, 0x7F); await sleep(50);
