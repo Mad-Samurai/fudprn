@@ -35,6 +35,9 @@
   header .grow { flex: 1; }
   #toast { position: fixed; left: 50%; bottom: 18px; transform: translateX(-50%); z-index: 30; max-width: min(92vw, 760px); padding: 9px 14px; border-radius: 10px; background: #2a2210; border: 1px solid #7a6430; color: var(--warn); font-size: 13.5px; box-shadow: 0 8px 30px rgba(0, 0, 0, .45); }
   #toast:empty { display: none; }
+  .tip { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; margin: 10px 16px 0; padding: 10px 14px; border: 1px solid #7a6430; border-radius: 10px; background: #211c10; font-size: 13.5px; line-height: 1.45; }
+  .tip > span { flex: 1 1 360px; }
+  .tip code { font: 600 12.5px ui-monospace, Consolas, monospace; color: var(--accent); }
   .chip.recchip { background: var(--rec); border-color: var(--rec); color: #fff; font-weight: 700; cursor: pointer; }
 
   main { padding: 8px 16px 24px; display: grid; gap: 12px; max-width: 1800px;
@@ -143,6 +146,7 @@
   <button id="btnNames" title="Lists your sound devices by name (uses the microphone permission only to read names)">Show device names</button>
 </header>
 <div id="toast"></div>
+<div id="fsTip" class="tip" hidden><span id="fsTipText"></span><button id="fsTipCopy" hidden>Copy the brave://flags address</button><button id="fsTipHide">Hide</button></div>
 
 <main>
   <section id="waves">
@@ -593,6 +597,7 @@ function tempo(x, sr) {
   const BEAT_JUMPS = [-1, 1, -2, 2, -4, 4, -8, 8];
   const SCRATCH_SEC_PER_TICK = 1.8 / 720; // 720 jog ticks per turn at 33 1/3 rpm (same as Mixxx)
   const MAX_WAV_DATA = 0xFFFFFFFF - 44;
+  const MAX_DOWNLOAD_DATA = 2 * 1024 * 1024 * 1024; // a mix kept in the browser until STOP: about 3 hours
 
   const fmt = (s) => {
     if (!isFinite(s) || s < 0) s = 0;
@@ -1526,7 +1531,7 @@ function tempo(x, sr) {
   }
 
   // ---------- recording the mix
-  const Rec = { on: false, stopping: false, writer: null, bytes: 0, chain: Promise.resolve(), sr: 48000, where: '', name: '', err: null, onStopped: null, handle: null, inLibrary: false };
+  const Rec = { on: false, stopping: false, mode: 'file', writer: null, bytes: 0, chain: Promise.resolve(), sr: 48000, where: '', name: '', err: null, onStopped: null, handle: null, inLibrary: false, parts: [], partBytes: 0, blobs: [], url: null };
   function buildRecorder() {
     const ctx = A.ctx;
     A.recNode = new AudioWorkletNode(ctx, 'mix-recorder', { numberOfInputs: 1, numberOfOutputs: 1, outputChannelCount: [1], channelCount: 2, channelCountMode: 'explicit', channelInterpretation: 'discrete' });
@@ -1563,13 +1568,16 @@ function tempo(x, sr) {
     st.classList.toggle('err', !!isErr);
     if (isErr) toast(text, 9000);
   }
-  // Chrome only shows its permission prompts and file dialogs during a click, and a prompt can use the click up.
+  // Brave keeps the browser's file-saving feature (File System Access) switched off unless you turn it on.
+  const isBrave = !!(navigator.brave && navigator.brave.isBrave);
+  const browserName = isBrave ? 'Brave' : /Edg\//.test(navigator.userAgent) ? 'Edge' : 'Chrome';
+  // The browser only shows its permission prompts and file dialogs during a click, and a prompt can use the click up.
   const clickStillActive = () => !navigator.userActivation || navigator.userActivation.isActive;
   async function startRec() {
     if (Rec.on || Rec.stopping || Rec.opening) return;
     Rec.opening = true;
     try {
-      let handle = null, where = '', name = mixName(1), inLibrary = false;
+      let handle = null, where = '', name = mixName(1), inLibrary = false, mode = 'file';
       if (Lib.dir && Lib.dir.getDirectoryHandle && !Rec.pickNext) {
         let perm = 'granted';
         try {
@@ -1582,14 +1590,13 @@ function tempo(x, sr) {
           where = `${Lib.dir.name}/Mixes/${name}`; inLibrary = true;
         } else {
           Rec.pickNext = true; // from now on, ask where to save instead
-          if (!window.showSaveFilePicker || !clickStillActive()) {
-            recMessage(`Chrome didn't allow saving into your “${Lib.dir.name}” folder, so nothing is recording yet. Press REC again to choose where to save the mix.`, true);
+          if (window.showSaveFilePicker && !clickStillActive()) {
+            recMessage(`${browserName} didn't allow saving into your “${Lib.dir.name}” folder, so nothing is recording yet. Press REC again to choose where to save the mix.`, true);
             return;
           }
         }
       }
-      if (!handle) {
-        if (!window.showSaveFilePicker) { recMessage("This browser can't save files, so it can't record. Use Chrome or Edge.", true); return; }
+      if (!handle && window.showSaveFilePicker) {
         try {
           handle = await window.showSaveFilePicker({ suggestedName: name, startIn: Lib.dir || 'music', id: 'mixes', types: [{ description: 'WAV audio', accept: { 'audio/wav': ['.wav'] } }] });
         } catch (e) {
@@ -1598,11 +1605,16 @@ function tempo(x, sr) {
           throw e;
         }
         name = handle.name; where = handle.name;
+      } else if (!handle) {
+        // No way to write a file while recording (Brave until you turn the feature on, Firefox, Safari):
+        // keep the mix in the browser and download it when STOP is pressed.
+        mode = 'download'; where = 'your Downloads folder';
+        for (let n = 1; n < 100; n++) { name = mixName(n); if (!Lib.items.some((it) => it.path === 'Mixes/' + name)) break; }
       }
       await startAudio();
-      const writer = await handle.createWritable();
-      await writer.write(wavHeader(0, A.ctx.sampleRate));
-      Object.assign(Rec, { on: true, writer, handle, bytes: 0, chain: Promise.resolve(), sr: A.ctx.sampleRate, where, name, err: null, started: performance.now(), inLibrary, rebuilt: false, last: null });
+      let writer = null;
+      if (mode === 'file') { writer = await handle.createWritable(); await writer.write(wavHeader(0, A.ctx.sampleRate)); }
+      Object.assign(Rec, { on: true, mode, writer, handle, bytes: 0, chain: Promise.resolve(), sr: A.ctx.sampleRate, where, name, err: null, started: performance.now(), inLibrary, rebuilt: false, last: null, parts: [], partBytes: 0, blobs: [] });
       A.recNode.port.postMessage('start');
       paintRec();
     } catch (e) {
@@ -1611,12 +1623,36 @@ function tempo(x, sr) {
   }
   function onRecData(f32) {
     if (!Rec.on && !Rec.stopping) return;
-    if (Rec.bytes + f32.length * 2 > MAX_WAV_DATA) { if (Rec.on) { toast('The recording reached the WAV size limit (about 6 hours), so it stopped.', 8000); stopRec(); } return; }
+    const limit = Rec.mode === 'download' ? MAX_DOWNLOAD_DATA : MAX_WAV_DATA;
+    if (Rec.bytes + f32.length * 2 > limit) {
+      if (Rec.on) {
+        const hours = Math.floor(limit / (Rec.sr * 4) / 3600);
+        toast(`The recording reached the longest the app can ${Rec.mode === 'download' ? 'keep in the browser' : 'fit in one WAV file'} (about ${hours} hours), so it stopped.`, 8000);
+        stopRec();
+      }
+      return;
+    }
     const pcm = new Int16Array(f32.length);
     for (let i = 0; i < f32.length; i++) { const s = f32[i] > 1 ? 1 : f32[i] < -1 ? -1 : f32[i]; pcm[i] = s < 0 ? s * 32768 : s * 32767; }
     Rec.bytes += pcm.byteLength;
+    if (Rec.mode === 'download') {
+      Rec.parts.push(pcm); Rec.partBytes += pcm.byteLength;
+      if (Rec.partBytes >= 4 * 1024 * 1024) packParts();
+      return;
+    }
     const w = Rec.writer;
     Rec.chain = Rec.chain.then(() => w.write(pcm.buffer)).catch((e) => { Rec.err = e; });
+  }
+  // Every 4 MB the recording is handed to the browser as a Blob, which keeps a long mix on disk rather than in memory.
+  function packParts() {
+    if (!Rec.parts.length) return;
+    Rec.blobs.push(new Blob(Rec.parts));
+    Rec.parts = []; Rec.partBytes = 0;
+  }
+  function downloadMix(url, name) {
+    const a = document.createElement('a');
+    a.href = url; a.download = name; a.style.display = 'none';
+    document.body.appendChild(a); a.click(); a.remove();
   }
   async function stopRec() {
     if (!Rec.on || Rec.stopping) return;
@@ -1625,21 +1661,35 @@ function tempo(x, sr) {
     await new Promise((res) => { Rec.onStopped = res; A.recNode.port.postMessage('stop'); setTimeout(res, 1500); });
     await Rec.chain;
     const secs = Rec.bytes / (Rec.sr * 4);
+    let failed = null;
     try {
-      if (Rec.err) throw Rec.err;
-      await Rec.writer.write({ type: 'write', position: 0, data: wavHeader(Rec.bytes, Rec.sr) });
-      await Rec.writer.close();
-      toast(`Saved your mix (${fmtLong(secs)}): ${Rec.where}`, 10000);
-      if (Rec.inLibrary && !Lib.items.some((it) => it.path === 'Mixes/' + Rec.name)) {
-        Lib.items.push(makeItem(Rec.name, 'Mixes/' + Rec.name, { handle: Rec.handle }));
+      if (Rec.mode === 'download') {
+        packParts();
+        const file = new File([wavHeader(Rec.bytes, Rec.sr), ...Rec.blobs], Rec.name, { type: 'audio/wav' });
+        Rec.blobs = [];
+        if (Rec.url) URL.revokeObjectURL(Rec.url);
+        Rec.url = URL.createObjectURL(file);
+        downloadMix(Rec.url, Rec.name);
+        Lib.items.push(makeItem(Rec.name, 'Mixes/' + Rec.name, { file }));
         refreshView();
+        toast(`Saved your mix (${fmtLong(secs)}). It downloaded as “${Rec.name}”.`, 10000);
+      } else {
+        if (Rec.err) throw Rec.err;
+        await Rec.writer.write({ type: 'write', position: 0, data: wavHeader(Rec.bytes, Rec.sr) });
+        await Rec.writer.close();
+        toast(`Saved your mix (${fmtLong(secs)}): ${Rec.where}`, 10000);
+        if (Rec.inLibrary && !Lib.items.some((it) => it.path === 'Mixes/' + Rec.name)) {
+          Lib.items.push(makeItem(Rec.name, 'Mixes/' + Rec.name, { handle: Rec.handle }));
+          refreshView();
+        }
       }
     } catch (e) {
-      toast('Could not finish the recording file: ' + (e && e.message), 10000);
-      try { await Rec.writer.abort(); } catch (e2) { /* ignore */ }
+      failed = (e && e.message) || String(e);
+      if (Rec.writer) { try { await Rec.writer.abort(); } catch (e2) { /* ignore */ } }
     }
-    Rec.stopping = false; Rec.last = { name: Rec.name, where: Rec.where, bytes: Rec.bytes, secs };
+    Rec.stopping = false; Rec.last = { name: Rec.name, where: Rec.where, bytes: Rec.bytes, secs, mode: Rec.mode, failed };
     paintRec();
+    if (failed) recMessage('Could not finish the recording: ' + failed, true);
   }
   function paintRec() {
     const b = $('btnRec'), st = $('recStatus'), chip = $('recChip');
@@ -1656,9 +1706,17 @@ function tempo(x, sr) {
       }
       if (Rec.err) { recMessage('Writing the file failed (' + ((Rec.err && Rec.err.message) || Rec.err) + '). Press STOP.', true); return; }
       st.classList.remove('err');
-      st.innerHTML = `Recording <b>${fmtLong(secs)}</b> · ${(Rec.bytes / 1048576).toFixed(1)} MB → ${escapeHTML(Rec.where)}<br><span class="muted">The file is finished when you press STOP.</span>`;
+      const head = `Recording <b>${fmtLong(secs)}</b> · ${(Rec.bytes / 1048576).toFixed(1)} MB`;
+      st.innerHTML = Rec.mode === 'download'
+        ? `${head}<br><span class="muted">Your mix downloads as a WAV file when you press STOP.</span>`
+        : `${head} → ${escapeHTML(Rec.where)}<br><span class="muted">The file is finished when you press STOP.</span>`;
     } else if (Rec.stopping) { st.classList.remove('err'); st.textContent = 'Saving…'; }
-    else if (Rec.last) { st.classList.remove('err'); st.innerHTML = `Saved <b>${fmtLong(Rec.last.secs)}</b> → ${escapeHTML(Rec.last.where)}`; }
+    else if (Rec.last && !Rec.last.failed) {
+      st.classList.remove('err');
+      st.innerHTML = Rec.last.mode === 'download'
+        ? `Saved <b>${fmtLong(Rec.last.secs)}</b> → downloaded as “${escapeHTML(Rec.last.name)}” · <a href="#" id="recAgain">Download again</a>`
+        : `Saved <b>${fmtLong(Rec.last.secs)}</b> → ${escapeHTML(Rec.last.where)}`;
+    }
   }
   function rebuildRecorder() {
     try { A.masterLim.disconnect(A.recNode); } catch (e) { /* ignore */ }
@@ -1668,6 +1726,28 @@ function tempo(x, sr) {
   }
   const escapeHTML = (t) => String(t).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
   window.addEventListener('beforeunload', (e) => { if (Rec.on) { e.preventDefault(); e.returnValue = ''; } });
+  $('recStatus').addEventListener('click', (e) => {
+    if (e.target && e.target.id === 'recAgain') { e.preventDefault(); if (Rec.url && Rec.last) downloadMix(Rec.url, Rec.last.name); }
+  });
+  // A tip for browsers that can't save into folders: they can't remember the music folder, and REC downloads the mix.
+  function showFsTip() {
+    if (window.showDirectoryPicker || window.showSaveFilePicker) return;
+    $('recStatus').textContent = 'Records the main mix to a WAV file, which downloads when you press STOP.';
+    let hidden = false;
+    try { hidden = localStorage.getItem('fudprn.fsTipHidden') === '1'; } catch (e) { /* storage off */ }
+    if (hidden) return;
+    $('fsTipText').innerHTML = isBrave
+      ? '<b>Brave has its File System Access feature turned off</b>, so the app can\'t remember your music folder or save mixes into it. REC still works: your mix downloads when you press STOP. To turn the feature on, type <code>brave://flags</code> in the address bar, search for <b>File System Access</b>, set it to <b>Enabled</b> and relaunch Brave.'
+      : '<b>This browser can\'t save into folders</b>, so the app can\'t remember your music folder or save mixes into it. REC still works: your mix downloads when you press STOP. Chrome and Edge can do both.';
+    $('fsTipCopy').hidden = !isBrave;
+    $('fsTip').hidden = false;
+  }
+  $('fsTipHide').onclick = () => { $('fsTip').hidden = true; try { localStorage.setItem('fudprn.fsTipHidden', '1'); } catch (e) { /* ignore */ } };
+  $('fsTipCopy').onclick = async () => {
+    try { await navigator.clipboard.writeText('brave://flags/#file-system-access-api'); toast('Copied. Paste it into the address bar and press Enter.'); }
+    catch (e) { toast('Type brave://flags into the address bar, then search for File System Access.'); }
+  };
+  showFsTip();
 
   // ---------- library
   const Lib = { items: [], view: [], sel: 0, dir: null, sort: 'title', asc: true, query: '', loadingTags: 0 };
@@ -2194,7 +2274,7 @@ function tempo(x, sr) {
   // For tests and debugging in the browser console.
   window.__app = { A, decks, deck1, deck2, Lib, M, Rec, settings, startAudio, loadTrack, installBuffer, onMidi, buildChannel, makeOutputs, wireMerger, srcURL,
     parseID3, parseFLAC, parseName, eqGain, trimGain, cfxFreqs, xf, posNow, setItems, makeItem, walk, analyze, select: (i) => select(i),
-    decodeAIFF, aiffToBuffer, readTags, wavHeader, phaseError, toggleSync, setKeylock, startRec, stopRec, kb: () => kbDeck, setKbDeck };
+    decodeAIFF, aiffToBuffer, readTags, wavHeader, phaseError, toggleSync, setKeylock, startRec, stopRec, onRecData, kb: () => kbDeck, setKbDeck };
 })();
 </script>
 </body>

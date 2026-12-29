@@ -27,11 +27,13 @@ Details are in [docs/ROADMAP.md](docs/ROADMAP.md).
 
 For headphone cueing, make the DDJ-FLX4 your sound output. The app plays the main mix on its speaker output and the cue on its headphone output.
 
-Press **● REC** in the mixer to record your mix. The first time, Chrome asks for permission to save into your music folder; allow it, and the mix goes into a **Mixes** folder there as a WAV file. If you don't allow it, the app asks where to save instead, right away or on your next press of REC.
+Press **● REC** in the mixer to record your mix. The first time, the browser asks for permission to save into your music folder; allow it, and the mix goes into a **Mixes** folder there as a WAV file. If you don't allow it, the app asks where to save instead, right away or on your next press of REC.
 
 While it records, a red **● REC** light with the time shows at the top of the page, and the text next to the button shows the time, size and file name. If recording can't start, that text turns red and says why.
 
-Press **■ STOP** to finish the file. Until then, Chrome writes to a temporary file whose name ends in `.crswap`, and it renames it to the `.wav` when you press STOP. A recording that isn't stopped (because the tab or Chrome closed) is lost, so the app warns you before you close the tab.
+Press **■ STOP** to finish the file. Until then, Chrome writes to a temporary file whose name ends in `.crswap`, and it renames it to the `.wav` when you press STOP. A recording that isn't stopped (because the tab or the browser closed) is lost, so the app warns you before you close the tab.
+
+**Using Brave?** Brave keeps its File System Access feature off unless you turn it on, so the app can't remember your music folder or save mixes into it. REC still works: the mix downloads as a WAV file when you press STOP, and it shows up in the library until you close the tab. To turn the feature on, type `brave://flags` in the address bar, search for **File System Access**, set it to **Enabled** and relaunch Brave. Firefox and Safari don't have this feature, so they work the same way as Brave with it off.
 
 [`labs/controller_lab.html`](labs/controller_lab.html) checks a controller before you use the app. It names every control you touch, runs a light show and tests the speaker and headphone outputs.
 

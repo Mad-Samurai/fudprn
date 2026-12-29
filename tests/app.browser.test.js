@@ -61,6 +61,24 @@ const FAKES = () => {
   };
 };
 
+// Brave keeps the File System Access feature (the folder and save pickers) off unless you turn it on.
+const BRAVE = () => {
+  for (const k of ['showSaveFilePicker', 'showOpenFilePicker', 'showDirectoryPicker']) {
+    try { delete window[k]; } catch (e) { /* ignore */ }
+    if (window[k]) Object.defineProperty(window, k, { value: undefined, configurable: true, writable: true });
+  }
+  Object.defineProperty(Navigator.prototype, 'brave', { configurable: true, get: () => ({ isBrave: async () => true }) });
+};
+const parseWav = (buf) => {
+  const tag = (o) => buf.toString('ascii', o, o + 4);
+  const w = { size: buf.length, riff: tag(0), riffSize: buf.readUInt32LE(4), wave: tag(8), fmt: tag(12), pcm: buf.readUInt16LE(20), ch: buf.readUInt16LE(22), sr: buf.readUInt32LE(24), bits: buf.readUInt16LE(34), data: tag(36), dataSize: buf.readUInt32LE(40) };
+  const n = Math.floor((buf.length - 44) / 2);
+  let sum = 0;
+  for (let i = 0; i < n; i++) { const v = buf.readInt16LE(44 + i * 2) / 32768; sum += v * v; }
+  w.rms = Math.sqrt(sum / Math.max(1, n)); w.secs = w.dataSize / (w.sr * 4);
+  return w;
+};
+
 (async () => {
   const browser = await chromium.launch({
     executablePath: process.env.CHROME_PATH || undefined,
@@ -404,6 +422,60 @@ const FAKES = () => {
     await page.screenshot({ path: path.join(shots, `step3_${w}.png`), fullPage: true });
   }
   check('no page errors overall', errs.length === 0, errs);
+  check('no folder-saving tip in Chrome', !(await page.isVisible('#fsTip')));
+
+  // ---------- Brave with its default settings: REC keeps the mix in the browser and downloads it at STOP
+  const bctx = await browser.newContext({ viewport: { width: 1366, height: 900 }, acceptDownloads: true });
+  await bctx.addInitScript(FAKES);
+  await bctx.addInitScript(BRAVE);
+  const bp = await bctx.newPage();
+  const berrs = [];
+  bp.on('pageerror', (e) => berrs.push(String(e)));
+  bp.on('console', (m) => { if (m.type() === 'error') berrs.push('console: ' + m.text()); });
+  await bp.goto(url); await bp.waitForTimeout(600);
+  check('Brave: no folder or save pickers, like Brave out of the box', await bp.evaluate(() => !window.showSaveFilePicker && !window.showDirectoryPicker && !!navigator.brave));
+  const tipText = await bp.textContent('#fsTip');
+  check('Brave: a tip says the feature is off and how to turn it on', (await bp.isVisible('#fsTip')) && /brave:\/\/flags/.test(tipText) && /File System Access/.test(tipText) && /Enabled/.test(tipText) && (await bp.isVisible('#fsTipCopy')), tipText);
+  if (shots) await bp.screenshot({ path: path.join(shots, 'brave_tip.png') });
+  check('Brave: the REC hint says the mix downloads', /downloads when you press STOP/.test(await bp.textContent('#recStatus')), await bp.textContent('#recStatus'));
+  await bp.mouse.click(700, 300);
+  await bp.waitForFunction(() => window.__app.A.ctx && window.__app.A.ctx.state === 'running' && window.__app.A.recNode, null, { timeout: 5000 });
+  await bp.evaluate(() => { const A = window.__app.A, o = A.ctx.createOscillator(), g = A.ctx.createGain(); g.gain.value = 0.3; o.connect(g); g.connect(A.masterLim); o.start(); });
+  await bp.click('#btnRec'); await bp.waitForTimeout(1500);
+  const bst = await bp.textContent('#recStatus');
+  check('Brave: REC records', await bp.evaluate(() => window.__app.Rec.on && window.__app.Rec.mode === 'download') && /Recording \d+:\d\d · \d+\.\d MB/.test(bst) && /downloads as a WAV file when you press STOP/.test(bst), bst);
+  check('Brave: the red REC light shows', await bp.isVisible('#recChip'));
+  if (shots) { await bp.locator('#btnRec').scrollIntoViewIfNeeded(); await bp.screenshot({ path: path.join(shots, 'brave_rec_on.png') }); }
+  const [dl] = await Promise.all([bp.waitForEvent('download', { timeout: 10000 }), bp.click('#btnRec')]);
+  const bwav = parseWav(fs.readFileSync(await dl.path()));
+  console.log('  info brave download', JSON.stringify(Object.assign({ name: dl.suggestedFilename() }, bwav)));
+  check('Brave: STOP downloads the mix as "Mix <date> <time>.wav"', /^Mix \d{4}-\d\d-\d\d \d{4}( \(\d+\))?\.wav$/.test(dl.suggestedFilename()), dl.suggestedFilename());
+  check('Brave: the download is a valid 16-bit stereo WAV with matching sizes', bwav.riff === 'RIFF' && bwav.wave === 'WAVE' && bwav.data === 'data' && bwav.pcm === 1 && bwav.ch === 2 && bwav.bits === 16 && bwav.riffSize === bwav.size - 8 && bwav.dataSize === bwav.size - 44, bwav);
+  check('Brave: it holds the 1.5 s that played', bwav.secs > 1.2 && bwav.secs < 2.6 && bwav.rms > 0.05, bwav);
+  await bp.waitForFunction(() => /Download again/.test(document.getElementById('recStatus').textContent), null, { timeout: 5000 });
+  check('Brave: the mix shows up in the library', await bp.evaluate(() => window.__app.Lib.items.some((i) => /^Mixes\/Mix .*\.wav$/.test(i.path) && i.file && i.file.size > 44)));
+  const [dl2] = await Promise.all([bp.waitForEvent('download', { timeout: 10000 }), bp.click('#recAgain')]);
+  check('Brave: "Download again" downloads the same file', fs.statSync(await dl2.path()).size === bwav.size);
+  await bp.click('#btnRec'); await bp.waitForTimeout(600);
+  const [dl3] = await Promise.all([bp.waitForEvent('download', { timeout: 10000 }), bp.click('#btnRec')]);
+  check('Brave: a second mix in the same minute gets its own name', dl3.suggestedFilename() !== dl.suggestedFilename() && / \(2\)\.wav$/.test(dl3.suggestedFilename()), dl3.suggestedFilename());
+  // A long mix: 3 x 4 MiB fed straight to the recorder fills three hand-over pieces; the order must hold
+  const PIECE = 2 * 1024 * 1024; // samples in 4 MiB of 16-bit audio
+  await bp.evaluate(() => { const A = window.__app.A; A.masterLim.disconnect(A.recNode); });
+  await bp.click('#btnRec'); await bp.waitForTimeout(200);
+  await bp.evaluate(() => { for (let k = 0; k < 3; k++) window.__app.onRecData(new Float32Array(2 * 1024 * 1024).fill(0.1 + 0.2 * k)); });
+  const packed = await bp.evaluate(() => window.__app.Rec.blobs.length);
+  const [dl4] = await Promise.all([bp.waitForEvent('download', { timeout: 15000 }), bp.click('#btnRec')]);
+  const big = fs.readFileSync(await dl4.path());
+  const at = (i) => big.readInt16LE(44 + i * 2);
+  const want = (k) => Math.trunc((0.1 + 0.2 * k) * 32767);
+  check('Brave: a long mix is handed to the browser in 4 MB pieces', packed === 3, packed);
+  check('Brave: a long mix downloads whole and in order', big.length === 44 + 6 * PIECE && big.readUInt32LE(40) === 6 * PIECE && [0, 1, 2].every((k) => at(k * PIECE) === want(k) && at(k * PIECE + PIECE - 1) === want(k)), { size: big.length, first: [0, 1, 2].map((k) => at(k * PIECE)) });
+  await bp.evaluate(() => { const A = window.__app.A; A.masterLim.connect(A.recNode); });
+  await bp.click('#fsTipHide'); await bp.reload(); await bp.waitForTimeout(500);
+  check('Brave: a hidden tip stays hidden', !(await bp.isVisible('#fsTip')));
+  check('Brave: no page errors', berrs.length === 0, berrs);
+  await bctx.close();
   await browser.close();
   console.log(`\n${pass} passed, ${fail} failed`);
   process.exit(fail ? 1 : 0);
