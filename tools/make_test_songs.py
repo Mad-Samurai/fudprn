@@ -47,6 +47,14 @@ if shutil.which('ffmpeg'):
     subprocess.run(ff + [os.path.join(out, '07 - DJ Test - Name Parse.wav'), '-metadata', 'TITLE=Flac Title',
                          '-metadata', 'ARTIST=Flac Artist', '-metadata', 'BPM=98', os.path.join(out, 'sub', 'flac_test.flac')], check=True)
     os.remove(tmp)
+    # AIFF: a 126 BPM groove with ID3 tags (for sync with the 124 BPM song), and a 32-bit float AIFF-C at 48 kHz
+    tmp2 = os.path.join(out, 'tmp_126.wav')
+    write(tmp2, song(126, 0.15, 40, 4))
+    subprocess.run(ff + [tmp2, '-c:a', 'pcm_s16be', '-write_id3v2', '1', '-metadata', 'title=AIFF Groove',
+                         '-metadata', 'artist=F\u00fcd Prn', '-metadata', 'TBPM=126', os.path.join(out, 'AIFF Groove.aiff')], check=True)
+    subprocess.run(ff + [os.path.join(out, 'Test Groove 124.wav'), '-ar', '48000', '-c:a', 'pcm_f32be',
+                         os.path.join(out, 'sub', 'float_test.aifc')], check=True)
+    os.remove(tmp2)
 else:
     print('ffmpeg not found: skipped the MP3 and FLAC test songs')
 print('ok')
