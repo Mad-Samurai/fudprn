@@ -1,0 +1,1140 @@
+<!DOCTYPE html>
+<!-- Controller Lab: controller and audio test, step 1 of an open-source DJ and beat-making app.
+     DDJ-FLX4 MIDI numbers come from Mixxx's open-source DDJ-FLX4 mapping (GPL-2.0-or-later):
+     https://github.com/mixxxdj/mixxx/tree/main/res/controllers
+     SPDX-License-Identifier: GPL-3.0-or-later -->
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Controller Lab · Step 1</title>
+<style>
+  :root {
+    --bg: #111318; --panel: #1a1d24; --line: #2a2f3a; --text: #e8e6e3; --muted: #9aa0aa;
+    --accent: #ff8a3d; --ok: #4cc38a; --warn: #f2c14e; --bad: #ef5b5b; --field: #0f1116;
+  }
+  * { box-sizing: border-box; }
+  [hidden] { display: none !important; }
+  body { margin: 0; font: 15px/1.45 system-ui, "Segoe UI", Roboto, sans-serif; background: var(--bg); color: var(--text); }
+  header { padding: 22px 24px 6px; max-width: 1400px; }
+  h1 { margin: 0; font-size: 22px; }
+  h1 span { color: var(--accent); font-weight: 500; }
+  .sub { color: var(--muted); margin-top: 6px; max-width: 900px; }
+  .callout { margin-top: 10px; padding: 9px 12px; border-radius: 8px; background: #2a1d12; border: 1px solid #6b4220; max-width: 900px; }
+  main { display: grid; grid-template-columns: minmax(0, 1fr); gap: 16px; padding: 14px 24px 36px; max-width: 1400px; }
+  @media (min-width: 700px) { main { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+  @media (min-width: 1000px) { main { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
+  .connectbar .row { margin: 4px 0; }
+  .connectbar .hint { margin: 6px 0 0; }
+  section { background: var(--panel); border: 1px solid var(--line); border-radius: 12px; padding: 16px; min-width: 0; }
+  section h2 { margin: 0 0 4px; font-size: 16px; }
+  .hint { margin: 0 0 10px; color: var(--muted); font-size: 13.5px; }
+  button { background: #262b35; color: var(--text); border: 1px solid #3a4150; border-radius: 8px; padding: 8px 12px; font: inherit; cursor: pointer; }
+  button:hover:not(:disabled) { border-color: var(--accent); }
+  button.primary { background: var(--accent); border-color: var(--accent); color: #1b1208; font-weight: 600; }
+  button.small { padding: 3px 9px; font-size: 12.5px; }
+  button:disabled { opacity: .45; cursor: not-allowed; }
+  .row { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin: 8px 0; }
+  .chip { display: inline-block; padding: 2px 9px; border-radius: 999px; font-size: 12.5px; border: 1px solid var(--line); color: var(--muted); }
+  .chip.ok { color: var(--ok); border-color: #2f6b52; }
+  .chip.bad { color: var(--bad); border-color: #7a3434; }
+  .chip.warn { color: var(--warn); border-color: #7a6430; }
+  select, input[type=text] { background: var(--field); color: var(--text); border: 1px solid #3a4150; border-radius: 8px; padding: 7px 9px; font: inherit; min-width: 0; max-width: 100%; }
+  input[type=text] { flex: 1; }
+  .big { font: 600 18px/1.3 ui-monospace, Consolas, monospace; padding: 10px 12px; background: var(--field); border-radius: 8px; border: 1px solid var(--line); min-height: 64px; }
+  .big small { display: block; font-weight: 400; font-size: 12.5px; color: var(--muted); margin-top: 4px; }
+  .log { font: 12.5px/1.5 ui-monospace, Consolas, monospace; background: var(--field); border: 1px solid var(--line); border-radius: 8px; height: 190px; overflow: auto; padding: 8px; white-space: pre; }
+  table { width: 100%; border-collapse: collapse; font-size: 13px; }
+  td, th { text-align: left; padding: 4px 6px; border-bottom: 1px solid var(--line); }
+  th { color: var(--muted); font-weight: 500; position: sticky; top: 0; background: var(--panel); }
+  .mono { font-family: ui-monospace, Consolas, monospace; }
+  .tablewrap { max-height: 150px; overflow: auto; margin-top: 6px; }
+  label.chk { display: flex; gap: 8px; align-items: flex-start; margin: 6px 0; }
+  label.chk input { margin-top: 4px; }
+  .wide { grid-column: 1 / -1; }
+  .pads { display: grid; grid-template-columns: auto repeat(8, minmax(0, 1fr)); gap: 5px; margin: 10px 0 4px; align-items: center; }
+  .padlabel { font-size: 11px; color: var(--muted); padding-right: 2px; line-height: 1.2; }
+  .padlabel b { display: block; color: var(--text); font-weight: 500; }
+  .pad { aspect-ratio: 1; border-radius: 6px; background: var(--field); border: 1px solid var(--line); display: flex; align-items: center; justify-content: center; font-size: 11px; color: var(--muted); transition: background .05s; overflow: hidden; }
+  .pad.hit { background: var(--accent); color: #1b1208; }
+  .legend { font-size: 12.5px; color: var(--muted); margin: 4px 0 8px; }
+  .group { margin: 10px 0 4px; font-size: 12.5px; color: var(--muted); text-transform: uppercase; letter-spacing: .04em; }
+  .checks { display: flex; flex-wrap: wrap; gap: 5px; }
+  .ck { font-size: 12.5px; padding: 3px 8px; border-radius: 6px; border: 1px solid var(--line); color: var(--muted); background: var(--field); }
+  .ck.on { color: #0f2a1d; background: var(--ok); border-color: var(--ok); }
+  .ck.learning { border-color: var(--accent); color: var(--accent); }
+  .ck button { margin-left: 6px; }
+  textarea { width: 100%; height: 220px; background: var(--field); color: var(--text); border: 1px solid var(--line); border-radius: 8px; padding: 10px; font: 12.5px/1.45 ui-monospace, Consolas, monospace; resize: vertical; }
+  ol.steps { margin: 6px 0 8px; padding-left: 20px; color: var(--muted); font-size: 13.5px; }
+  ol.steps li { margin: 3px 0; }
+  ol.steps b { color: var(--text); font-weight: 500; }
+</style>
+</head>
+<body>
+<header>
+  <h1>Controller Lab <span>· Step 1 of our DJ app</span></h1>
+  <div class="sub">Plug in your DDJ-FLX4, open this file in Chrome or Edge, and work through the boxes. Close rekordbox, Serato and other DJ apps first, because Windows usually lets only one app use the controller at a time. Nothing leaves your computer.</div>
+  <div class="callout">Most important: <b>box 4</b>, about two minutes. Box 3 is a quick tour: touch as many controls as you like, in any order.</div>
+  <div class="row" id="support"></div>
+</header>
+
+<main>
+  <section class="wide connectbar">
+    <h2>1 · Connect</h2>
+    <div class="row">
+      <button class="primary" id="btnConnect">Connect the controller</button>
+      <span class="chip" id="midiChip">Not connected</span>
+      <label for="outPort" style="margin-left:8px">Send lights to</label>
+      <select id="outPort" disabled><option value="">Connect first</option></select>
+    </div>
+    <div class="row">
+      <button id="btnHi" disabled>Say hi (light show)</button>
+      <label>Did the FLX4 light up?
+        <select id="litUp"><option>not tested</option><option>yes</option><option>some</option><option>no</option></select>
+      </label>
+    </div>
+    <label class="chk"><input type="checkbox" id="keepalive"><span>DJ-software mode: send the "DJ app connected" message 5 times a second, like rekordbox and Mixxx do. Chrome will ask to "control and reprogram" MIDI devices; that's the permission DJ apps use to talk to controllers.</span></label>
+    <p class="hint" id="ports">Your browser will ask to use MIDI devices. Allow it.</p>
+  </section>
+
+  <section>
+    <h2>2 · Live monitor</h2>
+    <p class="hint">Touch anything on the controller and its name shows up here.</p>
+    <div class="big" id="last">Waiting…<small>&nbsp;</small></div>
+    <div class="pads" id="pads"></div>
+    <div class="legend">Deck 1 pads: kick, snare, hi-hat, clap, tom, rim, open hat, perc.<br>Deck 2 pads: air horn, laser, siren, riser, bass drop, zap, rewind, stab.</div>
+    <label class="chk"><input type="checkbox" id="drums"><span>Play sounds when pads are hit</span></label>
+    <label class="chk"><input type="checkbox" id="echo"><span>Light up buttons and pads when pressed</span></label>
+    <div class="row"><button id="btnClear">Clear log</button></div>
+    <div class="log" id="log"></div>
+  </section>
+
+  <section>
+    <h2>3 · Check every control</h2>
+    <p class="hint">Each control turns green when the page hears it. Faders and knobs: move them a little. Pads: any pad mode works.</p>
+    <div class="row">
+      <span class="chip" id="progress">0 / 0</span>
+      <button id="btnReset">Start over</button>
+    </div>
+    <div id="checklist"></div>
+    <p class="hint" id="learnNote" style="margin-top:8px"></p>
+    <div class="row">
+      <input type="text" id="customName" placeholder="Name any other control, e.g. MASTER LEVEL">
+      <button id="btnCustom">Learn it</button>
+    </div>
+    <div class="group">Messages the page doesn't know yet</div>
+    <div class="tablewrap">
+      <table>
+        <thead><tr><th>Type</th><th>Ch</th><th>No.</th><th>Times</th></tr></thead>
+        <tbody id="unknown"></tbody>
+      </table>
+    </div>
+  </section>
+
+  <section>
+    <h2>4 · Speakers and headphones</h2>
+    <p class="hint">Checks whether the browser can send separate sound to the FLX4's speaker output (channels 1–2) and headphone output (channels 3–4). Plug in both and keep the volume low.</p>
+    <ol class="steps">
+      <li>Click the speaker icon on the Windows taskbar and pick the <b>DDJ-FLX4</b> as your output.</li>
+      <li>Press <b>Show device names</b> below. It uses the microphone permission only to read device names; nothing is recorded.</li>
+      <li>Pick the DDJ-FLX4 in the list, press <b>Start audio</b>, then play both beeps.</li>
+    </ol>
+    <div class="row">
+      <button id="btnNames">Show device names</button>
+    </div>
+    <div class="row">
+      <select id="outSel"><option value="default">Default output</option></select>
+      <button class="primary" id="btnAudio">Start audio</button>
+    </div>
+    <div class="row">
+      <span class="chip" id="chanChip">Audio off</span>
+      <span class="chip" id="latChip">Latency: –</span>
+    </div>
+    <div class="row">
+      <button id="btnToneSpk" disabled>Low beep → speakers</button>
+      <button id="btnToneHp" disabled>High beep → headphones</button>
+      <button id="btnStop" disabled>Stop</button>
+    </div>
+    <label class="chk"><input type="checkbox" id="heardSpk"><span>I heard the low beep in the speakers only</span></label>
+    <label class="chk"><input type="checkbox" id="heardHp"><span>I heard the high beep in the headphones only</span></label>
+    <p class="hint" id="chanHelp"></p>
+  </section>
+
+  <section class="wide">
+    <h2>5 · Send me the results</h2>
+    <p class="hint">Copy this report and paste it into our chat, or download the file and attach it.</p>
+    <div class="row">
+      <label>The pad sounds felt
+        <select id="drumFeel"><option>not tested</option><option>instant</option><option>a little late</option><option>too late to play</option></select>
+      </label>
+    </div>
+    <div class="row"><input type="text" id="notes" placeholder="Anything else you noticed"></div>
+    <div class="row">
+      <button class="primary" id="btnCopy">Copy report</button>
+      <button id="btnDownload">Download report</button>
+      <span class="chip ok" id="copyChip" hidden>Copied</span>
+    </div>
+    <textarea id="report" readonly></textarea>
+  </section>
+</main>
+
+<script>
+(() => {
+  'use strict';
+  const $ = (id) => document.getElementById(id);
+
+  const S = {
+    midi: null, out: null, inputName: '', known: false, midiError: null,
+    seen: new Set(), learned: [], unknown: new Map(), padModes: { 1: new Set(), 2: new Set() }, padBases: { 1: new Set(), 2: new Set() },
+    learning: null, pending: null, messages: 0, hiSent: false, kaTimer: null,
+    ctx: null, merger: null, nCh: 2, maxCh: null, latency: null, deviceLabel: 'Default output',
+    toneNodes: [], noise: null
+  };
+
+  const KEEPALIVE = [0xF0, 0x00, 0x40, 0x05, 0x00, 0x00, 0x04, 0x05, 0x00, 0x50, 0x02, 0xF7];
+  const DRUMS = ['kick', 'snare', 'hat', 'clap', 'tom', 'rim', 'openhat', 'perc'];
+  const DRUM_NAMES = ['Kick', 'Snare', 'Hi-hat', 'Clap', 'Tom', 'Rim', 'Open hat', 'Perc'];
+  const BOARD_NAMES = ['Air horn', 'Laser', 'Siren', 'Riser', 'Bass drop', 'Zap', 'Rewind', 'Stab'];
+
+  // ---------- DDJ-FLX4 map (from Mixxx's open-source mapping)
+  // check: the checklist item a message ticks. Entries without one (SHIFT layers) are named but not listed.
+  const FLX4 = (() => {
+    const M = [];
+    const add = (name, kind, ch, num, check, lsb) => M.push({ name, kind, ch, num, check: check || null, lsb: lsb === undefined ? null : lsb });
+    for (const d of [1, 2]) {
+      const D = `Deck ${d} · `;
+      add(D + 'SHIFT', 'note', d, 0x3F, D + 'SHIFT');
+      add(D + 'PLAY/PAUSE', 'note', d, 0x0B, D + 'PLAY/PAUSE');
+      add(D + 'SHIFT + PLAY/PAUSE', 'note', d, 0x0E);
+      add(D + 'CUE', 'note', d, 0x0C, D + 'CUE');
+      add(D + 'SHIFT + CUE', 'note', d, 0x48);
+      add(D + 'BEAT SYNC', 'note', d, 0x58, D + 'BEAT SYNC');
+      add(D + 'BEAT SYNC (long press)', 'note', d, 0x5C, D + 'BEAT SYNC');
+      add(D + 'SHIFT + BEAT SYNC', 'note', d, 0x60);
+      add(D + 'Jog wheel touch', 'note', d, 0x36, D + 'Jog wheel touch');
+      add(D + 'SHIFT + jog wheel touch', 'note', d, 0x67);
+      add(D + 'Jog wheel turn (side)', 'cc', d, 0x21, D + 'Jog wheel turn');
+      add(D + 'Jog wheel turn (top)', 'cc', d, 0x22, D + 'Jog wheel turn');
+      add(D + 'Jog wheel turn (top, vinyl off)', 'cc', d, 0x23, D + 'Jog wheel turn');
+      add(D + 'SHIFT + jog wheel turn', 'cc', d, 0x29);
+      add(D + 'Tempo slider', 'cc', d, 0x00, D + 'Tempo slider', 0x20);
+      add(D + 'LOOP IN', 'note', d, 0x10, D + 'LOOP IN');
+      add(D + 'SHIFT + LOOP IN', 'note', d, 0x4C);
+      add(D + 'LOOP OUT', 'note', d, 0x11, D + 'LOOP OUT');
+      add(D + 'SHIFT + LOOP OUT', 'note', d, 0x4E);
+      add(D + 'RELOOP/EXIT', 'note', d, 0x4D, D + 'RELOOP/EXIT');
+      add(D + 'SHIFT + RELOOP/EXIT', 'note', d, 0x50);
+      add(D + 'CUE/LOOP CALL ◀', 'note', d, 0x51, D + 'CUE/LOOP CALL ◀');
+      add(D + 'SHIFT + CUE/LOOP CALL ◀', 'note', d, 0x3E);
+      add(D + 'CUE/LOOP CALL ▶', 'note', d, 0x53, D + 'CUE/LOOP CALL ▶');
+      add(D + 'SHIFT + CUE/LOOP CALL ▶', 'note', d, 0x3D);
+      add(D + 'HOT CUE mode', 'note', d, 0x1B, D + 'HOT CUE mode');
+      add(D + 'KEYBOARD mode (SHIFT + HOT CUE)', 'note', d, 0x69);
+      add(D + 'PAD FX mode', 'note', d, 0x1E, D + 'PAD FX mode');
+      add(D + 'PAD FX 2 mode (SHIFT + PAD FX)', 'note', d, 0x6B);
+      add(D + 'BEAT JUMP mode', 'note', d, 0x20, D + 'BEAT JUMP mode');
+      add(D + 'BEAT LOOP mode (SHIFT + BEAT JUMP)', 'note', d, 0x6D);
+      add(D + 'SAMPLER mode', 'note', d, 0x22, D + 'SAMPLER mode');
+      add(D + 'KEY SHIFT mode (SHIFT + SAMPLER)', 'note', d, 0x6F);
+      add(D + 'Headphone CUE', 'note', d, 0x54, D + 'Headphone CUE');
+      add(D + 'SHIFT + headphone CUE', 'note', d, 0x68);
+      add(D + 'TRIM', 'cc', d, 0x04, D + 'TRIM', 0x24);
+      add(D + 'EQ HI', 'cc', d, 0x07, D + 'EQ HI', 0x27);
+      add(D + 'EQ MID', 'cc', d, 0x0B, D + 'EQ MID', 0x2B);
+      add(D + 'EQ LOW', 'cc', d, 0x0F, D + 'EQ LOW', 0x2F);
+      add(D + 'Volume fader', 'cc', d, 0x13, D + 'Volume fader', 0x33);
+    }
+    add('Deck 1 · CFX knob', 'cc', 7, 0x17, 'Deck 1 · CFX knob', 0x37);
+    add('Deck 2 · CFX knob', 'cc', 7, 0x18, 'Deck 2 · CFX knob', 0x38);
+    add('Crossfader', 'cc', 7, 0x1F, 'Crossfader', 0x3F);
+    add('Headphones MIX', 'cc', 7, 0x0C, 'Headphones MIX', 0x2C);
+    add('Browse knob turn', 'cc', 7, 0x40, 'Browse knob turn');
+    add('SHIFT + browse knob turn', 'cc', 7, 0x64);
+    add('Browse knob press', 'note', 7, 0x41, 'Browse knob press');
+    add('SHIFT + browse knob press', 'note', 7, 0x42);
+    add('LOAD Deck 1', 'note', 7, 0x46, 'LOAD Deck 1');
+    add('LOAD Deck 2', 'note', 7, 0x47, 'LOAD Deck 2');
+    add('BEAT FX SELECT', 'note', 5, 0x63, 'BEAT FX SELECT');
+    add('SHIFT + BEAT FX SELECT', 'note', 5, 0x64);
+    add('BEAT ◀', 'note', 5, 0x4A, 'BEAT ◀');
+    add('BEAT ▶', 'note', 5, 0x4B, 'BEAT ▶');
+    add('FX channel switch (1)', 'note', 5, 0x10, 'FX channel switch');
+    add('FX channel switch (2)', 'note', 6, 0x11, 'FX channel switch');
+    add('LEVEL/DEPTH knob', 'cc', 5, 0x02, 'LEVEL/DEPTH knob');
+    add('BEAT FX ON/OFF', 'note', 5, 0x47, 'BEAT FX ON/OFF');
+    add('BEAT FX ON/OFF', 'note', 6, 0x47, 'BEAT FX ON/OFF');
+    add('SHIFT + BEAT FX ON/OFF', 'note', 5, 0x43);
+    add('SHIFT + BEAT FX ON/OFF', 'note', 6, 0x43);
+    return M;
+  })();
+
+  const keyOf = (kind, ch, num) => `${kind}:${ch}:${num}`;
+  const MAP = new Map();
+  FLX4.forEach((e) => {
+    MAP.set(keyOf(e.kind, e.ch, e.num), { name: e.name, check: e.check, fine: false });
+    if (e.lsb != null) MAP.set(keyOf(e.kind, e.ch, e.lsb), { name: e.name, check: e.check, fine: true });
+  });
+
+  // Pads send on channels 8-11 (deck 1, deck 1 + SHIFT, deck 2, deck 2 + SHIFT). The note range tells the pad mode.
+  const PAD_MODES = { 0x00: 'Hot cue', 0x10: 'Pad FX 1 (unconfirmed)', 0x18: 'Pad FX 2 (unconfirmed)', 0x20: 'Beat jump',
+    0x30: 'Sampler', 0x40: 'Keyboard', 0x60: 'Beat loop', 0x70: 'Key shift' };
+  const CONFIRMED_BASES = [0x00, 0x20, 0x30, 0x40, 0x60, 0x70];
+
+  const LEARNABLE = ['SMART CFX', 'SMART FADER'];
+  const learnedMap = () => new Map(S.learned.map((l) => [keyOf(l.kind, l.ch, l.num), l]));
+
+  const CHECKS = (() => {
+    const groups = [['Deck 1', []], ['Mixer and effects', []], ['Deck 2', []], ['Pads', []], ['Not in the map yet', []]];
+    const seenNames = new Set();
+    FLX4.forEach((e) => {
+      if (!e.check || seenNames.has(e.check)) return;
+      seenNames.add(e.check);
+      const g = e.check.startsWith('Deck 1 · ') ? 0 : e.check.startsWith('Deck 2 · ') ? 2 : 1;
+      groups[g][1].push(e.check);
+    });
+    for (const d of [1, 2]) for (let p = 1; p <= 8; p++) groups[3][1].push(`Deck ${d} · Pad ${p}`);
+    LEARNABLE.forEach((n) => groups[4][1].push(n));
+    return groups;
+  })();
+  const allChecks = () => {
+    const base = CHECKS.flatMap(([, list]) => list);
+    S.learned.forEach((l) => { if (!base.includes(l.control)) base.push(l.control); });
+    return base;
+  };
+
+  // ---------- helpers
+  const hex = (arr) => Array.from(arr, (b) => b.toString(16).toUpperCase().padStart(2, '0')).join(' ');
+
+  function parse(data) {
+    const st = data[0];
+    if (st === undefined || st >= 0xF0) return null; // clock, active sensing, sysex replies
+    const type = st & 0xF0, ch = (st & 0x0F) + 1;
+    const d1 = data.length > 1 ? data[1] : 0, d2 = data.length > 2 ? data[2] : 0;
+    if (type === 0x90) return { kind: 'note', on: d2 > 0, ch, num: d1, val: d2 };
+    if (type === 0x80) return { kind: 'note', on: false, ch, num: d1, val: d2 };
+    if (type === 0xB0) return { kind: 'cc', ch, num: d1, val: d2 };
+    if (type === 0xE0) return { kind: 'pitchbend', ch, num: 0, val: (d2 << 7) | d1 };
+    return null;
+  }
+
+  function rawText(m) {
+    if (m.kind === 'note') return `Note ${m.num} ${m.on ? 'ON' : 'OFF'} · ch ${m.ch} · vel ${m.val}`;
+    if (m.kind === 'cc') return `CC ${m.num} · ch ${m.ch} · value ${m.val}`;
+    return `Pitch bend · ch ${m.ch} · ${m.val}`;
+  }
+
+  function decode(m) {
+    const key = keyOf(m.kind, m.ch, m.num);
+    const l = learnedMap().get(key);
+    if (l) return { type: 'learned', name: l.control, check: l.control };
+    if (!S.known) return null;
+    if (m.kind === 'note' && m.ch >= 8 && m.ch <= 11) {
+      const deck = m.ch <= 9 ? 1 : 2, shift = m.ch === 9 || m.ch === 11, pad = (m.num & 7) + 1, base = m.num & 0x78;
+      const mode = PAD_MODES[base] || `unknown mode (notes ${base}–${base + 7})`;
+      return { type: 'pad', deck, pad, shift, base, mode, confirmed: CONFIRMED_BASES.includes(base),
+        name: `Deck ${deck} · ${shift ? 'SHIFT + ' : ''}Pad ${pad}`, check: `Deck ${deck} · Pad ${pad}` };
+    }
+    const e = MAP.get(key);
+    if (e) return { type: 'control', name: e.name + (e.fine ? ' (fine)' : ''), check: e.check, fine: e.fine };
+    return null;
+  }
+
+  function chip(text, cls) {
+    const s = document.createElement('span');
+    s.className = 'chip ' + (cls || '');
+    s.textContent = text;
+    return s;
+  }
+
+  // ---------- saved progress
+  const KEY = 'controllerlab.v2';
+  function save() {
+    try {
+      localStorage.setItem(KEY, JSON.stringify({ seen: [...S.seen], learned: S.learned, unknown: [...S.unknown.values()] }));
+    } catch (e) { /* storage blocked */ }
+  }
+  function load() {
+    try {
+      const d = JSON.parse(localStorage.getItem(KEY) || 'null');
+      if (!d) return;
+      if (Array.isArray(d.seen)) S.seen = new Set(d.seen);
+      if (Array.isArray(d.learned)) S.learned = d.learned.filter((l) => l && l.control && l.kind);
+      if (Array.isArray(d.unknown)) d.unknown.forEach((u) => { if (u && u.kind) S.unknown.set(keyOf(u.kind, u.ch, u.num), u); });
+    } catch (e) { /* ignore */ }
+  }
+
+  // ---------- browser support
+  function renderSupport() {
+    const box = $('support');
+    box.innerHTML = '';
+    const midi = !!navigator.requestMIDIAccess;
+    box.append(chip(midi ? 'MIDI: supported' : 'MIDI: not supported here. Use Chrome or Edge', midi ? 'ok' : 'bad'));
+    const sink = typeof AudioContext !== 'undefined' && 'setSinkId' in AudioContext.prototype;
+    box.append(chip(sink ? 'Output picking: supported' : 'Output picking: not supported, default output only', sink ? 'ok' : 'warn'));
+  }
+
+  // ---------- MIDI
+  async function connect(sysex) {
+    if (!navigator.requestMIDIAccess) {
+      $('midiChip').textContent = 'This browser has no MIDI. Use Chrome or Edge.';
+      $('midiChip').className = 'chip bad';
+      return false;
+    }
+    let access;
+    try {
+      access = await navigator.requestMIDIAccess({ sysex: !!sysex });
+    } catch (e) {
+      S.midiError = `${e.name}: ${e.message}`;
+      $('midiChip').textContent = (e.name === 'NotAllowedError' || e.name === 'SecurityError')
+        ? (sysex ? 'The extra MIDI permission was declined, so DJ-software mode is off.'
+                 : 'MIDI permission was blocked. Click the icon left of the address bar, allow MIDI devices, then reload.')
+        : `MIDI couldn't start (${e.name}). Tell me what this says.`;
+      $('midiChip').className = sysex && S.midi ? 'chip warn' : 'chip bad';
+      updateReport();
+      return false;
+    }
+    if (S.midi && S.midi !== access) S.midi.inputs.forEach((p) => { p.onmidimessage = null; });
+    S.midi = access;
+    S.midiError = null;
+    S.midi.onstatechange = refreshPorts;
+    refreshPorts();
+    return true;
+  }
+
+  function refreshPorts() {
+    if (!S.midi) return;
+    const ins = [...S.midi.inputs.values()];
+    const outs = [...S.midi.outputs.values()];
+    ins.forEach((p) => { p.onmidimessage = (ev) => onMidi(ev, p); });
+
+    const sel = $('outPort');
+    const prev = sel.value;
+    sel.innerHTML = '';
+    if (!outs.length) {
+      sel.append(new Option('No MIDI outputs', ''));
+      sel.disabled = true;
+      S.out = null;
+    } else {
+      outs.forEach((o) => sel.append(new Option(o.name, o.id)));
+      sel.disabled = false;
+      const pick = outs.find((o) => o.id === prev) || outs.find((o) => /flx|ddj/i.test(o.name)) || outs[0];
+      sel.value = pick.id;
+      S.out = pick;
+    }
+    $('btnHi').disabled = !S.out;
+
+    const ctl = ins.find((p) => /flx|ddj/i.test(p.name));
+    S.inputName = ctl ? ctl.name : (ins[0] ? ins[0].name : '');
+    S.known = /FLX4/i.test(S.inputName);
+    const c = $('midiChip');
+    if (!ins.length) { c.textContent = 'No MIDI inputs found. Is the controller plugged in?'; c.className = 'chip bad'; }
+    else if (S.known) { c.textContent = `Connected: ${S.inputName}. Every control has a name.`; c.className = 'chip ok'; }
+    else if (ctl) { c.textContent = `Connected: ${ctl.name}. Not an FLX4, so controls show as raw numbers.`; c.className = 'chip warn'; }
+    else { c.textContent = ins.length + ' MIDI input(s), none named DDJ'; c.className = 'chip warn'; }
+    $('ports').textContent = 'Inputs: ' + (ins.map((p) => p.name).join(', ') || 'none') +
+      ' · Outputs: ' + (outs.map((p) => p.name).join(', ') || 'none');
+    renderChecklist();
+    updateReport();
+  }
+
+  function send(bytes) {
+    if (!S.out) return;
+    try { S.out.send(bytes); } catch (e) { /* port gone */ }
+  }
+
+  function onMidi(ev, port) {
+    const m = parse(ev.data);
+    if (!m) return;
+    S.messages++;
+    const d = decode(m);
+    const secs = ((ev.timeStamp || performance.now()) / 1000).toFixed(2).padStart(8);
+    const label = d ? d.name + (d.type === 'pad' ? ` · ${d.mode}` : '') : 'Unknown';
+    addLog(`${secs}s  ${hex(ev.data).padEnd(9)}  ${label}  (${rawText(m)})`);
+    if (!(d && d.fine)) showLast(label, `${hex(ev.data)} · ${rawText(m)}`);
+
+    const press = m.kind !== 'note' || m.on;
+    if (S.learning) { learn(m, d); }
+    else if (!d && press) { noteUnknown(m); }
+
+    if (d && press && d.check) tick(d.check);
+    if (d && d.type === 'pad') {
+      flashPad(d.deck, d.pad, m.on);
+      if (m.on) {
+        S.padModes[d.deck].add(d.mode);
+        S.padBases[d.deck].add(d.base);
+        renderPadLabels();
+        if (!d.confirmed) noteUnknown(m, true);
+        if ($('drums').checked) playPad(d.deck, d.pad, m.val);
+      }
+    }
+    if ($('echo').checked && m.kind === 'note') send([0x90 | (m.ch - 1), m.num, m.on ? 127 : 0]);
+  }
+
+  function showLast(title, sub) {
+    const el = $('last');
+    el.textContent = title;
+    const s = document.createElement('small');
+    s.textContent = sub;
+    el.append(s);
+  }
+
+  // ---------- log
+  const LOG_MAX = 300;
+  const logLines = [];
+  let logQueued = false;
+  function addLog(line) {
+    logLines.push(line);
+    if (logLines.length > LOG_MAX) logLines.shift();
+    if (logQueued) return;
+    logQueued = true;
+    requestAnimationFrame(() => {
+      logQueued = false;
+      const el = $('log');
+      el.textContent = logLines.join('\n');
+      el.scrollTop = el.scrollHeight;
+    });
+  }
+
+  // ---------- pad grid
+  function buildPads() {
+    const box = $('pads');
+    box.innerHTML = '';
+    for (let d = 1; d <= 2; d++) {
+      const label = document.createElement('div');
+      label.className = 'padlabel';
+      label.id = `padlabel-${d}`;
+      box.append(label);
+      for (let p = 1; p <= 8; p++) {
+        const el = document.createElement('div');
+        el.className = 'pad';
+        el.id = `pad-${d}-${p}`;
+        el.title = `Deck ${d} · Pad ${p} · ${d === 1 ? DRUM_NAMES[p - 1] : BOARD_NAMES[p - 1]}`;
+        el.textContent = p;
+        box.append(el);
+      }
+    }
+    renderPadLabels();
+  }
+  function renderPadLabels() {
+    for (const d of [1, 2]) {
+      const el = $(`padlabel-${d}`);
+      if (!el) continue;
+      el.innerHTML = '';
+      const b = document.createElement('b');
+      b.textContent = `Deck ${d}`;
+      el.append(b);
+      const modes = [...S.padModes[d]];
+      el.append(document.createTextNode(modes.length ? modes[modes.length - 1].replace(' (unconfirmed)', '?') : 'pads'));
+    }
+  }
+  function flashPad(deck, pad, on) {
+    const el = $(`pad-${deck}-${pad}`);
+    if (!el) return;
+    if (on) {
+      el.classList.add('hit');
+      clearTimeout(el._t);
+      el._t = setTimeout(() => el.classList.remove('hit'), 600);
+    } else {
+      el.classList.remove('hit');
+    }
+  }
+
+  // ---------- checklist
+  function renderChecklist() {
+    const box = $('checklist');
+    box.innerHTML = '';
+    const groups = CHECKS.map(([title, list]) => [title, list.slice()]);
+    const base = new Set(CHECKS.flatMap(([, list]) => list));
+    S.learned.forEach((l) => { if (!base.has(l.control) && !groups[4][1].includes(l.control)) groups[4][1].push(l.control); });
+    if (!S.known && S.midi) {
+      const p = document.createElement('p');
+      p.className = 'hint';
+      p.textContent = 'This list is for the DDJ-FLX4. Your controller has a different name, so use "Learn it" below instead.';
+      box.append(p);
+    }
+    groups.forEach(([title, list]) => {
+      const g = document.createElement('div');
+      g.className = 'group';
+      g.textContent = title;
+      box.append(g);
+      let wrap = null;
+      list.forEach((name) => {
+        // Pads get one compact row per deck: "Deck 1  1 2 3 4 5 6 7 8".
+        const padRow = title === 'Pads' && name.match(/^Deck (\d) · Pad 1$/);
+        if (!wrap || padRow) {
+          wrap = document.createElement('div');
+          wrap.className = 'checks';
+          if (padRow) {
+            wrap.style.margin = '3px 0';
+            const lab = document.createElement('span');
+            lab.className = 'padlabel';
+            lab.style.alignSelf = 'center';
+            lab.textContent = `Deck ${padRow[1]}`;
+            wrap.append(lab);
+          }
+          box.append(wrap);
+        }
+        const el = document.createElement('span');
+        el.className = 'ck' + (S.seen.has(name) ? ' on' : '') + (S.learning === name ? ' learning' : '');
+        el.dataset.name = name;
+        el.textContent = title.startsWith('Deck') ? name.replace(/^Deck \d · /, '')
+          : title === 'Pads' ? name.replace(/^Deck \d · Pad /, '') : name;
+        if (title === 'Pads') el.style.padding = '3px 7px';
+        if (title === 'Not in the map yet' && !S.seen.has(name)) {
+          const b = document.createElement('button');
+          b.className = 'small';
+          b.textContent = S.learning === name ? 'Press it now' : 'Learn';
+          b.onclick = () => startLearn(name);
+          el.append(b);
+        }
+        wrap.append(el);
+      });
+    });
+    updateProgress();
+  }
+
+  function updateProgress() {
+    const all = allChecks();
+    const done = all.filter((n) => S.seen.has(n)).length;
+    $('progress').textContent = `${done} / ${all.length}`;
+  }
+
+  function tick(name) {
+    if (S.seen.has(name)) return;
+    S.seen.add(name);
+    const el = [...document.querySelectorAll('#checklist .ck')].find((x) => x.dataset.name === name);
+    if (el) el.classList.add('on');
+    updateProgress();
+    save();
+    updateReport();
+  }
+
+  // ---------- unknown messages
+  function noteUnknown(m, isPad) {
+    const key = keyOf(m.kind, m.ch, m.num);
+    const u = S.unknown.get(key) || { kind: m.kind, ch: m.ch, num: m.num, count: 0, pad: !!isPad };
+    u.count++;
+    S.unknown.set(key, u);
+    renderUnknown();
+    save();
+    updateReport();
+  }
+  let unknownQueued = false;
+  function renderUnknown() {
+    if (unknownQueued) return;
+    unknownQueued = true;
+    requestAnimationFrame(() => {
+      unknownQueued = false;
+      const tb = $('unknown');
+      tb.innerHTML = '';
+      const rows = [...S.unknown.values()];
+      if (!rows.length) {
+        const tr = document.createElement('tr');
+        const td = document.createElement('td');
+        td.colSpan = 4;
+        td.textContent = 'None so far';
+        td.style.color = 'var(--muted)';
+        tr.append(td);
+        tb.append(tr);
+        return;
+      }
+      rows.forEach((u) => {
+        const tr = document.createElement('tr');
+        [u.kind === 'cc' ? 'CC' : u.kind === 'note' ? (u.pad ? 'Pad note' : 'Note') : u.kind, u.ch, u.num, u.count].forEach((c, i) => {
+          const td = document.createElement('td');
+          td.textContent = c;
+          if (i > 0) td.className = 'mono';
+          tr.append(td);
+        });
+        tb.append(tr);
+      });
+    });
+  }
+
+  // ---------- learning controls the map doesn't have
+  function startLearn(name) {
+    if (!S.midi) { connect(false).then((ok) => { if (ok) startLearn(name); }); return; }
+    S.learning = name;
+    S.pending = null;
+    $('learnNote').textContent = `Press or move ${name} now.`;
+    renderChecklist();
+  }
+
+  function learn(m, d) {
+    if (m.kind === 'note' && !m.on) return;
+    if (d) {
+      // Holding SHIFT for a SHIFT combo is expected, so stay quiet about it.
+      if (!/SHIFT/.test(d.name)) $('learnNote').textContent = `That was ${d.name}. Press ${S.learning} instead.`;
+      return;
+    }
+    if (S.pending) {
+      if (m.kind === 'cc' && m.ch === S.pending.ch) S.pending.nums.add(m.num);
+      return;
+    }
+    if (m.kind === 'cc') {
+      // Knobs send a burst, sometimes as a coarse/fine pair. Collect briefly, then save.
+      S.pending = { name: S.learning, ch: m.ch, nums: new Set([m.num]) };
+      setTimeout(finishPending, 400);
+      return;
+    }
+    commitLearn(S.learning, { kind: m.kind, ch: m.ch, num: m.num });
+  }
+
+  function finishPending() {
+    const p = S.pending;
+    S.pending = null;
+    if (!p || S.learning !== p.name) return;
+    const nums = [...p.nums].sort((a, b) => a - b);
+    const msb = nums.find((n) => n < 32 && nums.includes(n + 32));
+    commitLearn(p.name, { kind: 'cc', ch: p.ch, num: msb !== undefined ? msb : nums[0], lsb: msb !== undefined ? msb + 32 : null });
+  }
+
+  function commitLearn(name, id) {
+    const entry = { control: name, kind: id.kind, ch: id.ch, num: id.num };
+    S.learned = S.learned.filter((l) => l.control !== name);
+    S.learned.push(entry);
+    if (id.lsb != null) S.learned.push({ control: name, kind: id.kind, ch: id.ch, num: id.lsb, fine: true });
+    S.unknown.delete(keyOf(id.kind, id.ch, id.num));
+    if (id.lsb != null) S.unknown.delete(keyOf(id.kind, id.ch, id.lsb));
+    S.learning = null;
+    S.seen.add(name);
+    $('learnNote').textContent = 'Saved: ' + name;
+    $('customName').value = '';
+    save(); renderChecklist(); renderUnknown(); updateReport();
+  }
+
+  // ---------- lights
+  const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+  async function sayHi() {
+    if (!S.out) return;
+    S.hiSent = true;
+    updateReport();
+    send([0x9F, 0x00, 0x7F]); // "track loaded" animation on the deck 1 jog ring
+    send([0x9F, 0x01, 0x7F]); // and deck 2
+    // Pads light per mode, so light hot cue mode (the default) plus any mode the pads have been used in.
+    const decks = [[0x97, 1], [0x99, 2]].map(([st, d]) => [st, [...new Set([0x00, ...[...S.padBases[d]].filter((b) => CONFIRMED_BASES.includes(b))])]]);
+    for (let i = 0; i < 8; i++) {
+      decks.forEach(([st, bases]) => bases.forEach((b) => send([st, b + i, 0x7F])));
+      const level = Math.round(127 * (i + 1) / 8);
+      send([0xB0, 0x02, level]);
+      send([0xB1, 0x02, level]);
+      await sleep(90);
+    }
+    [0x90, 0x91].forEach((st) => { send([st, 0x0B, 0x7F]); send([st, 0x0C, 0x7F]); send([st, 0x54, 0x7F]); send([st, 0x58, 0x7F]); });
+    await sleep(500);
+    for (let i = 7; i >= 0; i--) {
+      decks.forEach(([st, bases]) => bases.forEach((b) => send([st, b + i, 0x00])));
+      const level = Math.round(127 * i / 8);
+      send([0xB0, 0x02, level]);
+      send([0xB1, 0x02, level]);
+      await sleep(60);
+    }
+    [0x90, 0x91].forEach((st) => { send([st, 0x0B, 0x00]); send([st, 0x0C, 0x00]); send([st, 0x54, 0x00]); send([st, 0x58, 0x00]); });
+  }
+
+  // ---------- DJ-software mode (keepalive)
+  function stopKeepalive() {
+    if (S.kaTimer) clearInterval(S.kaTimer);
+    S.kaTimer = null;
+  }
+  async function setKeepalive(on) {
+    stopKeepalive();
+    if (on) {
+      if (!S.midi || !S.midi.sysexEnabled) {
+        const ok = await connect(true);
+        if (!ok || !S.midi.sysexEnabled) { $('keepalive').checked = false; updateReport(); return; }
+      }
+      send(KEEPALIVE); // also asks the controller to report where its faders and knobs are
+      S.kaTimer = setInterval(() => send(KEEPALIVE), 200);
+    }
+    updateReport();
+  }
+
+  // ---------- audio
+  async function showNames() {
+    if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) return;
+    try {
+      const s = await navigator.mediaDevices.getUserMedia({ audio: true });
+      s.getTracks().forEach((t) => t.stop());
+    } catch (e) {
+      $('chanHelp').textContent = 'Permission declined. Device names stay hidden, but you can still test the default output.';
+    }
+    await listOutputs();
+    updateReport();
+  }
+
+  async function listOutputs() {
+    if (!navigator.mediaDevices || !navigator.mediaDevices.enumerateDevices) return;
+    const devs = (await navigator.mediaDevices.enumerateDevices()).filter((d) => d.kind === 'audiooutput' && d.deviceId);
+    const sel = $('outSel');
+    const prev = sel.value;
+    sel.innerHTML = '';
+    sel.append(new Option('Default output', 'default'));
+    devs.filter((d) => d.deviceId !== 'default').forEach((d, i) => sel.append(new Option(d.label || `Output ${i + 1}`, d.deviceId)));
+    const flx = devs.find((d) => /flx|ddj/i.test(d.label) && d.deviceId !== 'default');
+    sel.value = flx ? flx.deviceId : ([...sel.options].some((o) => o.value === prev) ? prev : 'default');
+  }
+
+  function refreshLatency() {
+    if (!S.ctx) return;
+    const base = S.ctx.baseLatency ? Math.round(S.ctx.baseLatency * 1000) : null;
+    const out = S.ctx.outputLatency ? Math.round(S.ctx.outputLatency * 1000) : null;
+    S.latency = { baseMs: base, outputMs: out };
+    $('latChip').textContent = 'Latency: ' + (base != null || out != null ? `about ${(base || 0) + (out || 0)} ms` : 'unknown');
+    updateReport();
+  }
+
+  async function startAudio() {
+    if (typeof AudioContext === 'undefined') { $('chanHelp').textContent = 'This browser has no Web Audio.'; return; }
+    if (S.ctx) {
+      stopTone();
+      try { await S.ctx.close(); } catch (e) { /* ignore */ }
+      S.ctx = null; S.merger = null;
+    }
+    const ctx = new AudioContext({ latencyHint: 'interactive' });
+    const sel = $('outSel');
+    const id = sel.value;
+    S.deviceLabel = sel.options[sel.selectedIndex] ? sel.options[sel.selectedIndex].text : 'Default output';
+    $('chanHelp').textContent = '';
+    if (id && id !== 'default' && typeof ctx.setSinkId === 'function') {
+      try { await ctx.setSinkId(id); } catch (e) {
+        $('chanHelp').textContent = 'Could not switch to that output (' + e.message + '), so the default output is being used.';
+        S.deviceLabel = 'Default output';
+      }
+    }
+    try { await ctx.resume(); } catch (e) { /* ignore */ }
+    const max = ctx.destination.maxChannelCount || 2;
+    const want = Math.max(2, Math.min(4, max));
+    try { ctx.destination.channelCount = want; } catch (e) { /* device refused, keep its default */ }
+    try { ctx.destination.channelCountMode = 'explicit'; } catch (e) { /* ignore */ }
+    try { ctx.destination.channelInterpretation = 'discrete'; } catch (e) { /* ignore */ }
+    const n = Math.max(2, Math.min(want, ctx.destination.channelCount || 2));
+    const merger = ctx.createChannelMerger(n);
+    merger.connect(ctx.destination);
+    S.ctx = ctx; S.merger = merger; S.nCh = n; S.maxCh = max;
+
+    $('chanChip').textContent = `${S.deviceLabel}: ${max} channel${max === 1 ? '' : 's'}`;
+    $('chanChip').className = 'chip ' + (max >= 4 ? 'ok' : 'warn');
+    $('btnToneSpk').disabled = false;
+    $('btnStop').disabled = false;
+    $('btnToneHp').disabled = n < 4;
+    if (!$('chanHelp').textContent) {
+      $('chanHelp').textContent = max >= 4
+        ? 'Four channels found. Play both beeps: the low one should come only from the speakers, the high one only from the headphones.'
+        : 'Only two channels found, so the browser can reach just one output. Press Windows+R, type mmsys.cpl and press Enter. On the Playback tab, select the DDJ-FLX4 and press Configure. If Quadraphonic is listed, choose it, then press Start audio again here. Tell me what you find either way.';
+    }
+    refreshLatency();
+  }
+
+  function route(node, where) {
+    if (!S.merger) return;
+    const chans = where === 'headphones' ? [2, 3] : [0, 1];
+    chans.forEach((c) => { if (c < S.nCh) node.connect(S.merger, 0, c); });
+  }
+
+  function beep(where) {
+    if (!S.ctx) return;
+    stopTone();
+    const ctx = S.ctx, t = ctx.currentTime + 0.05;
+    const osc = ctx.createOscillator();
+    osc.frequency.value = where === 'headphones' ? 880 : 330;
+    const g = ctx.createGain();
+    g.gain.setValueAtTime(0, t);
+    for (let i = 0; i < 8; i++) {
+      const a = t + i * 0.5;
+      g.gain.setValueAtTime(0, a);
+      g.gain.linearRampToValueAtTime(0.2, a + 0.02);
+      g.gain.setValueAtTime(0.2, a + 0.25);
+      g.gain.linearRampToValueAtTime(0, a + 0.3);
+    }
+    osc.connect(g);
+    route(g, where);
+    osc.start(t);
+    osc.stop(t + 4.1);
+    S.toneNodes = [osc, g];
+    setTimeout(refreshLatency, 400);
+  }
+
+  function stopTone() {
+    S.toneNodes.forEach((n) => {
+      try { if (n.stop) n.stop(); } catch (e) { /* already stopped */ }
+      try { n.disconnect(); } catch (e) { /* ignore */ }
+    });
+    S.toneNodes = [];
+  }
+
+  async function ensureAudio() {
+    if (!S.ctx) await startAudio();
+    else if (S.ctx.state !== 'running') { try { await S.ctx.resume(); } catch (e) { /* ignore */ } }
+  }
+
+  function noiseBuffer(ctx) {
+    if (S.noise && S.noise.sampleRate === ctx.sampleRate) return S.noise;
+    const b = ctx.createBuffer(1, ctx.sampleRate, ctx.sampleRate);
+    const d = b.getChannelData(0);
+    for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1;
+    S.noise = b;
+    return b;
+  }
+
+  function env(g, t, peak, dur) {
+    g.gain.setValueAtTime(0.0001, t);
+    g.gain.exponentialRampToValueAtTime(peak, t + 0.003);
+    g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+  }
+
+  function voiceOut(vel, base, life) {
+    const out = S.ctx.createGain();
+    out.gain.value = base + (1 - base) * (vel / 127);
+    route(out, 'speakers');
+    setTimeout(() => { try { out.disconnect(); } catch (e) { /* ignore */ } }, life * 1000);
+    return out;
+  }
+
+  function playDrum(kind, vel) {
+    const ctx = S.ctx;
+    if (!ctx || !S.merger) return;
+    const t = ctx.currentTime;
+    const out = voiceOut(vel, 0.35, 1.2);
+    const noise = () => { const s = ctx.createBufferSource(); s.buffer = noiseBuffer(ctx); return s; };
+
+    if (kind === 'kick' || kind === 'tom') {
+      const o = ctx.createOscillator(), g = ctx.createGain();
+      o.frequency.setValueAtTime(kind === 'kick' ? 150 : 260, t);
+      o.frequency.exponentialRampToValueAtTime(kind === 'kick' ? 45 : 120, t + 0.12);
+      env(g, t, 1.0, kind === 'kick' ? 0.4 : 0.3);
+      o.connect(g).connect(out); o.start(t); o.stop(t + 0.45);
+    } else if (kind === 'snare' || kind === 'clap') {
+      const s = noise(), f = ctx.createBiquadFilter(), g = ctx.createGain();
+      f.type = kind === 'snare' ? 'highpass' : 'bandpass';
+      f.frequency.value = kind === 'snare' ? 1200 : 1500;
+      f.Q.value = 0.8;
+      if (kind === 'clap') {
+        g.gain.setValueAtTime(0.0001, t);
+        [0, 0.012, 0.024].forEach((o) => {
+          g.gain.setValueAtTime(0.9, t + o);
+          g.gain.exponentialRampToValueAtTime(0.1, t + o + 0.01);
+        });
+        g.gain.exponentialRampToValueAtTime(0.0001, t + 0.25);
+      } else {
+        env(g, t, 0.8, 0.2);
+      }
+      s.connect(f).connect(g).connect(out); s.start(t); s.stop(t + 0.3);
+      if (kind === 'snare') {
+        const o = ctx.createOscillator(), g2 = ctx.createGain();
+        o.type = 'triangle'; o.frequency.value = 190;
+        env(g2, t, 0.5, 0.12);
+        o.connect(g2).connect(out); o.start(t); o.stop(t + 0.15);
+      }
+    } else if (kind === 'hat' || kind === 'openhat') {
+      const s = noise(), f = ctx.createBiquadFilter(), g = ctx.createGain();
+      f.type = 'highpass'; f.frequency.value = 7000;
+      env(g, t, 0.5, kind === 'hat' ? 0.05 : 0.35);
+      s.connect(f).connect(g).connect(out); s.start(t); s.stop(t + 0.4);
+    } else if (kind === 'rim') {
+      const o = ctx.createOscillator(), f = ctx.createBiquadFilter(), g = ctx.createGain();
+      o.type = 'square'; o.frequency.value = 1700;
+      f.type = 'bandpass'; f.frequency.value = 1700;
+      env(g, t, 0.4, 0.03);
+      o.connect(f).connect(g).connect(out); o.start(t); o.stop(t + 0.05);
+    } else {
+      const o = ctx.createOscillator(), g = ctx.createGain();
+      o.frequency.setValueAtTime(900, t);
+      o.frequency.exponentialRampToValueAtTime(600, t + 0.08);
+      env(g, t, 0.5, 0.12);
+      o.connect(g).connect(out); o.start(t); o.stop(t + 0.15);
+    }
+  }
+
+  // Soundboard: eight synthesized effects, no sample files needed.
+  function playBoard(i, vel) {
+    const ctx = S.ctx;
+    if (!ctx || !S.merger) return;
+    const t = ctx.currentTime;
+    const dur = [0.9, 0.35, 1.2, 1.4, 1.1, 0.2, 0.7, 0.35][i];
+    const out = voiceOut(vel, 0.3, dur + 0.4);
+    const osc = (type, f) => { const o = ctx.createOscillator(); o.type = type; o.frequency.setValueAtTime(f, t); return o; };
+    const hold = (attack, peak) => {
+      const g = ctx.createGain();
+      g.gain.setValueAtTime(0.0001, t);
+      g.gain.exponentialRampToValueAtTime(peak, t + attack);
+      g.gain.setValueAtTime(peak, t + Math.max(attack, dur - 0.08));
+      g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+      return g;
+    };
+    const run = (nodes) => nodes.forEach((n) => { n.start(t); n.stop(t + dur + 0.05); });
+
+    if (i === 0) { // air horn
+      const f = ctx.createBiquadFilter(); f.type = 'lowpass'; f.frequency.value = 2600;
+      const g = hold(0.01, 0.5);
+      const oscs = [466, 470, 587].map((fr) => {
+        const o = osc('sawtooth', fr);
+        o.frequency.setValueAtTime(fr, t + dur - 0.2);
+        o.frequency.exponentialRampToValueAtTime(fr * 0.85, t + dur);
+        o.connect(f);
+        return o;
+      });
+      f.connect(g).connect(out); run(oscs);
+    } else if (i === 1) { // laser
+      const o = osc('square', 1800); o.frequency.exponentialRampToValueAtTime(180, t + dur);
+      o.connect(hold(0.005, 0.35)).connect(out); run([o]);
+    } else if (i === 2) { // siren
+      const o = osc('sine', 900), lfo = osc('sine', 5), depth = ctx.createGain();
+      depth.gain.value = 300;
+      lfo.connect(depth).connect(o.frequency);
+      o.connect(hold(0.02, 0.4)).connect(out); run([o, lfo]);
+    } else if (i === 3) { // riser
+      const s = ctx.createBufferSource(); s.buffer = noiseBuffer(ctx); s.loop = true;
+      const f = ctx.createBiquadFilter(); f.type = 'bandpass'; f.Q.value = 4;
+      f.frequency.setValueAtTime(300, t); f.frequency.exponentialRampToValueAtTime(7000, t + dur);
+      const g = ctx.createGain();
+      g.gain.setValueAtTime(0.0001, t);
+      g.gain.exponentialRampToValueAtTime(0.7, t + dur - 0.05);
+      g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+      s.connect(f).connect(g).connect(out); run([s]);
+    } else if (i === 4) { // bass drop
+      const o = osc('sine', 110); o.frequency.exponentialRampToValueAtTime(32, t + dur);
+      o.connect(hold(0.01, 0.9)).connect(out); run([o]);
+    } else if (i === 5) { // zap
+      const o = osc('sawtooth', 1400); o.frequency.exponentialRampToValueAtTime(60, t + dur);
+      o.connect(hold(0.002, 0.45)).connect(out); run([o]);
+    } else if (i === 6) { // rewind
+      const o = osc('sawtooth', 220); o.frequency.exponentialRampToValueAtTime(1800, t + dur);
+      const trem = osc('square', 18), depth = ctx.createGain(), am = ctx.createGain();
+      depth.gain.value = 0.5; am.gain.value = 0.5;
+      trem.connect(depth).connect(am.gain);
+      const f = ctx.createBiquadFilter(); f.type = 'lowpass'; f.frequency.value = 3000;
+      o.connect(f).connect(am).connect(hold(0.01, 0.35)).connect(out); run([o, trem]);
+    } else { // chord stab
+      const f = ctx.createBiquadFilter(); f.type = 'lowpass';
+      f.frequency.setValueAtTime(4000, t); f.frequency.exponentialRampToValueAtTime(600, t + dur);
+      const oscs = [261.6, 311.1, 392.0].map((fr) => { const o = osc('sawtooth', fr); o.connect(f); return o; });
+      f.connect(hold(0.003, 0.35)).connect(out); run(oscs);
+    }
+  }
+
+  function playPad(deck, pad, vel) {
+    if (!S.ctx) return;
+    if (deck === 1) playDrum(DRUMS[pad - 1], vel);
+    else playBoard(pad - 1, vel);
+  }
+
+  // ---------- report
+  function report() {
+    const all = allChecks();
+    return {
+      tool: 'Controller Lab v2',
+      created: new Date().toISOString(),
+      browser: navigator.userAgent,
+      midi: {
+        supported: !!navigator.requestMIDIAccess,
+        error: S.midiError || null,
+        inputs: S.midi ? [...S.midi.inputs.values()].map((p) => p.name) : [],
+        outputs: S.midi ? [...S.midi.outputs.values()].map((p) => p.name) : [],
+        knownController: S.known,
+        djSoftwareMode: !!S.kaTimer,
+        messagesReceived: S.messages
+      },
+      controls: {
+        seen: all.filter((n) => S.seen.has(n)).length,
+        total: all.length,
+        missing: all.filter((n) => !S.seen.has(n)),
+        padModesSeen: { deck1: [...S.padModes[1]], deck2: [...S.padModes[2]] },
+        learned: S.learned,
+        unknownMessages: [...S.unknown.values()].slice(0, 60)
+      },
+      lights: { lightShowSent: S.hiSent, litUp: $('litUp').value },
+      audio: {
+        outputsSeen: [...$('outSel').options].map((o) => o.text),
+        device: S.ctx ? S.deviceLabel : null,
+        channelsReported: S.maxCh,
+        channelsUsed: S.ctx ? S.nCh : null,
+        latencyMs: S.latency,
+        outputPicking: typeof AudioContext !== 'undefined' && 'setSinkId' in AudioContext.prototype
+      },
+      checks: {
+        lowBeepSpeakersOnly: $('heardSpk').checked,
+        highBeepHeadphonesOnly: $('heardHp').checked,
+        padSounds: $('drumFeel').value
+      },
+      notes: $('notes').value.trim()
+    };
+  }
+  let reportQueued = false;
+  function updateReport() {
+    if (reportQueued) return;
+    reportQueued = true;
+    setTimeout(() => { reportQueued = false; $('report').value = JSON.stringify(report(), null, 2); }, 50);
+  }
+  function reportNow() { $('report').value = JSON.stringify(report(), null, 2); }
+
+  // ---------- wiring
+  $('btnConnect').onclick = () => connect(false);
+  $('outPort').onchange = () => { S.out = S.midi ? (S.midi.outputs.get($('outPort').value) || null) : null; $('btnHi').disabled = !S.out; };
+  $('btnHi').onclick = sayHi;
+  $('keepalive').onchange = (e) => setKeepalive(e.target.checked);
+  $('btnClear').onclick = () => { logLines.length = 0; $('log').textContent = ''; };
+  $('drums').onchange = async (e) => { if (e.target.checked) await ensureAudio(); };
+
+  $('btnReset').onclick = () => {
+    if ((S.seen.size || S.learned.length) && !confirm('Clear the checklist and anything you taught it?')) return;
+    S.seen = new Set(); S.learned = []; S.unknown = new Map();
+    S.padModes = { 1: new Set(), 2: new Set() }; S.padBases = { 1: new Set(), 2: new Set() };
+    S.learning = null; S.pending = null;
+    $('learnNote').textContent = '';
+    save(); renderChecklist(); renderUnknown(); renderPadLabels(); updateReport();
+  };
+  $('btnCustom').onclick = () => {
+    const name = $('customName').value.trim();
+    if (!name) { $('customName').focus(); return; }
+    startLearn(name);
+  };
+
+  $('btnNames').onclick = showNames;
+  $('btnAudio').onclick = startAudio;
+  $('btnToneSpk').onclick = () => beep('speakers');
+  $('btnToneHp').onclick = () => beep('headphones');
+  $('btnStop').onclick = stopTone;
+  ['heardSpk', 'heardHp', 'drumFeel', 'notes', 'litUp'].forEach((id) => {
+    $(id).addEventListener('input', updateReport);
+    $(id).addEventListener('change', updateReport);
+  });
+
+  $('btnCopy').onclick = async () => {
+    reportNow();
+    const txt = $('report').value;
+    let ok = false;
+    try { await navigator.clipboard.writeText(txt); ok = true; } catch (e) {
+      $('report').select();
+      try { ok = document.execCommand('copy'); } catch (e2) { ok = false; }
+    }
+    const c = $('copyChip');
+    c.hidden = false;
+    c.textContent = ok ? 'Copied' : 'Select the text below and copy it';
+    setTimeout(() => { c.hidden = true; }, 2500);
+  };
+  $('btnDownload').onclick = () => {
+    reportNow();
+    const blob = new Blob([$('report').value], { type: 'application/json' });
+    const a = document.createElement('a');
+    a.href = URL.createObjectURL(blob);
+    a.download = 'controller-lab-report.json';
+    document.body.append(a);
+    a.click();
+    setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 1000);
+  };
+  window.addEventListener('beforeunload', stopKeepalive);
+
+  // ---------- start
+  load();
+  renderSupport();
+  buildPads();
+  renderChecklist();
+  renderUnknown();
+  reportNow();
+  listOutputs().catch(() => {});
+  window.__lab = { S, FLX4, CHECKS, allChecks, reportNow }; // handy for debugging in the browser console
+})();
+</script>
+</body>
+</html>

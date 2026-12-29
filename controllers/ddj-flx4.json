@@ -1,0 +1,775 @@
+{
+  "controller": "Pioneer DJ DDJ-FLX4",
+  "midiPortName": "DDJ-FLX4",
+  "channelsStartAt": 1,
+  "source": "MIDI numbers come from Mixxx's open-source DDJ-FLX4 mapping (GPL-2.0-or-later, https://github.com/mixxxdj/mixxx). Entries marked confirmedOnHardware were found or checked with Controller Lab on a real FLX4.",
+  "controls": [
+    {
+      "name": "Deck 1 · SHIFT",
+      "type": "note",
+      "channel": 1,
+      "number": 63
+    },
+    {
+      "name": "Deck 1 · PLAY/PAUSE",
+      "type": "note",
+      "channel": 1,
+      "number": 11
+    },
+    {
+      "name": "Deck 1 · SHIFT + PLAY/PAUSE",
+      "type": "note",
+      "channel": 1,
+      "number": 14,
+      "shiftLayer": true
+    },
+    {
+      "name": "Deck 1 · CUE",
+      "type": "note",
+      "channel": 1,
+      "number": 12
+    },
+    {
+      "name": "Deck 1 · SHIFT + CUE",
+      "type": "note",
+      "channel": 1,
+      "number": 72,
+      "shiftLayer": true
+    },
+    {
+      "name": "Deck 1 · BEAT SYNC",
+      "type": "note",
+      "channel": 1,
+      "number": 88
+    },
+    {
+      "name": "Deck 1 · BEAT SYNC (long press)",
+      "type": "note",
+      "channel": 1,
+      "number": 92
+    },
+    {
+      "name": "Deck 1 · SHIFT + BEAT SYNC",
+      "type": "note",
+      "channel": 1,
+      "number": 96,
+      "shiftLayer": true
+    },
+    {
+      "name": "Deck 1 · Jog wheel touch",
+      "type": "note",
+      "channel": 1,
+      "number": 54
+    },
+    {
+      "name": "Deck 1 · SHIFT + jog wheel touch",
+      "type": "note",
+      "channel": 1,
+      "number": 103,
+      "shiftLayer": true
+    },
+    {
+      "name": "Deck 1 · Jog wheel turn (side)",
+      "type": "cc",
+      "channel": 1,
+      "number": 33
+    },
+    {
+      "name": "Deck 1 · Jog wheel turn (top)",
+      "type": "cc",
+      "channel": 1,
+      "number": 34
+    },
+    {
+      "name": "Deck 1 · Jog wheel turn (top, vinyl off)",
+      "type": "cc",
+      "channel": 1,
+      "number": 35
+    },
+    {
+      "name": "Deck 1 · SHIFT + jog wheel turn",
+      "type": "cc",
+      "channel": 1,
+      "number": 41,
+      "shiftLayer": true
+    },
+    {
+      "name": "Deck 1 · Tempo slider",
+      "type": "cc",
+      "channel": 1,
+      "number": 0,
+      "fineNumber": 32
+    },
+    {
+      "name": "Deck 1 · LOOP IN",
+      "type": "note",
+      "channel": 1,
+      "number": 16
+    },
+    {
+      "name": "Deck 1 · SHIFT + LOOP IN",
+      "type": "note",
+      "channel": 1,
+      "number": 76,
+      "shiftLayer": true
+    },
+    {
+      "name": "Deck 1 · LOOP OUT",
+      "type": "note",
+      "channel": 1,
+      "number": 17
+    },
+    {
+      "name": "Deck 1 · SHIFT + LOOP OUT",
+      "type": "note",
+      "channel": 1,
+      "number": 78,
+      "shiftLayer": true
+    },
+    {
+      "name": "Deck 1 · RELOOP/EXIT",
+      "type": "note",
+      "channel": 1,
+      "number": 77
+    },
+    {
+      "name": "Deck 1 · SHIFT + RELOOP/EXIT",
+      "type": "note",
+      "channel": 1,
+      "number": 80,
+      "shiftLayer": true
+    },
+    {
+      "name": "Deck 1 · CUE/LOOP CALL ◀",
+      "type": "note",
+      "channel": 1,
+      "number": 81
+    },
+    {
+      "name": "Deck 1 · SHIFT + CUE/LOOP CALL ◀",
+      "type": "note",
+      "channel": 1,
+      "number": 62,
+      "shiftLayer": true
+    },
+    {
+      "name": "Deck 1 · CUE/LOOP CALL ▶",
+      "type": "note",
+      "channel": 1,
+      "number": 83
+    },
+    {
+      "name": "Deck 1 · SHIFT + CUE/LOOP CALL ▶",
+      "type": "note",
+      "channel": 1,
+      "number": 61,
+      "shiftLayer": true
+    },
+    {
+      "name": "Deck 1 · HOT CUE mode",
+      "type": "note",
+      "channel": 1,
+      "number": 27
+    },
+    {
+      "name": "Deck 1 · KEYBOARD mode (SHIFT + HOT CUE)",
+      "type": "note",
+      "channel": 1,
+      "number": 105,
+      "shiftLayer": true
+    },
+    {
+      "name": "Deck 1 · PAD FX mode",
+      "type": "note",
+      "channel": 1,
+      "number": 30
+    },
+    {
+      "name": "Deck 1 · PAD FX 2 mode (SHIFT + PAD FX)",
+      "type": "note",
+      "channel": 1,
+      "number": 107,
+      "shiftLayer": true
+    },
+    {
+      "name": "Deck 1 · BEAT JUMP mode",
+      "type": "note",
+      "channel": 1,
+      "number": 32
+    },
+    {
+      "name": "Deck 1 · BEAT LOOP mode (SHIFT + BEAT JUMP)",
+      "type": "note",
+      "channel": 1,
+      "number": 109,
+      "shiftLayer": true
+    },
+    {
+      "name": "Deck 1 · SAMPLER mode",
+      "type": "note",
+      "channel": 1,
+      "number": 34
+    },
+    {
+      "name": "Deck 1 · KEY SHIFT mode (SHIFT + SAMPLER)",
+      "type": "note",
+      "channel": 1,
+      "number": 111,
+      "shiftLayer": true
+    },
+    {
+      "name": "Deck 1 · Headphone CUE",
+      "type": "note",
+      "channel": 1,
+      "number": 84
+    },
+    {
+      "name": "Deck 1 · SHIFT + headphone CUE",
+      "type": "note",
+      "channel": 1,
+      "number": 104,
+      "shiftLayer": true
+    },
+    {
+      "name": "Deck 1 · TRIM",
+      "type": "cc",
+      "channel": 1,
+      "number": 4,
+      "fineNumber": 36
+    },
+    {
+      "name": "Deck 1 · EQ HI",
+      "type": "cc",
+      "channel": 1,
+      "number": 7,
+      "fineNumber": 39
+    },
+    {
+      "name": "Deck 1 · EQ MID",
+      "type": "cc",
+      "channel": 1,
+      "number": 11,
+      "fineNumber": 43
+    },
+    {
+      "name": "Deck 1 · EQ LOW",
+      "type": "cc",
+      "channel": 1,
+      "number": 15,
+      "fineNumber": 47
+    },
+    {
+      "name": "Deck 1 · Volume fader",
+      "type": "cc",
+      "channel": 1,
+      "number": 19,
+      "fineNumber": 51
+    },
+    {
+      "name": "Deck 2 · SHIFT",
+      "type": "note",
+      "channel": 2,
+      "number": 63
+    },
+    {
+      "name": "Deck 2 · PLAY/PAUSE",
+      "type": "note",
+      "channel": 2,
+      "number": 11
+    },
+    {
+      "name": "Deck 2 · SHIFT + PLAY/PAUSE",
+      "type": "note",
+      "channel": 2,
+      "number": 14,
+      "shiftLayer": true
+    },
+    {
+      "name": "Deck 2 · CUE",
+      "type": "note",
+      "channel": 2,
+      "number": 12
+    },
+    {
+      "name": "Deck 2 · SHIFT + CUE",
+      "type": "note",
+      "channel": 2,
+      "number": 72,
+      "shiftLayer": true
+    },
+    {
+      "name": "Deck 2 · BEAT SYNC",
+      "type": "note",
+      "channel": 2,
+      "number": 88
+    },
+    {
+      "name": "Deck 2 · BEAT SYNC (long press)",
+      "type": "note",
+      "channel": 2,
+      "number": 92
+    },
+    {
+      "name": "Deck 2 · SHIFT + BEAT SYNC",
+      "type": "note",
+      "channel": 2,
+      "number": 96,
+      "shiftLayer": true
+    },
+    {
+      "name": "Deck 2 · Jog wheel touch",
+      "type": "note",
+      "channel": 2,
+      "number": 54
+    },
+    {
+      "name": "Deck 2 · SHIFT + jog wheel touch",
+      "type": "note",
+      "channel": 2,
+      "number": 103,
+      "shiftLayer": true
+    },
+    {
+      "name": "Deck 2 · Jog wheel turn (side)",
+      "type": "cc",
+      "channel": 2,
+      "number": 33
+    },
+    {
+      "name": "Deck 2 · Jog wheel turn (top)",
+      "type": "cc",
+      "channel": 2,
+      "number": 34
+    },
+    {
+      "name": "Deck 2 · Jog wheel turn (top, vinyl off)",
+      "type": "cc",
+      "channel": 2,
+      "number": 35
+    },
+    {
+      "name": "Deck 2 · SHIFT + jog wheel turn",
+      "type": "cc",
+      "channel": 2,
+      "number": 41,
+      "shiftLayer": true
+    },
+    {
+      "name": "Deck 2 · Tempo slider",
+      "type": "cc",
+      "channel": 2,
+      "number": 0,
+      "fineNumber": 32
+    },
+    {
+      "name": "Deck 2 · LOOP IN",
+      "type": "note",
+      "channel": 2,
+      "number": 16
+    },
+    {
+      "name": "Deck 2 · SHIFT + LOOP IN",
+      "type": "note",
+      "channel": 2,
+      "number": 76,
+      "shiftLayer": true
+    },
+    {
+      "name": "Deck 2 · LOOP OUT",
+      "type": "note",
+      "channel": 2,
+      "number": 17
+    },
+    {
+      "name": "Deck 2 · SHIFT + LOOP OUT",
+      "type": "note",
+      "channel": 2,
+      "number": 78,
+      "shiftLayer": true
+    },
+    {
+      "name": "Deck 2 · RELOOP/EXIT",
+      "type": "note",
+      "channel": 2,
+      "number": 77
+    },
+    {
+      "name": "Deck 2 · SHIFT + RELOOP/EXIT",
+      "type": "note",
+      "channel": 2,
+      "number": 80,
+      "shiftLayer": true
+    },
+    {
+      "name": "Deck 2 · CUE/LOOP CALL ◀",
+      "type": "note",
+      "channel": 2,
+      "number": 81
+    },
+    {
+      "name": "Deck 2 · SHIFT + CUE/LOOP CALL ◀",
+      "type": "note",
+      "channel": 2,
+      "number": 62,
+      "shiftLayer": true
+    },
+    {
+      "name": "Deck 2 · CUE/LOOP CALL ▶",
+      "type": "note",
+      "channel": 2,
+      "number": 83
+    },
+    {
+      "name": "Deck 2 · SHIFT + CUE/LOOP CALL ▶",
+      "type": "note",
+      "channel": 2,
+      "number": 61,
+      "shiftLayer": true
+    },
+    {
+      "name": "Deck 2 · HOT CUE mode",
+      "type": "note",
+      "channel": 2,
+      "number": 27
+    },
+    {
+      "name": "Deck 2 · KEYBOARD mode (SHIFT + HOT CUE)",
+      "type": "note",
+      "channel": 2,
+      "number": 105,
+      "shiftLayer": true
+    },
+    {
+      "name": "Deck 2 · PAD FX mode",
+      "type": "note",
+      "channel": 2,
+      "number": 30
+    },
+    {
+      "name": "Deck 2 · PAD FX 2 mode (SHIFT + PAD FX)",
+      "type": "note",
+      "channel": 2,
+      "number": 107,
+      "shiftLayer": true
+    },
+    {
+      "name": "Deck 2 · BEAT JUMP mode",
+      "type": "note",
+      "channel": 2,
+      "number": 32
+    },
+    {
+      "name": "Deck 2 · BEAT LOOP mode (SHIFT + BEAT JUMP)",
+      "type": "note",
+      "channel": 2,
+      "number": 109,
+      "shiftLayer": true
+    },
+    {
+      "name": "Deck 2 · SAMPLER mode",
+      "type": "note",
+      "channel": 2,
+      "number": 34
+    },
+    {
+      "name": "Deck 2 · KEY SHIFT mode (SHIFT + SAMPLER)",
+      "type": "note",
+      "channel": 2,
+      "number": 111,
+      "shiftLayer": true
+    },
+    {
+      "name": "Deck 2 · Headphone CUE",
+      "type": "note",
+      "channel": 2,
+      "number": 84
+    },
+    {
+      "name": "Deck 2 · SHIFT + headphone CUE",
+      "type": "note",
+      "channel": 2,
+      "number": 104,
+      "shiftLayer": true
+    },
+    {
+      "name": "Deck 2 · TRIM",
+      "type": "cc",
+      "channel": 2,
+      "number": 4,
+      "fineNumber": 36
+    },
+    {
+      "name": "Deck 2 · EQ HI",
+      "type": "cc",
+      "channel": 2,
+      "number": 7,
+      "fineNumber": 39
+    },
+    {
+      "name": "Deck 2 · EQ MID",
+      "type": "cc",
+      "channel": 2,
+      "number": 11,
+      "fineNumber": 43
+    },
+    {
+      "name": "Deck 2 · EQ LOW",
+      "type": "cc",
+      "channel": 2,
+      "number": 15,
+      "fineNumber": 47
+    },
+    {
+      "name": "Deck 2 · Volume fader",
+      "type": "cc",
+      "channel": 2,
+      "number": 19,
+      "fineNumber": 51
+    },
+    {
+      "name": "Deck 1 · CFX knob",
+      "type": "cc",
+      "channel": 7,
+      "number": 23,
+      "fineNumber": 55
+    },
+    {
+      "name": "Deck 2 · CFX knob",
+      "type": "cc",
+      "channel": 7,
+      "number": 24,
+      "fineNumber": 56
+    },
+    {
+      "name": "Crossfader",
+      "type": "cc",
+      "channel": 7,
+      "number": 31,
+      "fineNumber": 63
+    },
+    {
+      "name": "Headphones MIX",
+      "type": "cc",
+      "channel": 7,
+      "number": 12,
+      "fineNumber": 44
+    },
+    {
+      "name": "Browse knob turn",
+      "type": "cc",
+      "channel": 7,
+      "number": 64
+    },
+    {
+      "name": "SHIFT + browse knob turn",
+      "type": "cc",
+      "channel": 7,
+      "number": 100,
+      "shiftLayer": true
+    },
+    {
+      "name": "Browse knob press",
+      "type": "note",
+      "channel": 7,
+      "number": 65
+    },
+    {
+      "name": "SHIFT + browse knob press",
+      "type": "note",
+      "channel": 7,
+      "number": 66,
+      "shiftLayer": true
+    },
+    {
+      "name": "LOAD Deck 1",
+      "type": "note",
+      "channel": 7,
+      "number": 70
+    },
+    {
+      "name": "LOAD Deck 2",
+      "type": "note",
+      "channel": 7,
+      "number": 71
+    },
+    {
+      "name": "BEAT FX SELECT",
+      "type": "note",
+      "channel": 5,
+      "number": 99
+    },
+    {
+      "name": "SHIFT + BEAT FX SELECT",
+      "type": "note",
+      "channel": 5,
+      "number": 100,
+      "shiftLayer": true
+    },
+    {
+      "name": "BEAT ◀",
+      "type": "note",
+      "channel": 5,
+      "number": 74
+    },
+    {
+      "name": "BEAT ▶",
+      "type": "note",
+      "channel": 5,
+      "number": 75
+    },
+    {
+      "name": "FX channel switch (1)",
+      "type": "note",
+      "channel": 5,
+      "number": 16
+    },
+    {
+      "name": "FX channel switch (2)",
+      "type": "note",
+      "channel": 6,
+      "number": 17
+    },
+    {
+      "name": "LEVEL/DEPTH knob",
+      "type": "cc",
+      "channel": 5,
+      "number": 2,
+      "fineNumber": 34,
+      "confirmedOnHardware": true
+    },
+    {
+      "name": "BEAT FX ON/OFF",
+      "type": "note",
+      "channel": 5,
+      "number": 71
+    },
+    {
+      "name": "BEAT FX ON/OFF",
+      "type": "note",
+      "channel": 6,
+      "number": 71
+    },
+    {
+      "name": "SHIFT + BEAT FX ON/OFF",
+      "type": "note",
+      "channel": 5,
+      "number": 67,
+      "shiftLayer": true
+    },
+    {
+      "name": "SHIFT + BEAT FX ON/OFF",
+      "type": "note",
+      "channel": 6,
+      "number": 67,
+      "shiftLayer": true
+    },
+    {
+      "name": "SMART CFX",
+      "type": "note",
+      "channel": 7,
+      "number": 0,
+      "confirmedOnHardware": true
+    },
+    {
+      "name": "SMART FADER",
+      "type": "note",
+      "channel": 7,
+      "number": 1,
+      "confirmedOnHardware": true
+    },
+    {
+      "name": "LEVEL/DEPTH knob (FX channel 2)",
+      "type": "cc",
+      "channel": 6,
+      "number": 2,
+      "fineNumber": 34,
+      "confirmedOnHardware": true
+    }
+  ],
+  "pads": {
+    "channels": {
+      "deck1": 8,
+      "deck1Shift": 9,
+      "deck2": 10,
+      "deck2Shift": 11
+    },
+    "padNumber": "note % 8 + 1",
+    "modesByFirstNote": {
+      "0": "Hot cue",
+      "16": "Pad FX 1 (unconfirmed)",
+      "24": "Pad FX 2 (unconfirmed)",
+      "32": "Beat jump",
+      "48": "Sampler",
+      "64": "Keyboard",
+      "96": "Beat loop",
+      "112": "Key shift"
+    },
+    "notes": "The controller switches pad modes itself; each mode sends its own range of notes."
+  },
+  "lights": {
+    "buttonsAndPads": "Send Note On on the same channel and number: velocity 127 lights it, 0 turns it off.",
+    "jogRingTrackLoaded": [
+      [
+        159,
+        0,
+        127
+      ],
+      [
+        159,
+        1,
+        127
+      ]
+    ],
+    "levelMeters": "CC 2 on channel 1 (deck 1) and channel 2 (deck 2), value 0-127.",
+    "confirmedOnHardware": true
+  },
+  "djSoftwareMode": {
+    "sysex": [
+      240,
+      0,
+      64,
+      5,
+      0,
+      0,
+      4,
+      5,
+      0,
+      80,
+      2,
+      247
+    ],
+    "everyMs": 200,
+    "notes": "DJ software sends this keepalive. The first one also makes the controller report where its knobs and faders are. Needs the browser's MIDI SysEx permission."
+  },
+  "audio": {
+    "outputChannels": 4,
+    "master": [
+      1,
+      2
+    ],
+    "headphones": [
+      3,
+      4
+    ],
+    "confirmedOnHardware": "Chrome on Windows reported 4 output channels; a beep on 1-2 played only in the speakers and a beep on 3-4 only in the headphones. Reported latency about 50 ms."
+  },
+  "unidentified": [
+    {
+      "type": "cc",
+      "channel": 7,
+      "number": 13,
+      "fineNumber": 45,
+      "notes": "A 14-bit knob that is not in the Mixxx map, probably MASTER LEVEL or HEADPHONES LEVEL."
+    },
+    {
+      "type": "cc",
+      "channel": 7,
+      "number": 5,
+      "fineNumber": 37,
+      "notes": "Another 14-bit knob that is not in the Mixxx map."
+    },
+    {
+      "notes": "Sent once when DJ-software mode starts, as the controller reports its state: CC 3/35, 4/36, 81, 82, 101 and 102 plus note 114 on channels 5 and 6; CC 22/54 and 84 plus note 116 on channel 7."
+    }
+  ]
+}
