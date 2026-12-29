@@ -1,9 +1,11 @@
 // End-to-end test of the app (index.html) in real headless Chrome with a simulated DDJ-FLX4 and generated test songs.
 // Usage: node tests/app.browser.test.js index.html <test songs folder> [screenshot folder]
+const fs = require('fs');
 const path = require('path');
 const { chromium } = require('playwright');
 
-const file = process.argv[2], music = process.argv[3], shots = process.argv[4] || '.';
+const file = process.argv[2], music = process.argv[3], shots = process.argv[4] || 'test-output'; // screenshots stay out of the project folder
+fs.mkdirSync(shots, { recursive: true });
 const url = 'file://' + path.resolve(file);
 let pass = 0, fail = 0;
 const check = (name, cond, extra) => {
