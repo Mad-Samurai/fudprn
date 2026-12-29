@@ -3,9 +3,9 @@
 ## Ground rules
 
 - **Free for good.** GPL-3.0-or-later, with no accounts, trials or paid tiers.
-- **Your files stay yours.** Songs, mixes, beats and song splits live as ordinary files in folders you choose.
+- **Your files stay yours.** Songs, mixes, beats, song splits and lyrics live as ordinary files in folders you choose.
 - **Runs in Chrome or Edge on Windows.** A desktop version is a fallback if a feature ever needs one.
-- **AI does three jobs only:** the DJ score, the match score and song splitting. Everything else is plain code. The AI runs on your PC, and the scoring math is fixed, so the same mix always gets the same score.
+- **AI does four jobs only:** the DJ score, the match score, song splitting and timing lyrics. Everything else is plain code. The AI runs on your PC, and the scoring math is fixed, so the same mix always gets the same score.
 
 ## Hardware results so far (DDJ-FLX4, Chrome on Windows)
 
@@ -30,5 +30,11 @@
    - **Export:** rendered offline in half-second chunks after a 2-second settle-in (so the first hit isn't squashed), trimmed so beat 1 is at 0:00, and saved as a 16-bit WAV in a Beats folder (or downloaded in Brave). It's added to the library with its BPM.
    - **Saving:** beats are kept in the browser's storage (IndexedDB) with undo, autosave and a My beats list.
 5. **Song splitting.** An open-source separation model, such as Demucs, splits a song into vocals, drums, bass and melody. Each song is split once, in the background, and the parts are saved next to it. On the decks, the pads switch parts on and off in Keyboard mode (SHIFT + HOT CUE), as Mixxx does. That gives instrumentals, acapellas and mashups.
-6. **Match score.** Rates any two songs on tempo, key, energy and vocal clashes. It suggests your next song, finds mashup pairs and explains how to blend them: where to start, which EQ to swap and how long to mix.
-7. **DJ score.** Rates smooth transitions, phrasing, and song choice and flow. You get live hints while you play and a full report after each mix. It can also compare your mix with a set by a DJ you rate, measured the same way.
+6. **Lyrics.** Timed lyrics under each deck's waveform, with the current line highlighted and each word lighting up as it's sung when word timings exist.
+   - **Find and loop by lyrics:** tap a line or word to jump there, or search for a word to see every line that has it. Pick a start word and an end word to set a loop; it snaps to the nearest beat so it stays in time, unless you choose word-exact.
+   - **Lyrics from files:** an .lrc file next to the song, or synced lyrics stored inside the song file. This works offline.
+   - **Lyrics from LRCLIB:** a free, open-source lyrics database with a time for each line. It needs the internet. A nudge control lines the lyrics up when your copy of a song is timed differently, for example with a longer intro.
+   - **Lyrics from AI listening:** speech recognition (Whisper) runs on your PC and listens to the vocals that song splitting separates out. It gives a time for each word, so it covers songs with no lyrics online.
+   - Lyrics the app looks up or makes are saved as .lrc files next to the song, so they're there offline next time. The app itself doesn't come with any lyrics.
+7. **Match score.** Rates any two songs on tempo, key, energy and vocal clashes. It suggests your next song, finds mashup pairs and explains how to blend them: where to start, which EQ to swap and how long to mix.
+8. **DJ score.** Rates smooth transitions, phrasing, and song choice and flow. You get live hints while you play and a full report after each mix. It can also compare your mix with a set by a DJ you rate, measured the same way.

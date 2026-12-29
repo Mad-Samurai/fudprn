@@ -13,8 +13,9 @@ It's built step by step for the **Pioneer DJ DDJ-FLX4** controller on Windows. F
 | 3 | Two decks, mixer, sync, key lock and recording | Done, tried on a DDJ-FLX4 |
 | 4 | Beat maker on the 16 pads | Done, being tried out |
 | 5 | Song splitting into vocals, drums, bass and melody | Next |
-| 6 | Match score for picking songs and mashups | Planned |
-| 7 | DJ score with live hints and a report after each mix | Planned |
+| 6 | Timed lyrics: jump to a line or word, and set loops by lyrics | Planned |
+| 7 | Match score for picking songs and mashups | Planned |
+| 8 | DJ score with live hints and a report after each mix | Planned |
 
 Details are in [docs/ROADMAP.md](docs/ROADMAP.md).
 
