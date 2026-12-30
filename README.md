@@ -12,8 +12,8 @@ It's built step by step for the **Pioneer DJ DDJ-FLX4** controller on Windows. F
 | 2 | Song library and one deck | Done |
 | 3 | Two decks, mixer, sync, key lock and recording | Done, tried on a DDJ-FLX4 |
 | 4 | Beat maker on the 16 pads | Done, tried on a DDJ-FLX4 |
-| 5 | Song splitting into vocals, drums, bass and melody | Next |
-| 6 | Timed lyrics: jump to a line or word, and set loops by lyrics | Planned |
+| 5 | Song splitting into vocals, drums, bass and melody | Done, ready to try |
+| 6 | Timed lyrics: jump to a line or word, and set loops by lyrics | Next |
 | 7 | Match score for picking songs and mashups | Planned |
 | 8 | DJ score with live hints and a report after each mix | Planned |
 
@@ -46,6 +46,18 @@ Press **Beat maker** at the top. A beat is one loop of 1, 2 or 4 bars: 16 drum r
 - **Save** keeps beats in the app, and **My beats** opens them again. **Export WAV** renders the loop (1, 2, 4 or 8 times) into a **Beats** folder in your music folder and adds it to the library with its BPM, ready for a deck. In Brave with its default settings, the WAV downloads instead.
 - Every sound is generated in code, so beats you export are yours to use and share.
 
+### Splitting songs
+
+Press **✂ Split** in the library to split the selected song into four parts: vocals, drums, bass and melody. Melody is everything else, such as keys, guitars, synths and strings. **Split all** splits every song that isn't split yet, one after another, while you keep DJing. The bar under the library shows how far it is and about how long is left.
+
+- The first time, the app asks before it downloads the AI model: HTDemucs by Meta, 172 MB, from Hugging Face. The browser keeps it, so it downloads only once. The engine that runs it (ONNX Runtime Web) also loads from the internet.
+- Splitting runs on your graphics card (WebGPU) when the browser can use it, and on the processor otherwise, which is much slower. The split bar says which one it's using.
+- The parts are saved as lossless FLAC files in a **Stems** folder inside your music folder: `Stems/<song>/vocals.flac`, `drums.flac`, `bass.flac` and `melody.flac`. Songs that have parts show **✂ parts** in the library. The Stems folder isn't listed as songs.
+- In Brave with File System Access off, the parts are kept inside the browser instead. They show up again the next time you open the same folder.
+- On a deck, the **PARTS** row switches parts on and off: Vocals, Drums, Bass and Melody, plus **Acapella** (vocals only), **Instrumental** (everything but the vocals) and **All**. Shift-click a part to hear only that part. A song that isn't split yet has a **✂ Split** button there.
+- On the FLX4, press **SHIFT + HOT CUE** for KEYBOARD mode. Pads 1–4 switch vocals, drums, bass and melody on and off (SHIFT + pad plays only that part), pad 5 is acapella, 6 instrumental, 7 drums and bass, and 8 all. The pads light for the parts that are on, and blink while the deck's song is being split.
+- Switching a part fades over about 20 ms, so it doesn't click. It works with key lock, loops and scratching. With all parts on, the deck plays the original song.
+
 [`labs/controller_lab.html`](labs/controller_lab.html) checks a controller before you use the app. It names every control you touch, runs a light show and tests the speaker and headphone outputs.
 
 ## What works so far
@@ -60,6 +72,7 @@ Press **Beat maker** at the top. A beat is one loop of 1, 2 or 4 bars: 16 drum r
 - Every FLX4 control for both decks and the mixer, with pad, button and level-meter lights, and DJ-software mode (the keepalive message DJ apps send).
 - A beat maker: three drum kits and 16 soundboard effects, plus an 808 and 11 other instruments, all synthesized without sample files. It has a step grid with accents, rolls and swing, notes locked to a key and scale, recording from the FLX4's pads in time, note repeat, undo, beats saved in the app, and WAV export into the library.
 - Sampler pads on the decks: the beat maker's drum rows 1–8 on the left deck and soundboard pads R1–R8 on the right.
+- Song splitting into vocals, drums, bass and melody with the HTDemucs AI model, on the graphics card when there is one. Parts are saved as FLAC files next to your music and switched on and off from the decks, the screen or the FLX4's pads.
 
 ## Controllers
 
@@ -67,7 +80,7 @@ Only the DDJ-FLX4 so far. Its MIDI map is in [`controllers/ddj-flx4.json`](contr
 
 ## Tests
 
-The tests run the pages in headless Chrome with a simulated FLX4 and generated test songs. They need Node.js, Python 3 with numpy, and ffmpeg.
+The tests run the pages in headless Chrome with a simulated FLX4 and generated test songs. They need Node.js, Python 3 with numpy, and ffmpeg. The song-splitting tests use a tiny stand-in for the AI model with the same inputs and outputs ([`tests/mock-model.js`](tests/mock-model.js)), and run ONNX Runtime Web from `node_modules`, so they don't download anything.
 
 ```
 npm install
@@ -82,3 +95,9 @@ npm test
 ## Credits
 
 The DDJ-FLX4 MIDI numbers come from the [Mixxx](https://github.com/mixxxdj/mixxx) project's open-source DDJ-FLX4 mapping (GPL-2.0-or-later). SMART CFX, SMART FADER and a few other details were confirmed on a real FLX4 with Controller Lab.
+
+Song splitting uses these open-source projects, all under the MIT license:
+
+- [Demucs](https://github.com/facebookresearch/demucs) (HTDemucs, the Hybrid Transformer Demucs model) by Alexandre Défossez, Simon Rouard and Francisco Massa at Meta AI.
+- [demucs-web](https://github.com/timcsy/demucs-web) by timcsy, whose ONNX conversion of HTDemucs the app downloads ([timcsy/demucs-web-onnx](https://huggingface.co/timcsy/demucs-web-onnx), pinned to one version and checked by its SHA-256). The app's code that prepares the model's input and puts its output back together follows demucs-web's.
+- [ONNX Runtime Web](https://github.com/microsoft/onnxruntime) by Microsoft, which runs the model in the browser.

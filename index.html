@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<!-- Füd Prn DJ (working name): a free, open-source DJ and beat-making app. Step 3: two decks, mixer, sync, key lock and recording.
+<!-- Füd Prn DJ (working name): a free, open-source DJ and beat-making app. Step 5: two decks, mixer, sync, key lock, recording, a beat maker and song splitting.
      DDJ-FLX4 MIDI numbers come from Mixxx's open-source DDJ-FLX4 mapping (GPL-2.0-or-later):
      https://github.com/mixxxdj/mixxx/tree/main/res/controllers
      SPDX-License-Identifier: GPL-3.0-or-later -->
@@ -125,6 +125,24 @@
   .row.sel { background: #2a1d12; box-shadow: inset 3px 0 0 var(--accent); }
   .row .badge { display: inline-block; margin-left: 6px; padding: 0 5px; border-radius: 4px; font: 700 11px ui-monospace, Consolas, monospace; background: var(--ok); color: #082015; }
   .empty { padding: 30px; text-align: center; color: var(--muted); }
+  .row .pbadge { display: inline-block; margin-left: 6px; padding: 0 5px; border-radius: 4px; font: 600 11px ui-monospace, Consolas, monospace; background: #2e2546; color: #d6c6ff; }
+  .row .pbadge.busy { background: #3d3012; color: #ffd27a; }
+  .row .pbadge.err { background: #3d1717; color: #ff9c9c; }
+  #splitBar { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-top: 8px; padding: 8px 10px; border: 1px solid #4a3d6b; border-radius: 8px; background: #191527; font-size: 13px; }
+  #splitBar.err { border-color: #7a3434; background: #221414; }
+  #splitText { flex: 1; min-width: 220px; }
+  .pbar { flex: 0 0 150px; height: 8px; background: var(--field); border: 1px solid var(--line); border-radius: 4px; overflow: hidden; position: relative; }
+  .pbar i { position: absolute; left: 0; top: 0; bottom: 0; width: 0; background: #a77bff; }
+  .splitchip { color: #d6c6ff; border-color: #4a3d6b; }
+  .parts .plab { font: 700 11px ui-monospace, Consolas, monospace; color: var(--muted); letter-spacing: .06em; }
+  .part { min-width: 62px; }
+  .part.on { color: #14101d; font-weight: 600; }
+  .part.on.p0 { background: #ff6ec7; border-color: #ff6ec7; }
+  .part.on.p1 { background: #ffa23d; border-color: #ffa23d; }
+  .part.on.p2 { background: #4f9dff; border-color: #4f9dff; }
+  .part.on.p3 { background: #6be675; border-color: #6be675; }
+  .pset.on { background: #2e2546; border-color: #a77bff; color: #e6dcff; }
+  .pnote { font-size: 12px; color: var(--muted); }
   #libStatus { font-size: 12.5px; color: var(--muted); margin-top: 6px; min-height: 18px; }
 
   #startOverlay { position: fixed; inset: 0; background: rgba(8, 9, 12, .78); display: flex; align-items: center; justify-content: center; z-index: 20; cursor: pointer; }
@@ -201,12 +219,13 @@
 </head>
 <body>
 <header>
-  <h1>Füd Prn DJ <span>step 4 · beat maker</span></h1>
+  <h1>Füd Prn DJ <span>step 5 · song splitting</span></h1>
   <span class="views"><button id="viewDJ" class="on" title="Decks and mixer">DJ</button><button id="viewBeat" title="Make beats">Beat maker</button></span>
   <span class="chip" id="midiChip">Controller: not connected</span>
   <button id="btnMidi">Connect FLX4</button>
   <span class="grow"></span>
   <span class="chip recchip" id="recChip" hidden title="Recording. Click to stop">● REC 0:00</span>
+  <span class="chip splitchip" id="splitChip" hidden title="Splitting songs into vocals, drums, bass and melody">✂</span>
   <span class="chip" id="audioChip">Audio: off</span>
   <select id="outSel" title="Sound output"><option value="default">Default output</option></select>
   <button id="btnNames" title="Lists your sound devices by name (uses the microphone permission only to read names)">Show device names</button>
@@ -272,7 +291,13 @@
       <button id="btnRescan" hidden>Rescan</button>
       <input type="search" id="search" placeholder="Search title or artist">
       <span class="chip" id="libCount">0 songs</span>
+      <button id="btnSplit" title="Split the selected song into vocals, drums, bass and melody">✂ Split</button>
+      <button id="btnSplitAll" title="Split every song that isn't split yet, one after another">Split all</button>
     </div>
+    <div id="splitBar" hidden><span id="splitText"></span><span class="pbar" id="splitProg"><i id="splitFill"></i></span>
+      <button id="splitGo" class="primary" hidden>Download and split</button><button id="splitFile" hidden>Choose the model file…</button>
+      <button id="splitRetry" hidden>Try again</button><button id="splitCancel" hidden>Cancel</button><button id="splitClose" hidden>OK</button></div>
+    <input type="file" id="modelInput" accept=".onnx" hidden>
     <div class="thead"><span data-sort="title">Title</span><span data-sort="artist">Artist</span><span data-sort="bpm" style="text-align:right">BPM</span><span data-sort="duration" style="text-align:right">Time</span></div>
     <div id="list" tabindex="0"><div id="spacer"></div><div class="empty" id="libEmpty">Choose the folder where your songs live. Nothing is copied or uploaded; the app reads the files where they are.</div></div>
     <div id="libStatus"></div>
@@ -390,6 +415,10 @@ class DeckPlayer extends AudioWorkletProcessor {
     // key lock
     this.keylock = false; this.kl = false;
     this.seq = 0; // number of the latest seek or load, echoed in each report
+    // parts of a split song (vocals, drums, bass, melody) as 16-bit stereo, mixed in while some are switched off
+    this.P = null; this.pn = 0; this.pm = false; this.loadId = 0;
+    this.wm = 1; this.twm = 1; this.pg = new Float32Array(4); this.tpg = new Float32Array(4);
+    this.kPart = 1 - Math.exp(-1 / (0.008 * sr));
     let N = 1; while (N < 0.04 * sr) N <<= 1;          // grain length: 2048 samples at 44.1 or 48 kHz
     this.N = N; this.H = N >> 1; this.tol = N >> 3; this.D = 4; // a ±5 ms search keeps kicks within a few ms of the beat
     this.win = new Float32Array(N);
@@ -402,12 +431,14 @@ class DeckPlayer extends AudioWorkletProcessor {
     // A track can also be handed over when the node is created (used by the offline tests).
     const o = options && options.processorOptions;
     if (o && o.L) { this.L = o.L; this.R = o.R || o.L; this.n = o.L.length; this.rate = o.rate || 1; this.playing = !!o.play; this.keylock = !!o.keylock; if (this.playing) this.v = this.rate; this.g = this.playing ? 1 : 0; }
+    if (o && o.P) { this.P = o.P; this.pn = o.P[0].length; this.setParts(o.on); this.snapParts(); }
   }
   cmd(m) {
     switch (m.type) {
       case 'load':
-        this.seq = m.seq || 0;
+        this.seq = m.seq || 0; this.loadId = m.id || 0;
         this.L = m.L; this.R = m.R; this.n = m.L.length;
+        this.P = null; this.pn = 0; this.pm = false; this.wm = this.twm = 1; this.pg.fill(0); this.tpg.fill(0);
         this.pos = 0; this.v = 0; this.g = 0; this.playing = false; this.loopOn = false; this.scratching = false; this.ended = false;
         this.kl = false; this.fi = this.F;
         break;
@@ -423,8 +454,35 @@ class DeckPlayer extends AudioWorkletProcessor {
         this.loopOn = !!m.on; this.loopIn = m.in; this.loopOut = m.out;
         if (m.jump) this.jump(Math.max(0, Math.min(this.n - 1, m.in)));
         break;
+      case 'parts': // the split parts of the song that is loaded now
+        if (m.id !== this.loadId || !m.P) return;
+        this.P = m.P; this.pn = m.P[0].length; this.setParts(m.on);
+        return;
+      case 'partOn': this.setParts(m.on); return;
     }
     this.report();
+  }
+  // All parts on plays the original song; otherwise the parts that are on are added up. Changes fade over about 20 ms.
+  setParts(on) {
+    const all = !this.P || !on || (on[0] && on[1] && on[2] && on[3]);
+    this.twm = all ? 1 : 0;
+    for (let i = 0; i < 4; i++) this.tpg[i] = all ? 0 : on[i] ? 1 : 0;
+    this.pm = !!this.P && (this.twm !== 1 || this.wm !== 1);
+  }
+  snapParts() { this.wm = this.twm; this.pg.set(this.tpg); this.pm = !!this.P && this.twm !== 1; }
+  stepParts() {
+    const k = this.kPart, g = this.pg, t = this.tpg;
+    this.wm += (this.twm - this.wm) * k;
+    g[0] += (t[0] - g[0]) * k; g[1] += (t[1] - g[1]) * k; g[2] += (t[2] - g[2]) * k; g[3] += (t[3] - g[3]) * k;
+    if (Math.abs(this.twm - this.wm) < 1e-4 && Math.abs(t[0] - g[0]) < 1e-4 && Math.abs(t[1] - g[1]) < 1e-4 && Math.abs(t[2] - g[2]) < 1e-4 && Math.abs(t[3] - g[3]) < 1e-4) this.snapParts();
+  }
+  // The sound at source index q, left and right: the song itself, or the mix of its parts.
+  sl(q) { return this.pm ? this.mixAt(this.L[q], q, 0) : this.L[q]; }
+  sr(q) { return this.pm ? this.mixAt(this.R[q], q, 1) : this.R[q]; }
+  mixAt(v, q, c) {
+    const P = this.P, g = this.pg;
+    const s = q < this.pn ? g[0] * P[c][q] + g[1] * P[2 + c][q] + g[2] * P[4 + c][q] + g[3] * P[6 + c][q] : 0;
+    return this.wm * v + s * 3.0517578125e-5; // 1/32768
   }
   jump(p) {
     if (this.g > 0.001 && (this.playing || this.scratching)) { if (this.kl) this.fadeFromKL(); else this.fadeFromPlain(); }
@@ -442,14 +500,14 @@ class DeckPlayer extends AudioWorkletProcessor {
     return i < 0 ? 0 : i >= this.n ? this.n - 1 : i;
   }
   fadeFromPlain() {
-    const F = this.F, L = this.L, R = this.R, n = this.n;
+    const F = this.F, n = this.n;
     let p = this.pos;
     for (let k = 0; k < F; k++) {
       const i1 = Math.floor(p), f = p - i1;
       const c = (j) => (j < 0 ? 0 : j >= n ? n - 1 : j);
       const i0 = c(i1 - 1), a1 = c(i1), i2 = c(i1 + 1), i3 = c(i1 + 2);
-      this.fL[k] = herm(L[i0], L[a1], L[i2], L[i3], f);
-      this.fR[k] = herm(R[i0], R[a1], R[i2], R[i3], f);
+      this.fL[k] = herm(this.sl(i0), this.sl(a1), this.sl(i2), this.sl(i3), f);
+      this.fR[k] = herm(this.sr(i0), this.sr(a1), this.sr(i2), this.sr(i3), f);
       p += this.v;
     }
     this.fi = 0;
@@ -460,19 +518,19 @@ class DeckPlayer extends AudioWorkletProcessor {
   }
   // Start key lock at the current position: lay down the grain before it so the first output is full level.
   prime() {
-    const N = this.N, w = this.win, L = this.L, R = this.R;
+    const N = this.N, w = this.win;
     const p0 = Math.round(this.pos - this.H * this.v);
-    for (let j = 0; j < N; j++) { const q = this.at(p0 + j); this.aL[j] = w[j] * L[q]; this.aR[j] = w[j] * R[q]; }
+    for (let j = 0; j < N; j++) { const q = this.at(p0 + j); this.aL[j] = w[j] * this.sl(q); this.aR[j] = w[j] * this.sr(q); }
     this.prev = p0; this.ai = this.H;
   }
   // Find where the next grain should start: near the nominal position, where it best matches
   // the natural continuation of the previous grain (normalized cross-correlation, coarse then fine).
   search(nom, nat) {
-    const D = this.D, H = this.H, tol = this.tol, L = this.L, R = this.R, dn = this.dNat, dr = this.dReg;
+    const D = this.D, H = this.H, tol = this.tol, dn = this.dNat, dr = this.dReg;
     const nN = (H / D) | 0, nC = (2 * tol) / D + 1, nR = nC - 1 + nN;
-    for (let k = 0; k < nN; k++) { let s = 0; const b = nat + k * D; for (let j = 0; j < D; j++) { const q = this.at(b + j); s += L[q] + R[q]; } dn[k] = s; }
+    for (let k = 0; k < nN; k++) { let s = 0; const b = nat + k * D; for (let j = 0; j < D; j++) { const q = this.at(b + j); s += this.sl(q) + this.sr(q); } dn[k] = s; }
     const r0 = nom - tol;
-    for (let k = 0; k < nR; k++) { let s = 0; const b = r0 + k * D; for (let j = 0; j < D; j++) { const q = this.at(b + j); s += L[q] + R[q]; } dr[k] = s; }
+    for (let k = 0; k < nR; k++) { let s = 0; const b = r0 + k * D; for (let j = 0; j < D; j++) { const q = this.at(b + j); s += this.sl(q) + this.sr(q); } dr[k] = s; }
     let e = 0;
     for (let k = 0; k < nN; k++) e += dr[k] * dr[k];
     let best = -Infinity, bc = (nC - 1) >> 1;
@@ -490,7 +548,7 @@ class DeckPlayer extends AudioWorkletProcessor {
       let s = 0, en = 0;
       for (let k = 0; k < H; k += 2) {
         const qa = this.at(nom + o + k), qb = this.at(nat + k);
-        const a = L[qa] + R[qa], b = L[qb] + R[qb];
+        const a = this.sl(qa) + this.sr(qa), b = this.sl(qb) + this.sr(qb);
         s += a * b; en += a * a;
       }
       const sc = s / Math.sqrt(en + 1e-9);
@@ -500,22 +558,23 @@ class DeckPlayer extends AudioWorkletProcessor {
   }
   // Add the next grain. Afterwards the first H samples of the accumulator are finished.
   grain() {
-    const N = this.N, H = this.H, aL = this.aL, aR = this.aR, w = this.win, L = this.L, R = this.R;
+    const N = this.N, H = this.H, aL = this.aL, aR = this.aR, w = this.win;
     aL.copyWithin(0, H); aR.copyWithin(0, H); aL.fill(0, N - H); aR.fill(0, N - H);
     const start = this.search(Math.round(this.pos), this.prev + H);
-    for (let j = 0; j < N; j++) { const q = this.at(start + j); aL[j] += w[j] * L[q]; aR[j] += w[j] * R[q]; }
+    for (let j = 0; j < N; j++) { const q = this.at(start + j); aL[j] += w[j] * this.sl(q); aR[j] += w[j] * this.sr(q); }
     this.prev = start; this.ai = 0;
   }
   process(inputs, outputs) {
     const out = outputs[0], oL = out[0], oR = out[1] || out[0];
     if (!this.n) { oL.fill(0); if (oR !== oL) oR.fill(0); return true; }
-    const L = this.L, R = this.R, n = this.n, F = this.F;
+    const n = this.n, F = this.F;
     const target = this.playing ? this.rate * (1 + this.bend) : 0;
     const wantKL = this.keylock && this.playing && !this.scratching && Math.abs(target - 1) > 1e-4;
     if (this.kl && !wantKL) { this.fadeFromKL(); this.kl = false; }
     else if (!this.kl && wantKL && Math.abs(this.v - target) < 0.002) { this.fadeFromPlain(); this.v = target; this.prime(); this.kl = true; }
     for (let i = 0; i < oL.length; i++) {
       let l, r;
+      if (this.pm) this.stepParts();
       if (this.kl) {
         this.v = target;
         if (this.ai >= this.H) this.grain();
@@ -530,7 +589,7 @@ class DeckPlayer extends AudioWorkletProcessor {
         }
         const p = this.pos, i1 = p | 0, f = p - i1;
         const i0 = i1 > 0 ? i1 - 1 : 0, i2 = i1 + 1 < n ? i1 + 1 : n - 1, i3 = i1 + 2 < n ? i1 + 2 : n - 1;
-        l = herm(L[i0], L[i1], L[i2], L[i3], f); r = herm(R[i0], R[i1], R[i2], R[i3], f);
+        l = herm(this.sl(i0), this.sl(i1), this.sl(i2), this.sl(i3), f); r = herm(this.sr(i0), this.sr(i1), this.sr(i2), this.sr(i3), f);
       }
       if (this.fi < F) { const t = (this.fi + 0.5) / F; l = l * t + this.fL[this.fi] * (1 - t); r = r * t + this.fR[this.fi] * (1 - t); this.fi++; }
       const av = this.v < 0 ? -this.v : this.v;
@@ -589,6 +648,399 @@ class MixRecorder extends AudioWorkletProcessor {
   }
 }
 registerProcessor('mix-recorder', MixRecorder);
+</script>
+
+<script type="text/plain" id="src-split">
+// ---------------------------------------------------------------------------------------------
+// Song splitting core: runs inside a background worker.
+// The model is HTDemucs (Hybrid Transformer Demucs v4) by Simon Rouard, Francisco Massa and
+// Alexandre Défossez (Meta AI), MIT licence, run with ONNX Runtime Web (MIT, Microsoft).
+// The way the model's input is prepared and its two outputs are put back together follows
+// demucs-web by timcsy (MIT licence, https://github.com/timcsy/demucs-web), with faster FFTs.
+// ---------------------------------------------------------------------------------------------
+const SPLIT = { SR: 44100, NFFT: 4096, HOP: 1024, T: 343980, BINS: 2048, FRAMES: 336, OVERLAP: 0.25, TRACKS: ['drums', 'bass', 'other', 'vocals'] };
+
+// ---- FFT: radix-2, precomputed tables, complex in place
+const fftTabs = new Map();
+function fftTables(n) {
+  let t = fftTabs.get(n);
+  if (!t) {
+    const bits = Math.log2(n) | 0, rev = new Uint32Array(n), cos = new Float64Array(n / 2), sin = new Float64Array(n / 2), win = new Float32Array(n);
+    for (let i = 0; i < n; i++) { let r = 0, x = i; for (let b = 0; b < bits; b++) { r = (r << 1) | (x & 1); x >>= 1; } rev[i] = r; }
+    for (let k = 0; k < n / 2; k++) { cos[k] = Math.cos((2 * Math.PI * k) / n); sin[k] = Math.sin((2 * Math.PI * k) / n); }
+    for (let i = 0; i < n; i++) win[i] = 0.5 * (1 - Math.cos((2 * Math.PI * i) / n)); // periodic Hann, as torch.hann_window
+    t = { rev, cos, sin, win };
+    fftTabs.set(n, t);
+  }
+  return t;
+}
+// In-place complex FFT of (re, im). sign -1: forward, +1: inverse (unscaled).
+function fftInPlace(re, im, n, sign) {
+  const { rev, cos, sin } = fftTables(n);
+  for (let i = 0; i < n; i++) { const j = rev[i]; if (j > i) { let t = re[i]; re[i] = re[j]; re[j] = t; t = im[i]; im[i] = im[j]; im[j] = t; } }
+  for (let size = 2; size <= n; size <<= 1) {
+    const half = size >> 1, step = n / size;
+    for (let i = 0; i < n; i += size) {
+      for (let j = 0, k = 0; j < half; j++, k += step) {
+        const wr = cos[k], wi = sign * sin[k], a = i + j, b = a + half;
+        const xr = re[b] * wr - im[b] * wi, xi = re[b] * wi + im[b] * wr;
+        re[b] = re[a] - xr; im[b] = im[a] - xi; re[a] += xr; im[a] += xi;
+      }
+    }
+  }
+}
+function reflectPad(x, a, b) { // like numpy/torch 'reflect'
+  const n = x.length, out = new Float32Array(a + n + b);
+  for (let i = 0; i < a; i++) out[i] = x[Math.min(a - i, n - 1)];
+  out.set(x, a);
+  for (let i = 0; i < b; i++) out[a + n + i] = x[Math.max(0, n - 2 - i)];
+  return out;
+}
+// Spectrogram of two real channels at once (left in the real part, right in the imaginary part).
+// Returns frames x bins (bins = n/2+1) for each channel, scaled by 1/sqrt(n) (torch normalized=True).
+function stft2(L, R, n, hop) {
+  const frames = Math.floor((L.length - n) / hop) + 1, bins = n / 2 + 1, { win } = fftTables(n), sc = 1 / Math.sqrt(n);
+  const lr = new Float32Array(frames * bins), li = new Float32Array(frames * bins), rr = new Float32Array(frames * bins), ri = new Float32Array(frames * bins);
+  const re = new Float64Array(n), im = new Float64Array(n);
+  for (let f = 0; f < frames; f++) {
+    const s = f * hop;
+    for (let i = 0; i < n; i++) { re[i] = L[s + i] * win[i]; im[i] = R[s + i] * win[i]; }
+    fftInPlace(re, im, n, -1);
+    const o = f * bins;
+    for (let k = 0; k < bins; k++) { // split the two spectra: X = (Z[k] + conj Z[n-k]) / 2, Y = (Z[k] - conj Z[n-k]) / 2i
+      const kk = k === 0 ? 0 : n - k, zr = re[k], zi = im[k], cr = re[kk], ci = -im[kk];
+      lr[o + k] = 0.5 * (zr + cr) * sc; li[o + k] = 0.5 * (zi + ci) * sc;
+      rr[o + k] = 0.5 * (zi - ci) * sc; ri[o + k] = -0.5 * (zr - cr) * sc;
+    }
+  }
+  return { frames, bins, lr, li, rr, ri };
+}
+// Inverse of two channels at once from half spectra (frames x bins), windowed overlap-add divided by
+// the summed squared window, scaled by sqrt(n) (the inverse of the normalized STFT above).
+function istft2(Xr, Xi, Yr, Yi, frames, bins, n, hop, length) {
+  const { win } = fftTables(n), sc = Math.sqrt(n) / n;
+  const outL = new Float32Array(length), outR = new Float32Array(length), wsum = new Float32Array(length);
+  const re = new Float64Array(n), im = new Float64Array(n);
+  for (let f = 0; f < frames; f++) {
+    const o = f * bins;
+    // Z = X + iY with Hermitian-extended X and Y: the inverse gives x in the real part and y in the imaginary part
+    for (let k = 0; k < bins; k++) { re[k] = Xr[o + k] - Yi[o + k]; im[k] = Xi[o + k] + Yr[o + k]; }
+    for (let k = 1; k < bins - 1; k++) { re[n - k] = Xr[o + k] + Yi[o + k]; im[n - k] = -Xi[o + k] + Yr[o + k]; }
+    // DC and Nyquist: only their real parts count (as in an inverse real FFT)
+    re[0] = Xr[o]; im[0] = Yr[o];
+    re[n / 2] = Xr[o + n / 2]; im[n / 2] = Yr[o + n / 2];
+    fftInPlace(re, im, n, 1);
+    const s = f * hop;
+    for (let i = 0; i < n && s + i < length; i++) { const w = win[i]; outL[s + i] += re[i] * sc * w; outR[s + i] += im[i] * sc * w; wsum[s + i] += w * w; }
+  }
+  for (let i = 0; i < length; i++) if (wsum[i] > 1e-8) { outL[i] /= wsum[i]; outR[i] /= wsum[i]; }
+  return { L: outL, R: outR };
+}
+// The model's inputs for one 7.8 s window (padded with zeros): the waveform and its spectrogram.
+function modelInput(segL, segR) {
+  const { T, NFFT, HOP, BINS, FRAMES } = SPLIT;
+  const le = Math.ceil(T / HOP), pad = (HOP >> 1) * 3, padR = pad + le * HOP - T, c = NFFT >> 1;
+  const sL = reflectPad(reflectPad(segL, pad, padR), c, c), sR = reflectPad(reflectPad(segR, pad, padR), c, c);
+  const S = stft2(sL, sR, NFFT, HOP), spec = new Float32Array(4 * BINS * FRAMES), P = BINS * FRAMES;
+  for (let f = 0; f < FRAMES; f++) {
+    const src = (f + 2) * S.bins;
+    for (let b = 0; b < BINS; b++) {
+      const d = b * FRAMES + f;
+      spec[d] = S.lr[src + b]; spec[P + d] = S.li[src + b]; spec[2 * P + d] = S.rr[src + b]; spec[3 * P + d] = S.ri[src + b];
+    }
+  }
+  const wave = new Float32Array(2 * T);
+  wave.set(segL, 0); wave.set(segR, T);
+  return { wave, spec };
+}
+// One track of the model's spectrogram output back to sound (its frequency branch).
+function freqToWave(freq, t) {
+  const { T, NFFT, HOP, BINS, FRAMES } = SPLIT, P = BINS * FRAMES, base = t * 4 * P, bins = BINS + 1, frames = FRAMES + 4;
+  const Xr = new Float32Array(frames * bins), Xi = new Float32Array(frames * bins), Yr = new Float32Array(frames * bins), Yi = new Float32Array(frames * bins);
+  for (let f = 0; f < FRAMES; f++) {
+    const o = (f + 2) * bins;
+    for (let b = 0; b < BINS; b++) {
+      const s = base + b * FRAMES + f;
+      Xr[o + b] = freq[s]; Xi[o + b] = freq[s + P]; Yr[o + b] = freq[s + 2 * P]; Yi[o + b] = freq[s + 3 * P];
+    }
+  }
+  const len = (frames - 1) * HOP + NFFT, off = (NFFT >> 1) + (HOP >> 1) * 3;
+  const w = istft2(Xr, Xi, Yr, Yi, frames, bins, NFFT, HOP, len);
+  return { L: w.L.subarray(off, off + T), R: w.R.subarray(off, off + T) };
+}
+
+// ---- FLAC encoder: lossless 16-bit, fixed predictors (orders 0-4), Rice-coded residuals,
+// left/side, right/side or mid/side stereo when it saves space. Frames of 4096 samples.
+class BitWriter {
+  constructor(cap) { this.buf = new Uint8Array(cap); this.pos = 0; this.acc = 0; this.n = 0; }
+  grow(k) { if (this.pos + k > this.buf.length) { const b = new Uint8Array(Math.max(this.buf.length * 2, this.pos + k + 65536)); b.set(this.buf.subarray(0, this.pos)); this.buf = b; } }
+  bits(v, n) { // n <= 24
+    if (!n) return;
+    this.acc = (this.acc << n) | (v & ((1 << n) - 1)); this.n += n;
+    if (this.n >= 8) { this.grow(4); while (this.n >= 8) { this.n -= 8; this.buf[this.pos++] = (this.acc >>> this.n) & 255; } this.acc &= (1 << this.n) - 1; }
+  }
+  zeros(q) { while (q >= 24) { this.bits(0, 24); q -= 24; } this.bits(0, q); }
+  align() { if (this.n) this.bits(0, 8 - this.n); }
+}
+const CRC8 = new Uint8Array(256), CRC16 = new Uint16Array(256);
+for (let i = 0; i < 256; i++) {
+  let c = i; for (let k = 0; k < 8; k++) c = c & 0x80 ? ((c << 1) ^ 0x07) & 255 : (c << 1) & 255; CRC8[i] = c;
+  let d = i << 8; for (let k = 0; k < 8; k++) d = d & 0x8000 ? ((d << 1) ^ 0x8005) & 0xffff : (d << 1) & 0xffff; CRC16[i] = d;
+}
+const crc8 = (b, a, z) => { let c = 0; for (let i = a; i < z; i++) c = CRC8[c ^ b[i]]; return c; };
+const crc16 = (b, a, z) => { let c = 0; for (let i = a; i < z; i++) c = ((c << 8) ^ CRC16[((c >> 8) ^ b[i]) & 255]) & 0xffff; return c; };
+
+class FlacEncoder {
+  constructor(sr, total) {
+    this.sr = sr; this.total = total; this.BS = 4096; this.frame = 0;
+    this.w = new BitWriter(Math.max(65536, total * 2));
+    this.qL = new Int32Array(this.BS); this.qR = new Int32Array(this.BS); this.qn = 0;
+    this.res = Array.from({ length: 5 }, () => new Int32Array(this.BS));
+    this.ch = Array.from({ length: 4 }, () => new Int32Array(this.BS)); // L, R, mid, side
+    const w = this.w;
+    w.bits(0x664c, 16); w.bits(0x6143, 16); // fLaC
+    w.bits(1, 1); w.bits(0, 7); w.bits(34, 24); // last metadata block: STREAMINFO, 34 bytes
+    w.bits(this.BS, 16); w.bits(this.BS, 16); w.bits(0, 24); w.bits(0, 24);
+    w.bits(sr >> 4, 16); w.bits(sr & 15, 4); w.bits(1, 3); w.bits(15, 5); // sample rate, 2 channels, 16 bits
+    w.bits(Math.floor(total / 4294967296) & 15, 4); w.bits((total >>> 16) & 0xffff, 16); w.bits(total & 0xffff, 16);
+    for (let i = 0; i < 16; i++) w.bits(0, 8); // MD5 not computed (allowed: zero means unknown)
+  }
+  // Append 16-bit samples (Int16Array or numbers already in range).
+  push(L, R) {
+    let i = 0;
+    while (i < L.length) {
+      const k = Math.min(this.BS - this.qn, L.length - i);
+      for (let j = 0; j < k; j++) { this.qL[this.qn + j] = L[i + j]; this.qR[this.qn + j] = R[i + j]; }
+      this.qn += k; i += k;
+      if (this.qn === this.BS) { this.encodeFrame(this.BS); this.qn = 0; }
+    }
+  }
+  finish() { if (this.qn) { this.encodeFrame(this.qn); this.qn = 0; } return this.w.buf.slice(0, this.w.pos).buffer; }
+  encodeFrame(bs) {
+    const w = this.w, [cL, cR, cM, cS] = this.ch, qL = this.qL, qR = this.qR;
+    for (let i = 0; i < bs; i++) { const l = qL[i], r = qR[i]; cL[i] = l; cR[i] = r; cM[i] = (l + r) >> 1; cS[i] = l - r; }
+    const est = [cL, cR, cM, cS].map((c) => this.bestOrder(c, bs));
+    const modes = [[1, 0, 1], [8, 0, 3], [9, 3, 1], [10, 2, 3]]; // [channel code, first, second]: L/R, left/side, side/right, mid/side
+    let mode = modes[0], best = Infinity;
+    for (const m of modes) { const cost = est[m[1]].cost + est[m[2]].cost; if (cost < best) { best = cost; mode = m; } }
+    const start = w.pos;
+    w.bits(0x3ffe, 14); w.bits(0, 1); w.bits(0, 1);
+    const bsCode = bs === 4096 ? 12 : bs <= 256 ? 6 : 7, srCode = this.sr === 44100 ? 9 : this.sr === 48000 ? 10 : 0;
+    w.bits(bsCode, 4); w.bits(srCode, 4); w.bits(mode[0], 4); w.bits(4, 3); w.bits(0, 1);
+    const f = this.frame++; // frame number, UTF-8 style
+    if (f < 0x80) w.bits(f, 8);
+    else if (f < 0x800) { w.bits(0xc0 | (f >> 6), 8); w.bits(0x80 | (f & 63), 8); }
+    else if (f < 0x10000) { w.bits(0xe0 | (f >> 12), 8); w.bits(0x80 | ((f >> 6) & 63), 8); w.bits(0x80 | (f & 63), 8); }
+    else { w.bits(0xf0 | (f >> 18), 8); w.bits(0x80 | ((f >> 12) & 63), 8); w.bits(0x80 | ((f >> 6) & 63), 8); w.bits(0x80 | (f & 63), 8); }
+    if (bsCode === 6) w.bits(bs - 1, 8); else if (bsCode === 7) w.bits(bs - 1, 16);
+    w.bits(crc8(w.buf, start, w.pos), 8);
+    const chans = [this.ch[mode[1]], this.ch[mode[2]]], bpsOf = (idx) => (idx === 3 ? 17 : 16);
+    this.subframe(chans[0], bs, bpsOf(mode[1]), est[mode[1]].order);
+    this.subframe(chans[1], bs, bpsOf(mode[2]), est[mode[2]].order);
+    w.align();
+    const c = crc16(w.buf, start, w.pos);
+    w.bits(c >> 8, 8); w.bits(c & 255, 8);
+  }
+  // Pick the fixed predictor order with the smallest residuals; cost is a rough bit estimate.
+  bestOrder(x, bs) {
+    let s0 = 0, s1 = 0, s2 = 0, s3 = 0, s4 = 0;
+    for (let i = 4; i < bs; i++) {
+      const a = x[i], b = x[i - 1], c = x[i - 2], d = x[i - 3], e = x[i - 4];
+      s0 += Math.abs(a); s1 += Math.abs(a - b); s2 += Math.abs(a - 2 * b + c); s3 += Math.abs(a - 3 * b + 3 * c - d); s4 += Math.abs(a - 4 * b + 6 * c - 4 * d + e);
+    }
+    const s = [s0, s1, s2, s3, s4];
+    let order = 0; for (let k = 1; k < 5; k++) if (s[k] < s[order]) order = k;
+    const n = Math.max(1, bs - 4), mean = s[order] / n;
+    return { order, cost: n * (mean > 0 ? Math.log2(mean) + 2 : 1) };
+  }
+  // Rice-code cnt values: each is a run of zeros (value >> k), a one, then the low k bits. The common short codes go
+  // out in one step with the bit writer's state kept in local variables.
+  rice(r, start, cnt, k) {
+    const w = this.w, mask = (1 << k) - 1, one = 1 << k;
+    let buf = w.buf, pos = w.pos, acc = w.acc, n = w.n;
+    for (let t = start, end = start + cnt; t < end; t++) {
+      const u = r[t], q = u >>> k, len = q + k + 1;
+      if (len <= 24) { acc = (acc << len) | one | (u & mask); n += len; }
+      else { w.pos = pos; w.acc = acc; w.n = n; w.zeros(q); w.bits(1, 1); w.bits(u & mask, k); buf = w.buf; pos = w.pos; acc = w.acc; n = w.n; continue; }
+      while (n >= 8) { n -= 8; buf[pos++] = (acc >>> n) & 255; }
+      acc &= (1 << n) - 1;
+      if (pos + 8 > buf.length) { w.pos = pos; w.grow(8); buf = w.buf; }
+    }
+    w.pos = pos; w.acc = acc; w.n = n;
+  }
+  subframe(x, bs, bps, order) {
+    const w = this.w, mask = bps === 17 ? 0x1ffff : 0xffff;
+    let constant = true;
+    for (let i = 1; i < bs; i++) if (x[i] !== x[0]) { constant = false; break; }
+    if (constant) { w.bits(0, 1); w.bits(0, 6); w.bits(0, 1); w.bits((x[0] >>> 0) & mask, bps); return; }
+    if (bs <= order) order = 0;
+    const r = this.res[0];
+    // residuals of the fixed predictor, folded to unsigned (0, -1, 1, -2 ... -> 0, 1, 2, 3 ...)
+    if (order === 0) for (let i = 0; i < bs; i++) { const e = x[i]; r[i] = e >= 0 ? e * 2 : -e * 2 - 1; }
+    else if (order === 1) for (let i = 1; i < bs; i++) { const e = x[i] - x[i - 1]; r[i - 1] = e >= 0 ? e * 2 : -e * 2 - 1; }
+    else if (order === 2) for (let i = 2; i < bs; i++) { const e = x[i] - 2 * x[i - 1] + x[i - 2]; r[i - 2] = e >= 0 ? e * 2 : -e * 2 - 1; }
+    else if (order === 3) for (let i = 3; i < bs; i++) { const e = x[i] - 3 * x[i - 1] + 3 * x[i - 2] - x[i - 3]; r[i - 3] = e >= 0 ? e * 2 : -e * 2 - 1; }
+    else for (let i = 4; i < bs; i++) { const e = x[i] - 4 * x[i - 1] + 6 * x[i - 2] - 4 * x[i - 3] + x[i - 4]; r[i - 4] = e >= 0 ? e * 2 : -e * 2 - 1; }
+    // Rice partitions: sums of the finest partitions, combined upwards; bits estimated from each sum.
+    let maxP = 0; while (maxP < 8 && (bs % (2 << maxP)) === 0 && (bs >> (maxP + 1)) > order) maxP++;
+    const fine = this.sums || (this.sums = new Float64Array(256)), fsz = bs >> maxP;
+    for (let q = 0, j = 0; q < (1 << maxP); q++) {
+      const cnt = q === 0 ? fsz - order : fsz;
+      let sum = 0; for (let t = 0; t < cnt; t++) sum += r[j + t];
+      fine[q] = sum; j += cnt;
+    }
+    let bestBits = Infinity, bestP = 0, bestK = null;
+    for (let p = maxP; p >= 0; p--) {
+      const parts = 1 << p, size = bs >> p, per = 1 << (maxP - p), ks = new Uint8Array(parts);
+      let bits = 6;
+      for (let q = 0; q < parts; q++) {
+        let sum = 0; for (let t = 0; t < per; t++) sum += fine[q * per + t];
+        const cnt = q === 0 ? size - order : size;
+        let bk = 0, bb = Infinity;
+        if (cnt > 0) {
+          const k0 = sum > cnt ? Math.min(14, Math.floor(Math.log2(sum / cnt))) : 0;
+          for (let k = Math.max(0, k0 - 1); k <= Math.min(14, k0 + 1); k++) {
+            const est = cnt * (k + 1) + Math.max(0, (sum - cnt * ((1 << k) - 1) / 2) / (1 << k));
+            if (est < bb) { bb = est; bk = k; }
+          }
+        } else bb = 0;
+        ks[q] = bk; bits += 4 + bb;
+      }
+      if (bits < bestBits) { bestBits = bits; bestP = p; bestK = ks; }
+    }
+    if (bestBits + order * bps >= bs * bps) { // verbatim is smaller (noise-like block)
+      w.bits(0, 1); w.bits(1, 6); w.bits(0, 1);
+      for (let i = 0; i < bs; i++) w.bits((x[i] >>> 0) & mask, bps);
+      return;
+    }
+    w.bits(0, 1); w.bits(8 | order, 6); w.bits(0, 1);
+    for (let i = 0; i < order; i++) w.bits((x[i] >>> 0) & mask, bps);
+    w.bits(0, 2); w.bits(bestP, 4);
+    const parts = 1 << bestP, size = bs >> bestP;
+    let j = 0;
+    for (let q = 0; q < parts; q++) {
+      const cnt = q === 0 ? size - order : size, k = bestK[q];
+      w.bits(k, 4);
+      this.rice(r, j, cnt, k);
+      j += cnt;
+    }
+  }
+}
+const toS16 = (x) => { const v = Math.round(x * 32768); return v > 32767 ? 32767 : v < -32768 ? -32768 : v; };
+
+// ---- the split: windows of 7.8 s that overlap by a quarter, blended with linear fades
+// run(L, R, runModel, onProgress) -> { drums, bass, other, vocals } as FLAC ArrayBuffers.
+// runModel(wave, spec) -> Promise<{ time: Float32Array [4][2][T], freq: Float32Array [4][4][BINS][FRAMES] | null }>
+async function splitSong(L, R, runModel, onProgress, isCancelled) {
+  const { T, OVERLAP, TRACKS, SR } = SPLIT, n = L.length, stride = Math.floor(T * (1 - OVERLAP));
+  const segs = Math.max(1, Math.ceil(n / stride));
+  const enc = TRACKS.map(() => new FlacEncoder(SR, n));
+  const acc = TRACKS.map(() => [new Float32Array(T), new Float32Array(T)]), wsum = new Float32Array(T);
+  const segL = new Float32Array(T), segR = new Float32Array(T), oL = new Int16Array(stride), oR = new Int16Array(stride);
+  let base = 0, done = 0;
+  for (let start = 0; start < n; start += stride) {
+    await new Promise((r) => setTimeout(r, 0)); // let messages in (a Cancel) between windows
+    if (isCancelled && isCancelled()) throw new Error('cancelled');
+    const len = Math.min(T, n - start);
+    segL.fill(0); segR.fill(0); segL.set(L.subarray(start, start + len)); segR.set(R.subarray(start, start + len));
+    const inp = modelInput(segL, segR), out = await runModel(inp.wave, inp.spec);
+    const fade = stride * 0.5;
+    for (let t = 0; t < 4; t++) {
+      const fw = out.freq ? freqToWave(out.freq, t) : null, tb = t * 2 * T, [aL, aR] = acc[t];
+      for (let i = 0; i < len; i++) {
+        const wgt = Math.min(1, (i + 1) / fade, (len - i) / fade);
+        let l = out.time[tb + i], r = out.time[tb + T + i];
+        if (fw) { l += fw.L[i]; r += fw.R[i]; }
+        aL[i] += l * wgt; aR[i] += r * wgt;
+      }
+    }
+    for (let i = 0; i < len; i++) wsum[i] += Math.min(1, (i + 1) / fade, (len - i) / fade);
+    // Everything before the next window's start is final: write it out and slide the buffers along.
+    const end = Math.min(start + stride, n), k = end - base;
+    for (let t = 0; t < 4; t++) {
+      const [aL, aR] = acc[t];
+      for (let i = 0; i < k; i++) { const ws = wsum[i]; oL[i] = toS16(ws > 0 ? aL[i] / ws : 0); oR[i] = toS16(ws > 0 ? aR[i] / ws : 0); }
+      enc[t].push(oL.subarray(0, k), oR.subarray(0, k));
+      aL.copyWithin(0, k); aR.copyWithin(0, k); aL.fill(0, T - k); aR.fill(0, T - k);
+    }
+    wsum.copyWithin(0, k); wsum.fill(0, T - k);
+    base = end;
+    done++;
+    if (onProgress) onProgress(done / segs, done, segs);
+  }
+  const res = {};
+  TRACKS.forEach((name, t) => { res[name] = enc[t].finish(); });
+  return res;
+}
+
+// ---- the worker: loads ONNX Runtime Web and the model, then splits songs one at a time
+let rt = null, session = null, cancelled = false; // rt: ONNX Runtime Web (its script defines the global name ort)
+const post = (m, t) => self.postMessage(m, t || []);
+async function openSession(bytes, gpu) {
+  return rt.InferenceSession.create(bytes, { executionProviders: gpu ? ['webgpu', 'wasm'] : ['wasm'], graphOptimizationLevel: 'basic' });
+}
+function checkModel(s) {
+  if (s.inputNames.length < 1 || s.outputNames.length < 2) throw new Error('this file is not the song-splitting model');
+  const md = s.inputMetadata && s.inputMetadata[0], sh = md && md.isTensor && md.shape;
+  if (Array.isArray(sh) && (sh.length !== 3 || (typeof sh[1] === 'number' && sh[1] !== 2) || (typeof sh[2] === 'number' && sh[2] !== SPLIT.T)))
+    throw new Error('this is a different model from the one the app expects');
+}
+async function runModel(wave, spec) {
+  const { T, BINS, FRAMES } = SPLIT, feeds = {};
+  feeds[session.inputNames[0]] = new rt.Tensor('float32', wave, [1, 2, T]);
+  if (session.inputNames.length > 1) feeds[session.inputNames[1]] = new rt.Tensor('float32', spec, [1, 4, BINS, FRAMES]);
+  const r = await session.run(feeds);
+  let time = null, freq = null;
+  for (const name of session.outputNames) {
+    const t = r[name];
+    if (t.dims.length === 4 && t.dims[1] === 4 && t.dims[2] === 2) time = t.data;
+    else if (t.dims.length === 5 && t.dims[1] === 4 && t.dims[2] === 4) freq = t.data;
+  }
+  if (!time) throw new Error('the model gave no sound back (is this the right model file?)');
+  return { time, freq };
+}
+const fail = (where, err, id) => post({ type: 'error', id, where, message: String((err && err.message) || err) });
+self.onmessage = async (e) => {
+  const m = e.data;
+  if (m.type === 'cancel') { cancelled = true; return; }
+  if (m.type === 'init') {
+    try {
+      if (!rt) {
+        importScripts(m.ortBase + 'ort.min.js');
+        rt = self.ort;
+        rt.env.wasm.wasmPaths = m.ortBase;
+        rt.env.wasm.numThreads = 1; // several threads need a special web server; the graphics card does the heavy work anyway
+        rt.env.logLevel = 'error';
+        if (rt.env.webgpu) rt.env.webgpu.powerPreference = 'high-performance';
+      }
+    } catch (err) { rt = null; fail('ort', `the download from ${m.ortBase.split('/')[2]} failed (${(err && err.message) || err})`, 0); return; }
+    let gpu = false, gpuName = '';
+    if (!m.noGpu && self.navigator.gpu) {
+      try {
+        const ad = await self.navigator.gpu.requestAdapter({ powerPreference: 'high-performance' });
+        gpu = !!ad;
+        if (ad && ad.info) gpuName = [ad.info.vendor, ad.info.description || ad.info.device].filter(Boolean).join(' ');
+      } catch (err) { gpu = false; }
+    }
+    const bytes = new Uint8Array(m.model);
+    try {
+      try { session = await openSession(bytes, gpu); }
+      catch (err) { if (!gpu) throw err; gpu = false; session = await openSession(bytes, false); }
+      checkModel(session);
+    } catch (err) { fail('model', err, 0); return; }
+    post({ type: 'ready', backend: gpu ? 'gpu' : 'cpu', gpuName, inputs: session.inputNames, outputs: session.outputNames });
+  } else if (m.type === 'split') {
+    cancelled = false;
+    const t0 = Date.now();
+    try {
+      const parts = await splitSong(m.L, m.R, runModel,
+        (frac, done, total) => post({ type: 'progress', id: m.id, frac, done, total, ms: Date.now() - t0 }), () => cancelled);
+      post({ type: 'done', id: m.id, parts, ms: Date.now() - t0 }, Object.values(parts));
+    } catch (err) {
+      post({ type: 'error', id: m.id, where: 'run', cancelled: cancelled, message: String((err && err.message) || err) });
+    }
+  }
+};
 </script>
 
 <script type="text/plain" id="src-worker">
@@ -790,6 +1242,19 @@ function tempo(x, sr) {
           <button id="half${n}" title="Halve the loop">½</button>
           <button id="double${n}" title="Double the loop">×2</button>
         </div>
+        <div class="controls parts" id="parts${n}">
+          <span class="plab">PARTS</span>
+          <button class="part p0" id="part${n}_0" title="Vocals on or off (KEYBOARD pad 1)" disabled>Vocals</button>
+          <button class="part p1" id="part${n}_1" title="Drums on or off (KEYBOARD pad 2)" disabled>Drums</button>
+          <button class="part p2" id="part${n}_2" title="Bass on or off (KEYBOARD pad 3)" disabled>Bass</button>
+          <button class="part p3" id="part${n}_3" title="Melody: everything else, like keys, guitars and synths (KEYBOARD pad 4)" disabled>Melody</button>
+          <span class="sep"></span>
+          <button class="pset" id="pAcap${n}" title="Vocals only (KEYBOARD pad 5)" disabled>Acapella</button>
+          <button class="pset" id="pInst${n}" title="Everything but the vocals (KEYBOARD pad 6)" disabled>Instrumental</button>
+          <button class="pset" id="pAll${n}" title="The whole song (KEYBOARD pad 8)" disabled>All</button>
+          <button id="pSplit${n}" title="Split this song into vocals, drums, bass and melody" hidden>✂ Split</button>
+          <span class="pnote" id="pNote${n}"></span>
+        </div>
       </div>
       <div class="tempo">
         <div class="col">
@@ -801,6 +1266,7 @@ function tempo(x, sr) {
       </div>
     </div>
     <div class="help">Pads: <b>HOT CUE</b> sets and plays cue points (SHIFT + pad deletes), <b>BEAT LOOP</b> loops, <b>BEAT JUMP</b> jumps, <b>SAMPLER</b> plays ${n === 1 ? 'drum rows 1–8 from the beat maker' : 'soundboard pads R1–R8 from the beat maker'}.
+      <b>KEYBOARD</b> (SHIFT + HOT CUE) switches the parts of a split song: pads 1–4 vocals, drums, bass, melody (SHIFT + pad: only that part), 5 acapella, 6 instrumental, 7 drums + bass, 8 all.
       Touch the top of the jog wheel to scratch; turn the edge to nudge. <b>KEY</b> keeps the key when you change the tempo.</div>`;
   }
   $('deck1').innerHTML = deckHTML(1);
@@ -812,12 +1278,25 @@ function tempo(x, sr) {
   if (!Array.isArray(settings.keylock)) settings.keylock = [true, true];
   function saveSettings() { try { localStorage.setItem('fudprn.settings', JSON.stringify(settings)); } catch (e) { /* ignore */ } }
 
+  // ---------- song splitting setup (the code is further down, after the library)
+  // The model file at a fixed version, and its SHA-256, so a damaged or changed download is never used.
+  const SPLIT_MODEL_URL = window.FUD_MODEL_URL || 'https://huggingface.co/timcsy/demucs-web-onnx/resolve/92e33df61cfc9eb820272aaa62d2ef6dcf4d950d/htdemucs_embedded.onnx';
+  const SPLIT_MODEL_SHA256 = window.FUD_MODEL_URL ? window.FUD_MODEL_SHA256 || '' : 'e5e425c17683f163a472462eb5f5a4ffcd11c31858d57fbd0833b012d8b88077';
+  const SPLIT_ORT_BASE = window.FUD_ORT_BASE || 'https://cdn.jsdelivr.net/npm/onnxruntime-web@1.31.1/dist/';
+  const SPLIT_MODEL_MB = 172;
+  const PARTS = ['vocals', 'drums', 'bass', 'melody'];
+  const PART_OF = { vocals: 'vocals', drums: 'drums', bass: 'bass', other: 'melody' }; // the model calls melody "other"
+  const PRESETS = { acapella: [true, false, false, false], instrumental: [false, true, true, true], beat: [false, true, true, false], all: [true, true, true, true] };
+  const Split = { worker: null, ready: null, backend: '', gpuName: '', queue: [], status: new Map(), have: new Set(), running: false, job: null, jobId: 0,
+    idleTimer: 0, noGpu: false, okDownload: false, cancelled: false, ui: null, offer: null, retry: null, abort: null, done: 0, where: '' };
+
   // ---------- small IndexedDB store
   const DB = (() => {
     let opening = null;
     const open = () => opening || (opening = new Promise((res, rej) => {
-      const q = indexedDB.open('fudprn-dj', 1);
-      q.onupgradeneeded = () => { ['kv', 'tracks', 'cues'].forEach((s) => { if (!q.result.objectStoreNames.contains(s)) q.result.createObjectStore(s); }); };
+      const q = indexedDB.open('fudprn-dj', 2);
+      q.onupgradeneeded = () => { ['kv', 'tracks', 'cues', 'parts', 'models'].forEach((s) => { if (!q.result.objectStoreNames.contains(s)) q.result.createObjectStore(s); }); };
+      q.onblocked = () => toast('Close the app\'s other tabs so this one can update its storage.', 9000);
       q.onsuccess = () => res(q.result);
       q.onerror = () => rej(q.error);
     }));
@@ -833,7 +1312,10 @@ function tempo(x, sr) {
     };
     return {
       get: (s, k) => run(s, 'readonly', (st) => st.get(k)).catch(() => undefined),
-      set: (s, k, v) => run(s, 'readwrite', (st) => st.put(v, k)).catch(() => undefined)
+      set: (s, k, v) => run(s, 'readwrite', (st) => st.put(v, k)).catch(() => undefined),
+      put: (s, k, v) => run(s, 'readwrite', (st) => st.put(v, k)), // like set, but tells you when it fails
+      keys: (s) => run(s, 'readonly', (st) => st.getAllKeys()).catch(() => []),
+      del: (s, k) => run(s, 'readwrite', (st) => st.delete(k)).catch(() => undefined)
     };
   })();
 
@@ -939,7 +1421,7 @@ function tempo(x, sr) {
 
   function setHpMix(m) {
     settings.hpMix = m;
-    if (A.ctx) {
+    if (A.ctx && A.hpCue) { // the slider can be touched while the sound is still starting
       A.hpCue.gain.setTargetAtTime(Math.cos(m * Math.PI / 2), A.ctx.currentTime, 0.01);
       A.hpMaster.gain.setTargetAtTime(Math.sin(m * Math.PI / 2), A.ctx.currentTime, 0.01);
     }
@@ -948,7 +1430,7 @@ function tempo(x, sr) {
   }
   function setMasterVol(v) {
     settings.masterVol = v;
-    if (A.ctx) A.master.gain.setTargetAtTime(v, A.ctx.currentTime, 0.01);
+    if (A.ctx && A.master) A.master.gain.setTargetAtTime(v, A.ctx.currentTime, 0.01);
     $('mvol').value = Math.round(v * 1000);
     $('mvolV').textContent = v <= 0.001 ? 'off' : (20 * Math.log10(v)).toFixed(0) + ' dB';
   }
@@ -1972,13 +2454,15 @@ function tempo(x, sr) {
     const R = (buf.numberOfChannels > 1 ? buf.getChannelData(1) : buf.getChannelData(0)).slice();
     const mono = new Float32Array(L.length);
     for (let i = 0; i < L.length; i++) mono[i] = (L[i] + R[i]) * 0.5;
-    d.seq = (d.seq || 0) + 1;
-    d.node.port.postMessage({ type: 'load', L, R, seq: d.seq }, [L.buffer, R.buffer]); // hand the audio to the player without copying
+    d.seq = (d.seq || 0) + 1; d.loadId = (d.loadId || 0) + 1;
+    d.node.port.postMessage({ type: 'load', L, R, seq: d.seq, id: d.loadId }, [L.buffer, R.buffer]); // hand the audio to the player without copying
     Object.assign(d, { track: item, key, duration: buf.duration, pos: 0, v: 0, reportT: now(), playing: false,
       cue: 0, hot: Array(8).fill(null), loop: { on: false, in: null, out: null }, loopBeats: null,
-      bpm: null, firstBeat: 0, an: null, cuePreview: false, hotPreview: -1, playLatch: false, scratching: false, bend: 0, phaseAdj: 0 });
+      bpm: null, firstBeat: 0, an: null, cuePreview: false, hotPreview: -1, playLatch: false, scratching: false, bend: 0, phaseAdj: 0,
+      parts: { ready: false, loading: false, on: [true, true, true, true] } });
     updateTempo(d);
     d.loading = false;
+    { const k = String(key).split('|'); loadParts(d, item, +k[k.length - 2] || 0); }
     $('title' + d.id).classList.remove('loading');
     const saved = await DB.get('cues', key);
     if (saved) { d.cue = saved.cue || 0; if (Array.isArray(saved.hot)) d.hot = saved.hot.slice(0, 8).concat(Array(8).fill(null)).slice(0, 8); }
@@ -2420,7 +2904,7 @@ function tempo(x, sr) {
   async function* walk(dir, prefix) {
     for await (const [name, h] of dir.entries()) {
       if (name.startsWith('.')) continue;
-      if (h.kind === 'directory') yield* walk(h, prefix + name + '/');
+      if (h.kind === 'directory') { if (!(prefix === '' && name === 'Stems')) yield* walk(h, prefix + name + '/'); } // Stems holds split parts
       else if (AUDIO_RE.test(name)) yield { name, path: prefix + name, handle: h };
     }
   }
@@ -2444,6 +2928,7 @@ function tempo(x, sr) {
     refreshView();
     $('libStatus').textContent = items.length ? '' : 'No songs found in that folder.';
     readTagsInBackground();
+    refreshHave();
   }
 
   function refreshView() {
@@ -2480,6 +2965,14 @@ function tempo(x, sr) {
       const cells = [[it.title, 't'], [it.artist, ''], [it.bpm ? (Math.round(it.bpm * 10) / 10).toString() : '', 'num'], [it.duration ? fmt(it.duration).replace(/\.\d$/, '') : '', 'num']];
       cells.forEach(([txt, cls]) => { const s = document.createElement('span'); s.textContent = txt; if (cls) s.className = cls; row.append(s); });
       decks.forEach((d) => { if (d.track === it) { const bd = document.createElement('span'); bd.className = 'badge'; bd.textContent = d.id; bd.title = `On deck ${d.id}`; row.firstChild.append(bd); } });
+      const ps = Split.status.get(it.path);
+      if (ps || Split.have.has(it.path)) {
+        const pb = document.createElement('span');
+        pb.className = 'pbadge' + (ps ? (ps.st === 'error' ? ' err' : ' busy') : '');
+        pb.textContent = !ps ? '✂ parts' : ps.st === 'error' ? '✂ failed' : ps.st === 'queued' ? '✂ waiting' : ps.st === 'splitting' ? `✂ ${Math.round(ps.frac * 100)}%` : '✂ …';
+        pb.title = !ps ? 'Split into vocals, drums, bass and melody' : ps.st === 'error' ? 'Splitting failed: ' + (ps.msg || '') : 'Splitting';
+        row.firstChild.append(pb);
+      }
       row.title = it.path;
       frag.append(row);
     }
@@ -2639,7 +3132,7 @@ function tempo(x, sr) {
     } else $('dirInput').click();
   }
   $('dirInput').addEventListener('change', (e) => {
-    const files = [...e.target.files].filter((f) => AUDIO_RE.test(f.name));
+    const files = [...e.target.files].filter((f) => AUDIO_RE.test(f.name) && (f.webkitRelativePath || '').split('/')[1] !== 'Stems');
     setItems(files.map((f) => makeItem(f.name, f.webkitRelativePath || f.name, { file: f })));
     $('btnRescan').hidden = true;
   });
@@ -2685,6 +3178,8 @@ function tempo(x, sr) {
       sendLed(pad, i, v); sendLed(pad + 1, i, v);
       sendLed(pad, 0x60 + i, on(d.loop.on && d.loopBeats === BEAT_LOOPS[i]));
       sendLed(pad, 0x30 + i, 0x7F); sendLed(pad + 1, 0x30 + i, 0x7F);
+      const pl = on(partsLed(d, i));
+      sendLed(pad, 0x40 + i, pl); sendLed(pad + 1, 0x40 + i, pl);
     }
     const loopBlink = d.loop.on ? on(M.blink) : 0x7F;
     [0x10, 0x11, 0x4C, 0x4E].forEach((n) => sendLed(st, n, loopBlink));
@@ -2822,6 +3317,7 @@ function tempo(x, sr) {
       if (base === 0x00) { down ? hotDown(d, i, shift) : hotUp(d, i); return; }
       if (base === 0x60 && down && !shift) { beatLoop(d, BEAT_LOOPS[i]); return; }
       if (base === 0x20 && down && !shift) { beatJump(d, BEAT_JUMPS[i]); return; }
+      if (base === 0x40) { if (down) partsPad(d, i, shift); return; }
     }
   }
 
@@ -2833,7 +3329,7 @@ function tempo(x, sr) {
       [0xB0, 0xB1].forEach((s) => M.out.send([s, 0x02, 0]));
       M.out.send([0x9F, 0x00, 0]); M.out.send([0x9F, 0x01, 0]);
       [0x90, 0x91].forEach((s) => [0x0B, 0x0C, 0x58, 0x4D, 0x50, 0x54].forEach((n) => M.out.send([s, n, 0])));
-      for (let i = 0; i < 8; i++) [0x97, 0x98, 0x99, 0x9A].forEach((s) => { M.out.send([s, i, 0]); M.out.send([s, 0x30 + i, 0]); M.out.send([s, 0x60 + i, 0]); });
+      for (let i = 0; i < 8; i++) [0x97, 0x98, 0x99, 0x9A].forEach((s) => { M.out.send([s, i, 0]); M.out.send([s, 0x30 + i, 0]); M.out.send([s, 0x40 + i, 0]); M.out.send([s, 0x60 + i, 0]); });
     } catch (e) { /* ignore */ }
   });
 
@@ -2863,6 +3359,11 @@ function tempo(x, sr) {
       if (key !== 'fader') $(id + s).addEventListener('dblclick', () => setMix(d, key, 0.5));
     });
     $('pfl' + s).onclick = () => togglePfl(d);
+    for (let i = 0; i < 4; i++) $(`part${s}_${i}`).onclick = (e) => (e.shiftKey ? soloPart(d, i) : togglePart(d, i));
+    $('pAcap' + s).onclick = () => setParts(d, PRESETS.acapella);
+    $('pInst' + s).onclick = () => setParts(d, PRESETS.instrumental);
+    $('pAll' + s).onclick = () => setParts(d, PRESETS.all);
+    $('pSplit' + s).onclick = () => { if (d.track) splitSongs([d.track], true); };
   }
   decks.forEach(wireDeck);
   $('vinyl').checked = settings.vinyl;
@@ -3783,13 +4284,434 @@ function tempo(x, sr) {
 
   bmInit().catch((e) => toast('The beat maker could not start: ' + e.message, 9000));
 
+  // ---------- song splitting: vocals, drums, bass and melody (step 5)
+  // The AI model runs in a background worker (src-split) on the graphics card when there is one. Parts are saved as
+  // lossless FLAC files in <music folder>/Stems/<song>/, or inside the browser when the app can't write to the folder.
+  function partsOf(d) { return d.parts || (d.parts = { ready: false, loading: false, on: [true, true, true, true] }); }
+  const partKey = (path, size) => `${path}|${size}`;
+  const sameParts = (a, b) => a.every((v, k) => !!v === !!b[k]);
+  const splitting = (item) => { const s = item && Split.status.get(item.path); return s && s.st !== 'error' ? s : null; };
+
+  // ---- the model: downloaded once and kept in the browser (IndexedDB)
+  async function modelCached() {
+    const m = await DB.get('models', 'htdemucs');
+    return m && m.blob && m.blob.size ? m : null;
+  }
+  async function downloadModel(onProg) {
+    let res;
+    Split.abort = new AbortController();
+    try { res = await fetch(SPLIT_MODEL_URL, { signal: Split.abort.signal }); }
+    catch (e) { throw Object.assign(new Error('the download could not start (is the internet connected?)'), { where: 'download' }); }
+    if (!res.ok) throw Object.assign(new Error(`the download failed (error ${res.status})`), { where: 'download' });
+    const len = +res.headers.get('Content-Length') || 0, total = len || SPLIT_MODEL_MB * 1048576;
+    const chunks = [], reader = res.body.getReader();
+    let got = 0;
+    try {
+      for (;;) { const { done, value } = await reader.read(); if (done) break; chunks.push(value); got += value.length; onProg(got, total); }
+    } catch (e) { throw Object.assign(new Error('the download stopped part way (is the internet connected?)'), { where: 'download' }); }
+    if (len && got !== len) throw Object.assign(new Error('the download stopped part way'), { where: 'download' });
+    const all = new Uint8Array(got);
+    let at = 0;
+    for (const c of chunks) { all.set(c, at); at += c.length; }
+    chunks.length = 0;
+    if (SPLIT_MODEL_SHA256) {
+      onProg(null);
+      const hex = [...new Uint8Array(await crypto.subtle.digest('SHA-256', all))].map((b) => b.toString(16).padStart(2, '0')).join('');
+      if (hex !== SPLIT_MODEL_SHA256) throw Object.assign(new Error('the file came out damaged, so it was not used'), { where: 'download' });
+    }
+    return storeModel(new Blob([all], { type: 'application/octet-stream' }), SPLIT_MODEL_URL, !!SPLIT_MODEL_SHA256);
+  }
+  async function storeModel(blob, from, verified) {
+    try {
+      await DB.put('models', 'htdemucs', { blob, from, size: blob.size, saved: Date.now(), verified: !!verified });
+      if (navigator.storage && navigator.storage.persist) navigator.storage.persist().catch(() => {});
+    } catch (e) { toast('The browser could not keep the AI model, so it will download again next time. Is the disk nearly full?', 7000); }
+    return blob;
+  }
+
+  // ---- the worker
+  function splitterError(m) { return Object.assign(new Error(m.message), { where: m.where || '', cancelled: !!m.cancelled }); }
+  async function ensureSplitter() {
+    if (Split.ready) return Split.ready;
+    Split.ready = (async () => {
+      const m = await modelCached();
+      let blob = m && m.blob;
+      if (!blob) {
+        splitUI({ text: `Downloading the song-splitting AI (${SPLIT_MODEL_MB} MB, one time only)…`, frac: 0, buttons: ['splitCancel'] });
+        const MB = 1048576;
+        blob = await downloadModel((got, total) => splitUI(got == null ? { text: 'Checking the download…', frac: null, buttons: ['splitCancel'] }
+          : { text: `Downloading the song-splitting AI: ${Math.round(got / MB)} of ${Math.round(total / MB)} MB (one time only)`, frac: got / total, buttons: ['splitCancel'] }));
+      }
+      splitUI({ text: 'Starting the song splitter…', frac: null, buttons: ['splitCancel'] });
+      const w = new Worker(URL.createObjectURL(new Blob([$('src-split').textContent], { type: 'text/javascript' })));
+      const ab = await blob.arrayBuffer();
+      const ready = await new Promise((res, rej) => {
+        w.onmessage = (e) => { if (e.data.type === 'ready') res(e.data); else if (e.data.type === 'error') rej(splitterError(e.data)); };
+        w.onerror = (e) => { e.preventDefault(); rej(Object.assign(new Error(e.message || 'the splitter could not start'), { where: 'engine' })); };
+        w.postMessage({ type: 'init', model: ab, ortBase: SPLIT_ORT_BASE, noGpu: Split.noGpu }, [ab]);
+      }).catch((e) => { w.terminate(); throw e; });
+      Split.worker = w; Split.backend = ready.backend; Split.gpuName = ready.gpuName || '';
+      w.onmessage = onSplitMsg;
+      w.onerror = (e) => { e.preventDefault(); const j = Split.job; if (j) j.reject(Object.assign(new Error(e.message || 'the splitter stopped'), { where: 'run' })); };
+      return ready;
+    })();
+    try { return await Split.ready; } catch (e) { Split.ready = null; throw e; }
+  }
+  function onSplitMsg(e) {
+    const m = e.data, j = Split.job;
+    if (!j || m.id !== j.id) return;
+    if (m.type === 'progress') j.progress(m);
+    else if (m.type === 'done') j.resolve(m);
+    else if (m.type === 'error') j.reject(splitterError(Object.assign({ where: 'run' }, m)));
+  }
+  function stopSplitter() {
+    if (Split.worker) Split.worker.terminate();
+    Split.worker = null; Split.ready = null;
+  }
+
+  // ---- reading a song at 44.1 kHz, the rate the model was trained on
+  async function decode44k(file, name) {
+    const ab = await file.arrayBuffer();
+    let buf;
+    if (AIFF_RE.test(name) || isFORM(new Uint8Array(ab, 0, Math.min(12, ab.byteLength)))) {
+      const a = decodeAIFF(ab), nch = Math.min(2, a.channels.length), len = a.channels[0].length;
+      buf = new AudioBuffer({ length: len, numberOfChannels: nch, sampleRate: a.sampleRate });
+      for (let k = 0; k < nch; k++) buf.copyToChannel(a.channels[k], k);
+    } else buf = await new OfflineAudioContext(2, 1, 44100).decodeAudioData(ab);
+    if (Math.abs(buf.sampleRate - 44100) > 0.5) {
+      const off = new OfflineAudioContext(2, Math.ceil(buf.duration * 44100), 44100);
+      const s = off.createBufferSource(); s.buffer = buf; s.connect(off.destination); s.start();
+      buf = await off.startRendering();
+    }
+    const L = buf.getChannelData(0).slice(), R = (buf.numberOfChannels > 1 ? buf.getChannelData(1) : buf.getChannelData(0)).slice();
+    return { L, R, secs: buf.duration };
+  }
+
+  // ---- where parts are kept
+  const canWriteFolder = async (dir) => {
+    if (!dir || !dir.getDirectoryHandle || !dir.queryPermission) return false;
+    try { return (await dir.queryPermission({ mode: 'readwrite' })) === 'granted'; } catch (e) { return false; }
+  };
+  async function askWrite() { // must run during a click: the browser asks once for permission to save into the music folder
+    if (!Lib.dir || !Lib.dir.requestPermission || !Lib.dir.getDirectoryHandle) return false;
+    try {
+      if ((await Lib.dir.queryPermission({ mode: 'readwrite' })) === 'granted') return true;
+      return (await Lib.dir.requestPermission({ mode: 'readwrite' })) === 'granted';
+    } catch (e) { return false; }
+  }
+  async function stemsDir(item, create, home = Lib.dir) {
+    let dir = await home.getDirectoryHandle('Stems', { create });
+    // Windows doesn't allow folder names ending in a dot or a space
+    const segs = item.path.replace(/\.[^./]+$/, '').split('/').filter(Boolean).map((x) => x.replace(/[. ]+$/, (t) => '_'.repeat(t.length)) || '_');
+    for (const x of segs) dir = await dir.getDirectoryHandle(x, { create });
+    return dir;
+  }
+  async function writeFile(dir, name, blob) {
+    const h = await dir.getFileHandle(name, { create: true }), w = await h.createWritable();
+    try { await w.write(blob); await w.close(); } catch (e) { try { await w.abort(); } catch (e2) { /* ignore */ } throw e; }
+  }
+  async function saveParts(item, file, parts, home) {
+    const blobs = {};
+    for (const [track, ab] of Object.entries(parts)) blobs[PART_OF[track]] = new Blob([ab], { type: 'audio/flac' });
+    const info = { app: 'Füd Prn DJ', song: item.path, size: file.size, modified: file.lastModified, made: new Date().toISOString(),
+      model: 'HTDemucs (Demucs v4) by Meta AI, MIT licence', rate: 44100, parts: PARTS.map((p) => p + '.flac') };
+    if (item.handle && await canWriteFolder(home)) {
+      try {
+        const dir = await stemsDir(item, true, home);
+        for (const p of PARTS) await writeFile(dir, p + '.flac', blobs[p]);
+        await writeFile(dir, 'parts.json', new Blob([JSON.stringify(info, null, 2)], { type: 'application/json' }));
+        return 'folder';
+      } catch (e) { toast(`Couldn't save the parts in your music folder (${e.message}), so they're kept inside the app instead.`, 7000); }
+    }
+    await DB.put('parts', partKey(item.path, file.size), Object.assign({ files: blobs }, info));
+    return 'app';
+  }
+  async function findParts(item, size) {
+    if (Lib.dir && Lib.dir.getDirectoryHandle && item.handle) {
+      try {
+        const dir = await stemsDir(item, false);
+        const info = safeJSON(await (await (await dir.getFileHandle('parts.json')).getFile()).text());
+        if (!info.size || !size || info.size === size) {
+          const files = {};
+          for (const p of PARTS) files[p] = await (await dir.getFileHandle(p + '.flac')).getFile();
+          return files;
+        }
+      } catch (e) { /* not split yet */ }
+    }
+    const rec = await DB.get('parts', partKey(item.path, size));
+    return rec && rec.files ? rec.files : null;
+  }
+  async function* walkPartsInfo(dir) {
+    for await (const [name, h] of dir.entries()) {
+      if (h.kind === 'directory') yield* walkPartsInfo(h);
+      else if (name === 'parts.json') yield h;
+    }
+  }
+  // Which songs already have parts (for the badges in the library).
+  async function refreshHave() {
+    const have = new Set();
+    try { (await DB.keys('parts')).forEach((k) => { k = String(k); have.add(k.slice(0, k.lastIndexOf('|'))); }); } catch (e) { /* none */ }
+    if (Lib.dir && Lib.dir.getDirectoryHandle) {
+      try {
+        const st = await Lib.dir.getDirectoryHandle('Stems');
+        for await (const h of walkPartsInfo(st)) {
+          try { const info = safeJSON(await (await h.getFile()).text()); if (info.song) have.add(info.song); } catch (e) { /* skip */ }
+        }
+      } catch (e) { /* no Stems folder yet */ }
+    }
+    Split.have = have;
+    renderList();
+  }
+
+  // ---- the queue
+  async function splitSongs(items, fromClick) {
+    if (fromClick) await askWrite(); // asks for permission to save into the music folder while the click still counts
+    items = items.filter((it) => it && !Split.have.has(it.path) && !splitting(it));
+    if (!items.length) return 0;
+    if (!Split.ready && !Split.okDownload && !(await modelCached())) { offerModel(items); return 0; }
+    for (const it of items) { Split.queue.push(it); Split.status.set(it.path, { st: 'queued', frac: 0 }); }
+    paintSplit();
+    pumpSplit();
+    return items.length;
+  }
+  function offerModel(items) {
+    Split.offer = items;
+    splitUI({ text: `Splitting songs uses an AI model (HTDemucs by Meta). It's a one-time ${SPLIT_MODEL_MB} MB download from Hugging Face, kept in this browser for next time.`,
+      frac: null, buttons: ['splitGo', 'splitFile', 'splitClose'] });
+  }
+  async function pumpSplit() {
+    if (Split.running) return;
+    Split.running = true;
+    clearTimeout(Split.idleTimer);
+    Split.done = 0; Split.where = '';
+    splitUI({ text: 'Getting ready to split…', frac: null, buttons: ['splitCancel'] }); // replaces any earlier "Done" message
+    let stopped = false;
+    while (Split.queue.length && !stopped) {
+      const item = Split.queue[0];
+      try {
+        await ensureSplitter();
+        if (Split.cancelled) { stopped = true; break; }
+        await runSplit(item);
+        Split.done++;
+      } catch (e) {
+        if (e.cancelled || Split.cancelled) { stopped = true; break; }
+        if (e.where === 'run' && Split.backend === 'gpu') {
+          // The graphics card stopped (a driver reset, or out of memory): try once more, then use the processor.
+          stopSplitter();
+          Split.gpuFails = (Split.gpuFails || 0) + 1;
+          if (Split.gpuFails >= 2) { Split.noGpu = true; toast('The graphics card had trouble splitting, so the processor takes over. That is slower.', 8000); }
+          continue;
+        }
+        if (e.where === 'download' || e.where === 'engine' || e.where === 'model' || e.where === 'ort') {
+          // A model file chosen by hand that doesn't work is dropped; the checked download is kept (downloading it again wouldn't help).
+          let kept = false;
+          if (e.where === 'model') { const m = await DB.get('models', 'htdemucs'); kept = !!(m && m.verified); if (!kept) await DB.del('models', 'htdemucs'); }
+          const msg = e.where === 'download' ? `Couldn't download the AI model: ${e.message}.`
+            : e.where === 'ort' ? `Couldn't load the AI engine from the internet: ${e.message}. Splitting needs the internet the first time.`
+            : e.where === 'model' ? (kept ? `The splitter couldn't open the AI model: ${e.message}.` : `The AI model file didn't work: ${e.message}. It will download again next time.`)
+            : `The song splitter couldn't start: ${e.message}.`;
+          Split.queue.forEach((it) => Split.status.delete(it.path));
+          Split.queue.length = 0;
+          stopSplitter();
+          splitUI({ text: msg, frac: null, err: true, buttons: e.where === 'download' || e.where === 'model' ? ['splitRetry', 'splitFile', 'splitClose'] : ['splitRetry', 'splitClose'] });
+          Split.retry = [item];
+          paintSplit();
+          Split.running = false;
+          return;
+        }
+        Split.status.set(item.path, { st: 'error', frac: 0, msg: e.message });
+        toast(`Couldn't split “${item.title}”: ${e.message}`, 7000);
+      }
+      Split.queue.shift();
+    }
+    if (stopped) { Split.queue.forEach((it) => Split.status.delete(it.path)); Split.queue.length = 0; }
+    Split.running = false; Split.cancelled = false;
+    const where = Split.where === 'folder' ? ` The parts are in your “${Lib.dir.name}” folder, under Stems.` : Split.where === 'app' ? ' The parts are kept inside the app.' : '';
+    if (stopped) splitUI({ text: 'Splitting stopped.', frac: null, buttons: ['splitClose'] });
+    else if (Split.done) splitUI({ text: `Done: ${Split.done} song${Split.done === 1 ? '' : 's'} split into vocals, drums, bass and melody.${where}`, frac: null, buttons: ['splitClose'] });
+    else splitUI(null);
+    paintSplit();
+    Split.idleTimer = setTimeout(() => { if (!Split.running) stopSplitter(); }, 90000); // give the memory back when idle
+  }
+  const MAX_SPLIT_MIN = 20;
+  async function runSplit(item) {
+    const home = Lib.dir; // the parts go next to the song, even if another folder is opened meanwhile
+    Split.status.set(item.path, { st: 'reading', frac: 0 });
+    paintSplit();
+    let file, song;
+    try { file = item.file || await item.handle.getFile(); } catch (e) { throw new Error('the song could not be read'); }
+    if (file.size > 400 * 1048576) throw new Error(`the file is too big to split (songs up to ${MAX_SPLIT_MIN} minutes)`);
+    try { song = await decode44k(file, item.name); } catch (e) { throw new Error('the song could not be read'); }
+    if (song.secs > MAX_SPLIT_MIN * 60) throw new Error(`it's longer than ${MAX_SPLIT_MIN} minutes, too long to split`);
+    if (Split.cancelled) throw Object.assign(new Error('cancelled'), { cancelled: true });
+    Split.status.set(item.path, { st: 'splitting', frac: 0, secs: song.secs });
+    paintSplit();
+    const id = ++Split.jobId;
+    const res = await new Promise((resolve, reject) => {
+      Split.job = { id, item, resolve, reject, progress: (m) => { Split.status.set(item.path, { st: 'splitting', frac: m.frac, done: m.done, total: m.total, ms: m.ms }); paintSplit(); } };
+      Split.worker.postMessage({ type: 'split', id, L: song.L, R: song.R }, [song.L.buffer, song.R.buffer]);
+    }).finally(() => { Split.job = null; });
+    Split.status.set(item.path, { st: 'saving', frac: 1 });
+    paintSplit();
+    Split.where = await saveParts(item, file, res.parts, home);
+    Split.have.add(item.path);
+    Split.status.delete(item.path);
+    paintSplit();
+    decks.forEach((d) => { if (d.track === item) loadParts(d, item, file.size); });
+  }
+  function cancelSplit() {
+    if (!Split.running) { splitUI(null); return; }
+    Split.cancelled = true;
+    if (Split.abort) Split.abort.abort();
+    if (Split.worker) Split.worker.postMessage({ type: 'cancel' });
+    Split.queue.splice(1).forEach((it) => Split.status.delete(it.path));
+    splitUI({ text: 'Stopping…', frac: null });
+  }
+
+  // ---- what the split bar, the library badges, the header chip and the decks show
+  function splitUI(o) {
+    const bar = $('splitBar');
+    Split.ui = o;
+    if (!o) { bar.hidden = true; return; }
+    bar.hidden = false;
+    $('splitText').textContent = o.text;
+    $('splitBar').classList.toggle('err', !!o.err);
+    $('splitProg').hidden = o.frac == null;
+    $('splitFill').style.width = Math.round((o.frac || 0) * 1000) / 10 + '%';
+    const btns = o.buttons || (Split.running ? ['splitCancel'] : []);
+    ['splitGo', 'splitFile', 'splitRetry', 'splitCancel', 'splitClose'].forEach((b) => { $(b).hidden = !btns.includes(b); });
+    $('splitClose').textContent = btns.includes('splitGo') || btns.includes('splitRetry') ? 'Not now' : 'OK';
+  }
+  const mins = (ms) => (ms < 60000 ? 'under a minute' : `about ${Math.round(ms / 60000)} min`);
+  function paintSplit() {
+    const j = Split.queue[0], s = j && Split.status.get(j.path);
+    if (Split.running && j && s && !Split.cancelled) {
+      const where = Split.backend === 'gpu' ? 'on your graphics card' : Split.backend === 'cpu' ? 'on the processor (no graphics card found, so this is slow)' : '';
+      const more = Split.queue.length > 1 ? ` · ${Split.queue.length - 1} more waiting` : '';
+      let text;
+      if (s.st === 'reading') text = `Reading “${j.title}”…${more}`;
+      else if (s.st === 'saving') text = `Saving the parts of “${j.title}”…${more}`;
+      else {
+        const left = s.done ? (s.ms / s.done) * (s.total - s.done) : 0;
+        text = `Splitting “${j.title}” ${where}: ${Math.round(s.frac * 100)}%${s.done ? ' · ' + mins(left) + ' left' : ''}${more}`;
+      }
+      // (a song still waiting leaves the download and start-up messages in place)
+      if (s.st !== 'queued' && (!Split.ui || !Split.ui.buttons || Split.ui.buttons.includes('splitCancel'))) splitUI({ text, frac: s.frac, buttons: ['splitCancel'] });
+    }
+    const chip = $('splitChip');
+    chip.hidden = !Split.running;
+    if (Split.running && s) chip.textContent = `✂ ${s.st === 'splitting' ? Math.round(s.frac * 100) + '%' : '…'}${Split.queue.length > 1 ? ' +' + (Split.queue.length - 1) : ''}`;
+    renderList();
+    decks.forEach(paintParts);
+  }
+  function paintParts(d) {
+    const p = partsOf(d), n = d.id, s = splitting(d.track);
+    PARTS.forEach((_, i) => { const b = $(`part${n}_${i}`); b.disabled = !p.ready; b.classList.toggle('on', p.ready && p.on[i]); });
+    [['pAcap', PRESETS.acapella], ['pInst', PRESETS.instrumental], ['pAll', PRESETS.all]].forEach(([id, set]) => {
+      const b = $(id + n); b.disabled = !p.ready; b.classList.toggle('on', p.ready && sameParts(p.on, set));
+    });
+    $('pSplit' + n).hidden = !d.track || p.ready || p.loading || !!s;
+    const note = $('pNote' + n);
+    note.textContent = !d.track ? '' : p.loading ? 'Opening the parts…' : s ? (s.st === 'queued' ? 'Waiting to split…' : s.st === 'splitting' ? `Splitting… ${Math.round(s.frac * 100)}%` : 'Splitting…') : p.ready ? '' : 'Not split yet';
+  }
+
+  // ---- parts on the decks
+  async function loadParts(d, item, size) {
+    const id = d.loadId, p = partsOf(d);
+    p.loading = true; paintParts(d);
+    let files = null;
+    try { files = await findParts(item, size); } catch (e) { files = null; }
+    if (d.loadId !== id) return;
+    if (!files) { p.loading = false; paintParts(d); return; }
+    try {
+      const P = [];
+      for (const name of PARTS) {
+        const buf = await A.ctx.decodeAudioData(await files[name].arrayBuffer());
+        if (d.loadId !== id) return;
+        for (let c = 0; c < 2; c++) {
+          const x = buf.getChannelData(Math.min(c, buf.numberOfChannels - 1)), q = new Int16Array(x.length);
+          for (let i = 0; i < x.length; i++) { const v = Math.round(x[i] * 32768); q[i] = v > 32767 ? 32767 : v < -32768 ? -32768 : v; }
+          P.push(q);
+        }
+        await new Promise((r) => setTimeout(r, 0)); // let the screen breathe between parts
+      }
+      if (d.loadId !== id) return;
+      d.node.port.postMessage({ type: 'parts', id, P, on: p.on }, P.map((a) => a.buffer));
+      p.ready = true;
+    } catch (e) {
+      toast(`Couldn't open the parts of “${item.title}”: ${e.message}`);
+    }
+    p.loading = false;
+    paintParts(d); ledsForDeck(d);
+  }
+  function setParts(d, on) {
+    const p = partsOf(d);
+    if (!p.ready) { needParts(d); return; }
+    p.on = on.map(Boolean);
+    d.node.port.postMessage({ type: 'partOn', on: p.on });
+    paintParts(d); ledsForDeck(d);
+  }
+  const togglePart = (d, i) => { const on = partsOf(d).on.slice(); on[i] = !on[i]; setParts(d, on); };
+  const soloPart = (d, i) => setParts(d, PARTS.map((_, k) => k === i));
+  function needParts(d) {
+    if (!d.track) { toast(`Load a song on deck ${d.id} first.`); return; }
+    if (partsOf(d).loading) return;
+    const s = splitting(d.track);
+    if (s) { toast(`Still splitting “${d.track.title}”${s.st === 'splitting' ? `: ${Math.round(s.frac * 100)}%` : ''}. The parts switch on when it's done.`); return; }
+    toast(`“${d.track.title}” isn't split yet. Press ✂ Split on deck ${d.id} on the screen to split it into vocals, drums, bass and melody.`, 6000);
+  }
+  // FLX4 KEYBOARD mode (SHIFT + HOT CUE): pads 1-4 switch vocals, drums, bass and melody on and off (SHIFT: only that part);
+  // pad 5 vocals only, 6 everything but vocals, 7 drums and bass, 8 the whole song.
+  function partsPad(d, i, shift) {
+    if (i < 4) { if (shift) soloPart(d, i); else togglePart(d, i); }
+    else setParts(d, [PRESETS.acapella, PRESETS.instrumental, PRESETS.beat, PRESETS.all][i - 4]);
+  }
+  function partsLed(d, i) {
+    const p = partsOf(d);
+    if (!p.ready) return i < 4 && splitting(d.track) && M.blink;
+    return i < 4 ? p.on[i] : sameParts(p.on, [PRESETS.acapella, PRESETS.instrumental, PRESETS.beat, PRESETS.all][i - 4]);
+  }
+
+  $('btnSplit').onclick = () => {
+    const it = selected();
+    if (!it) { toast('Choose your music folder, then pick a song to split.'); return; }
+    if (Split.have.has(it.path)) { toast(`“${it.title}” is already split. Load it on a deck to use its parts.`); return; }
+    splitSongs([it], true);
+  };
+  $('btnSplitAll').onclick = async () => {
+    // your own recordings (Mixes) and exported beats (Beats) are left out; ✂ Split still splits one if you pick it
+    const todo = Lib.items.filter((it) => !Split.have.has(it.path) && !splitting(it) && !/^([^/]+\/)?(Mixes|Beats)\//.test(it.path));
+    if (!todo.length) { toast(Lib.items.length ? 'Every song is split already.' : 'Choose your music folder first.'); return; }
+    const n = await splitSongs(todo, true);
+    if (n) toast(`${n} song${n === 1 ? '' : 's'} waiting to be split. You can keep DJing while it works.`, 6000);
+  };
+  $('splitGo').onclick = () => { Split.okDownload = true; const items = Split.offer || []; Split.offer = null; splitUI(null); splitSongs(items, false); };
+  $('splitRetry').onclick = () => { const items = Split.retry || []; Split.retry = null; splitUI(null); splitSongs(items, false); };
+  $('splitFile').onclick = () => $('modelInput').click();
+  $('modelInput').addEventListener('change', async (e) => {
+    const f = e.target.files[0];
+    e.target.value = '';
+    if (!f) return;
+    if (f.size < 64) { toast('That file is too small to be the model.'); return; }
+    stopSplitter();
+    await storeModel(f.slice(0, f.size, 'application/octet-stream'), f.name);
+    Split.okDownload = true;
+    const items = Split.offer || Split.retry || [];
+    Split.offer = Split.retry = null;
+    splitUI(null);
+    if (items.length) splitSongs(items, false); else toast('Model file saved. Press ✂ Split to split a song.');
+  });
+  $('splitCancel').onclick = cancelSplit;
+  $('splitClose').onclick = () => { Split.offer = Split.retry = null; splitUI(null); };
+
   // For tests and debugging in the browser console.
   window.__app = { A, decks, deck1, deck2, Lib, M, Rec, settings, startAudio, loadTrack, installBuffer, onMidi, buildChannel, makeOutputs, wireMerger, srcURL,
     parseID3, parseFLAC, parseName, eqGain, trimGain, cfxFreqs, xf, posNow, setItems, makeItem, walk, analyze, select: (i) => select(i),
     decodeAIFF, aiffToBuffer, readTags, wavHeader, phaseError, toggleSync, setKeylock, startRec, stopRec, onRecData, kb: () => kbDeck, setKbDeck,
     Beat, SND, bmPlay, bmStop, bmShow, bmRenderLoop, bmSetData, bmFix, bmStarter, bmBlank, bmPadStep, bmHit, bmExport, bmHeardAt, bmTime,
     bmUndo, bmRedo, bmSetBars, bmSetKit, bmSetKey, bmSelectLane, bmSelectTrack, bmKeyDown, bmKeyUp, bmScaleNote, bmSave, bmOpen, bmNew, bmCopyBar,
-    bmChainDelay, bmNearest, bmStepAt };
+    bmChainDelay, bmNearest, bmStepAt,
+    Split, splitSongs, pumpSplit, cancelSplit, ensureSplitter, stopSplitter, refreshHave, findParts, loadParts, setParts, togglePart, soloPart, partsOf, partsPad, decode44k, PRESETS, PARTS };
 })();
 </script>
 </body>
