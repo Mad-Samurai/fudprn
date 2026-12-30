@@ -11,7 +11,7 @@ It's built step by step for the **Pioneer DJ DDJ-FLX4** controller on Windows. F
 | 1 | Controller Lab: tests the controller, its lights and the speaker/headphone split | Done |
 | 2 | Song library and one deck | Done |
 | 3 | Two decks, mixer, sync, key lock and recording | Done, tried on a DDJ-FLX4 |
-| 4 | Beat maker on the 16 pads | Done, being tried out |
+| 4 | Beat maker on the 16 pads | Done, tried on a DDJ-FLX4 |
 | 5 | Song splitting into vocals, drums, bass and melody | Next |
 | 6 | Timed lyrics: jump to a line or word, and set loops by lyrics | Planned |
 | 7 | Match score for picking songs and mashups | Planned |
