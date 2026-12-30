@@ -11,10 +11,11 @@ It's built step by step for the **Pioneer DJ DDJ-FLX4** controller on Windows. F
 | 1 | Controller Lab: tests the controller, its lights and the speaker/headphone split | Done |
 | 2 | Song library and one deck | Done |
 | 3 | Two decks, mixer, sync, key lock and recording | Done, tried on a DDJ-FLX4 |
-| 4 | Beat maker on the 16 pads | Next |
-| 5 | Song splitting into vocals, drums, bass and melody | Planned |
-| 6 | Match score for picking songs and mashups | Planned |
-| 7 | DJ score with live hints and a report after each mix | Planned |
+| 4 | Beat maker on the 16 pads | Done, tried on a DDJ-FLX4 |
+| 5 | Song splitting into vocals, drums, bass and melody | Next |
+| 6 | Timed lyrics: jump to a line or word, and set loops by lyrics | Planned |
+| 7 | Match score for picking songs and mashups | Planned |
+| 8 | DJ score with live hints and a report after each mix | Planned |
 
 Details are in [docs/ROADMAP.md](docs/ROADMAP.md).
 
@@ -35,6 +36,16 @@ Press **■ STOP** to finish the file. Until then, Chrome writes to a temporary 
 
 **Using Brave?** Brave keeps its File System Access feature off unless you turn it on, so the app can't remember your music folder or save mixes into it. REC still works: the mix downloads as a WAV file when you press STOP, and it shows up in the library until you close the tab. To turn the feature on, type `brave://flags` in the address bar, search for **File System Access**, set it to **Enabled** and relaunch Brave. Firefox and Safari don't have this feature, so they work the same way as Brave with it off.
 
+### Making beats
+
+Press **Beat maker** at the top. A beat is one loop of 1, 2 or 4 bars: 16 drum rows with 16 steps per bar, plus three note tracks (808, Keys and Lead). Pick a kit (Trap, Boom bap or House / EDM), click squares to place hits, and press ▶ Play or the left PLAY button. **New beat…** has a starter groove for each kit.
+
+- Rows can hold any sound, from any kit or the soundboard. Accents, swing and rolls (×2, ×3, ×4 hits inside a step, for trap hi-hats) are built in.
+- The note tracks play the 808 and 11 other instruments: strings, violin, cello, pizzicato, harp, flute, clarinet, oboe, synth keys, bells and synth lead. The rows show only the notes in the beat's key, and on the 808, overlapping notes slide.
+- On the FLX4, the pad mode buttons choose what the pads do: **HOT CUE** = step buttons, **SAMPLER** = 16 drum pads, **BEAT JUMP** = soundboard, **SHIFT + HOT CUE** = notes in the beat's key, **SHIFT + BEAT JUMP** = note repeat. With **● Rec** on, what you play is recorded in time. The app takes out the output delay so hits land where you played them.
+- **Save** keeps beats in the app, and **My beats** opens them again. **Export WAV** renders the loop (1, 2, 4 or 8 times) into a **Beats** folder in your music folder and adds it to the library with its BPM, ready for a deck. In Brave with its default settings, the WAV downloads instead.
+- Every sound is generated in code, so beats you export are yours to use and share.
+
 [`labs/controller_lab.html`](labs/controller_lab.html) checks a controller before you use the app. It names every control you touch, runs a light show and tests the speaker and headphone outputs.
 
 ## What works so far
@@ -47,7 +58,8 @@ Press **■ STOP** to finish the file. Until then, Chrome writes to a temporary 
 - A two-channel mixer: trim, a 3-band EQ that can cut a band out completely, a filter, volume faders, a crossfader, and headphone cue on the FLX4's headphone output.
 - Mix recording to a WAV file, written to disk as you play.
 - Every FLX4 control for both decks and the mixer, with pad, button and level-meter lights, and DJ-software mode (the keepalive message DJ apps send).
-- Sampler pads: drums on the left deck and a soundboard on the right, made from synthesized sounds without sample files.
+- A beat maker: three drum kits and 16 soundboard effects, plus an 808 and 11 other instruments, all synthesized without sample files. It has a step grid with accents, rolls and swing, notes locked to a key and scale, recording from the FLX4's pads in time, note repeat, undo, beats saved in the app, and WAV export into the library.
+- Sampler pads on the decks: the beat maker's drum rows 1–8 on the left deck and soundboard pads R1–R8 on the right.
 
 ## Controllers
 

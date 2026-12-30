@@ -132,11 +132,77 @@
   #startOverlay b { display: block; font-size: 18px; margin-bottom: 6px; }
   .help { font-size: 12.5px; color: var(--muted); margin-top: 8px; }
   kbd { font: 11.5px ui-monospace, Consolas, monospace; border: 1px solid var(--line); border-radius: 4px; padding: 0 4px; color: var(--text); }
+  .views { display: inline-flex; border: 1px solid #3a4150; border-radius: 9px; overflow: hidden; }
+  .views button { border: 0; border-radius: 0; padding: 6px 12px; background: #1d212a; }
+  .views button + button { border-left: 1px solid #3a4150; }
+  .views button.on { background: var(--accent); color: #1b1208; font-weight: 600; }
+  #beatMain { padding: 8px 16px 24px; max-width: 1800px; display: flex; flex-direction: column; gap: 12px; }
+  #beatMain section h2 { margin: 0 6px 0 0; }
+  .bm-row { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 10px; }
+  .bm-row + .bm-row { margin-top: 8px; }
+  .bm-row .sep { width: 1px; align-self: stretch; background: var(--line); }
+  .bm-row .grow { flex: 1; }
+  .bm-row label { display: inline-flex; align-items: center; gap: 6px; color: var(--muted); font-size: 12.5px; }
+  .bm-row input[type=number] { width: 66px; background: var(--field); color: var(--text); border: 1px solid #3a4150; border-radius: 8px; padding: 5px 6px; font: 600 14px ui-monospace, Consolas, monospace; }
+  .bm-row input[type=text] { width: 170px; }
+  .bm-row output { font: 12px ui-monospace, Consolas, monospace; color: var(--text); min-width: 34px; }
+  .seg { display: inline-flex; border: 1px solid #3a4150; border-radius: 8px; overflow: hidden; }
+  .seg button { border: 0; border-radius: 0; padding: 5px 10px; }
+  .seg button + button { border-left: 1px solid #3a4150; }
+  .seg button.on { background: var(--accent); color: #1b1208; font-weight: 600; }
+  #bmBarSel button.playing:not(.on) { box-shadow: inset 0 -3px 0 var(--ok); }
+  #bmBarSel button.playing.on { box-shadow: inset 0 -3px 0 #1b1208; }
+  #bmPlay { min-width: 92px; }
+  #bmPlay.on { background: var(--ok); border-color: var(--ok); color: #082015; }
+  #bmRec { font-weight: 700; }
+  #bmRec.on { background: var(--rec); border-color: var(--rec); color: #fff; }
+  #bmMetro.on, #bmTMute.on { background: var(--warn); border-color: var(--warn); color: #1d1606; }
+  #bmTSolo.on { background: var(--sync); border-color: var(--sync); color: #06142b; }
+  #bmStatus { font-size: 12.5px; margin-top: 8px; min-height: 18px; }
+  #bmStatus.err { color: var(--bad); }
+  .bgrid { display: flex; flex-direction: column; gap: 3px; margin-top: 10px; }
+  .lane { display: grid; grid-template-columns: 30px minmax(112px, 168px) 28px 28px 70px minmax(0, 1fr); gap: 6px; align-items: center; }
+  .lane .lnum { padding: 3px 0; font: 700 12px ui-monospace, Consolas, monospace; }
+  .lane.sel .lnum { background: var(--accent); border-color: var(--accent); color: #1b1208; }
+  .lane.sel .lsnd { border-color: var(--accent); }
+  .lane select { padding: 3px 6px; font-size: 12.5px; min-width: 0; }
+  .lane .lm, .lane .ls { padding: 3px 0; font: 700 11.5px ui-monospace, Consolas, monospace; }
+  .lane .lm.on { background: var(--warn); border-color: var(--warn); color: #1d1606; }
+  .lane .ls.on { background: var(--sync); border-color: var(--sync); color: #06142b; }
+  .cells { display: grid; grid-template-columns: repeat(16, minmax(0, 1fr)); gap: 3px; }
+  .cells .cell { height: 26px; padding: 0; border-radius: 5px; background: #1c2029; border: 1px solid #2a303b; position: relative; }
+  .cells .cell.beat { background: #252a34; }
+  .cells .cell:nth-child(4n+1):not(:first-child) { margin-left: 4px; }
+  .cells .cell.on { background: var(--accent); border-color: var(--accent); }
+  .cells .cell.acc { background: #ffd2b0; border-color: #fff; }
+  .cells .cell[data-roll]::after { content: attr(data-roll); position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; font: 700 10.5px ui-monospace, Consolas, monospace; color: #1b1208; }
+  .cells .cell.ph { box-shadow: inset 0 0 0 2px #ffffffb0; }
+  .roll { display: grid; grid-template-columns: 46px minmax(0, 1fr); margin-top: 10px; border: 1px solid var(--line); border-radius: 8px; background: var(--field); overflow: hidden; --rh: 20px; }
+  .rlabels div { height: var(--rh); font: 11px ui-monospace, Consolas, monospace; color: var(--muted); display: flex; align-items: center; justify-content: flex-end; padding-right: 6px; border-bottom: 1px solid #151922; }
+  .rlabels div.root { color: var(--accent); font-weight: 700; }
+  .rgrid { position: relative; cursor: crosshair; }
+  .rr { display: grid; grid-template-columns: repeat(16, minmax(0, 1fr)); height: var(--rh); border-bottom: 1px solid #151922; }
+  .rr.root { background: #1b1610; }
+  .rr.off { background: repeating-linear-gradient(135deg, #12151b 0 6px, #0b0d11 6px 12px); }
+  .rc { border-left: 1px solid #161a22; }
+  .rc.beat { border-left-color: #2c323d; }
+  .rc.ph { background: #ffffff14; }
+  .rnote { position: absolute; height: calc(var(--rh) - 4px); margin-top: 2px; border-radius: 4px; background: var(--key); border: 1px solid #efe2ff; pointer-events: none; }
+  .rnote.cont { border-left: 2px dashed #1d0b33; border-top-left-radius: 0; border-bottom-left-radius: 0; }
+  .legend { display: grid; grid-template-columns: repeat(auto-fit, minmax(270px, 1fr)); gap: 8px 14px; font-size: 13px; margin-top: 6px; }
+  .legend div { background: var(--panel2); border: 1px solid var(--line); border-radius: 8px; padding: 8px 10px; }
+  .legend b { color: var(--accent); }
+  .board { display: grid; grid-template-columns: repeat(auto-fill, minmax(190px, 1fr)); gap: 6px 10px; margin-top: 8px; }
+  .bpad { display: flex; gap: 6px; align-items: center; }
+  .bpad button { width: 40px; padding: 4px 0; font: 700 12px ui-monospace, Consolas, monospace; }
+  .bpad select { flex: 1; min-width: 0; padding: 4px 6px; font-size: 12.5px; }
+  @media (max-width: 760px) { .lane { grid-template-columns: 26px minmax(80px, 1fr) 26px 26px; } .lane .lv { display: none; } .lane .cells { grid-column: 1 / -1; } }
 </style>
 </head>
 <body>
 <header>
-  <h1>Füd Prn DJ <span>step 3 · two decks, mixer, sync, recording</span></h1>
+  <h1>Füd Prn DJ <span>step 4 · beat maker</span></h1>
+  <span class="views"><button id="viewDJ" class="on" title="Decks and mixer">DJ</button><button id="viewBeat" title="Make beats">Beat maker</button></span>
   <span class="chip" id="midiChip">Controller: not connected</span>
   <button id="btnMidi">Connect FLX4</button>
   <span class="grow"></span>
@@ -148,7 +214,7 @@
 <div id="toast"></div>
 <div id="fsTip" class="tip" hidden><span id="fsTipText"></span><button id="fsTipCopy" hidden>Copy the brave://flags address</button><button id="fsTipHide">Hide</button></div>
 
-<main>
+<main id="djMain">
   <section id="waves">
     <div class="wave"><canvas id="zoom1"></canvas><span class="wl">1</span></div>
     <div class="wave"><canvas id="zoom2"></canvas><span class="wl">2</span></div>
@@ -212,6 +278,86 @@
     <div id="libStatus"></div>
     <div class="help">On the FLX4: turn the browse knob to pick a song (SHIFT + turn jumps 10), then press <b>LOAD</b> on the deck you want. Press <b>BEAT SYNC</b> to make a deck follow the other deck's tempo with its beats lined up.
       Keyboard (works on the deck with the orange number; <kbd>Tab</kbd> switches decks): <kbd>↑</kbd><kbd>↓</kbd> pick, <kbd>Enter</kbd> load, <kbd>Space</kbd> play, <kbd>C</kbd> cue, <kbd>1</kbd>–<kbd>8</kbd> hot cues, <kbd>I</kbd>/<kbd>O</kbd>/<kbd>L</kbd> loop, <kbd>S</kbd> sync, <kbd>K</kbd> key lock, <kbd>H</kbd> headphones.</div>
+  </section>
+</main>
+
+<main id="beatMain" hidden>
+  <section id="bmTop">
+    <div class="bm-row">
+      <button id="bmPlay" class="big" title="Play or stop the beat (Space, or PLAY on the left deck)">▶ Play</button>
+      <button id="bmRec" title="Record what you play on the pads into the beat (R, or PLAY on the right deck)">● Rec</button>
+      <button id="bmMetro" title="A click on every beat">♩ Click</button>
+      <span class="sep"></span>
+      <label for="bmBpm">BPM</label><input type="number" id="bmBpm" min="60" max="200" step="1">
+      <input type="range" id="bmBpmR" min="60" max="200" step="1" style="width:150px" title="Tempo">
+      <label>Swing <input type="range" id="bmSwing" min="50" max="75" step="1" style="width:110px" title="Swing: 50% is straight; higher pushes every other 16th note later"><output id="bmSwingV">50%</output></label>
+      <span class="sep"></span>
+      <label>Bars</label><span class="seg" id="bmBars"><button data-bars="1">1</button><button data-bars="2">2</button><button data-bars="4">4</button></span>
+      <span class="sep"></span>
+      <label>Key <select id="bmKey" title="Key of the beat. Changing it moves your notes to the new key."></select></label>
+      <select id="bmScale" title="Scale: the notes that fit the key"></select>
+    </div>
+    <div class="bm-row">
+      <input type="text" id="bmName" maxlength="60" placeholder="Beat name" title="Beat name">
+      <button id="bmSave" title="Save this beat in the app">Save</button>
+      <select id="bmOpen" title="Open a beat you saved"><option value="">My beats…</option></select>
+      <select id="bmNew" title="Start a new beat"><option value="">New beat…</option></select>
+      <button id="bmDel" title="Delete this beat from the app">Delete</button>
+      <span class="sep"></span>
+      <button id="bmUndo" title="Undo (Ctrl+Z, or CUE on the right deck)">↶ Undo</button>
+      <button id="bmRedo" title="Redo (Ctrl+Y)">↷ Redo</button>
+      <span class="grow"></span>
+      <label>Export <select id="bmLoops" title="How many times the loop repeats in the WAV"><option value="1">1 loop</option><option value="2">2 loops</option><option value="4" selected>4 loops</option><option value="8">8 loops</option></select></label>
+      <button class="primary" id="bmExport" title="Save the beat as a WAV file in a Beats folder and add it to your library">Export WAV</button>
+    </div>
+    <div id="bmStatus" class="muted"></div>
+  </section>
+
+  <section id="bmDrums">
+    <div class="bm-row">
+      <h2>Drums</h2>
+      <label>Kit <select id="bmKit" title="Puts a whole kit on the 16 pads"></select></label>
+      <span class="sep"></span>
+      <span class="muted" style="font-size:12.5px">Click places:</span>
+      <span class="seg" id="bmTools"><button data-tool="hit" class="on">Hit</button><button data-tool="acc">Accent</button><button data-tool="2">Roll ×2</button><button data-tool="3">Roll ×3</button><button data-tool="4">Roll ×4</button></span>
+      <span class="grow"></span>
+      <label>Bar</label><span class="seg" id="bmBarSel"></span>
+      <button id="bmCopyBar" title="Copy this bar's drums into the other bars">Copy bar to the others</button>
+      <button id="bmClearDrums">Clear drums</button>
+    </div>
+    <div id="bmGrid" class="bgrid"></div>
+    <div class="help">Click a square to place a hit, and drag along a row to place several. Right-click a square for an accent. Rolls repeat the hit quickly inside one step, which is how trap hi-hats roll. Each row is a pad, so choose any sound for it; the row number picks the sound that the FLX4's step buttons edit.</div>
+  </section>
+
+  <section id="bmNotes">
+    <div class="bm-row">
+      <h2>Notes</h2>
+      <span class="seg" id="bmTracks"></span>
+      <label>Sound <select id="bmInst"></select></label>
+      <label>Vol <input type="range" id="bmTVol" min="0" max="100" style="width:90px"></label>
+      <button id="bmTMute">Mute</button><button id="bmTSolo">Solo</button>
+      <label>Octave</label><span class="seg"><button id="bmOctDn" title="Show lower notes">−</button><button id="bmOctUp" title="Show higher notes">+</button></span>
+      <span class="grow"></span>
+      <button id="bmCopyNotes" title="Copy this bar's notes into the other bars">Copy bar to the others</button>
+      <button id="bmClearNotes">Clear notes</button>
+    </div>
+    <div id="bmRoll"></div>
+    <div class="help">Click to add a note and drag right to make it longer; click a note to remove it. The rows are the notes of the beat's key, with the key note in orange. On the 808, a note that overlaps the next one slides into it.</div>
+  </section>
+
+  <section id="bmPads">
+    <h2>FLX4 pads in the beat maker</h2>
+    <div class="legend">
+      <div><b>HOT CUE</b> · step buttons. The 16 pads are the 16 steps of the bar on screen, for the highlighted drum row. SHIFT + pad adds an accent.</div>
+      <div><b>SAMPLER</b> · drum pads. Left pads play rows 1–8, right pads rows 9–16. With ● Rec on, what you play is recorded in time. SHIFT + pad picks the row for the step buttons.</div>
+      <div><b>BEAT JUMP</b> · soundboard. Play the 16 sounds below over the beat.</div>
+      <div><b>SHIFT + HOT CUE</b> (keyboard) · play the selected note track, always in the beat's key. Bottom-left is the lowest note. Recorded with ● Rec.</div>
+      <div><b>SHIFT + BEAT JUMP</b> (beat loop) · note repeat. While the beat plays, hold a pad to repeat that drum on every 16th note (SHIFT + pad: every 32nd).</div>
+      <div><b>Buttons</b> · left PLAY: play or stop · left CUE: back to the start · right PLAY: ● Rec · right CUE: undo · CALL ◀ ▶: previous or next bar · browse knob: pick a drum row (SHIFT + turn: pick a note track).</div>
+    </div>
+    <h2 style="margin-top:12px">Soundboard pads</h2>
+    <div class="board" id="bmBoard"></div>
+    <div class="help">L1–L8 are the left pads and R1–R8 the right pads in BEAT JUMP mode. In the DJ view, SAMPLER mode plays drum rows 1–8 on the left deck and soundboard pads R1–R8 on the right deck.</div>
   </section>
 </main>
 
@@ -654,7 +800,7 @@ function tempo(x, sr) {
         <input type="range" id="tempo${n}" min="0" max="1000" value="500" title="Tempo: up = slower, down = faster">
       </div>
     </div>
-    <div class="help">Pads: <b>HOT CUE</b> sets and plays cue points (SHIFT + pad deletes), <b>BEAT LOOP</b> loops, <b>BEAT JUMP</b> jumps, <b>SAMPLER</b> plays ${n === 1 ? 'drums' : 'the soundboard'}.
+    <div class="help">Pads: <b>HOT CUE</b> sets and plays cue points (SHIFT + pad deletes), <b>BEAT LOOP</b> loops, <b>BEAT JUMP</b> jumps, <b>SAMPLER</b> plays ${n === 1 ? 'drum rows 1–8 from the beat maker' : 'soundboard pads R1–R8 from the beat maker'}.
       Touch the top of the jog wheel to scratch; turn the edge to nudge. <b>KEY</b> keeps the key when you change the tempo.</div>`;
   }
   $('deck1').innerHTML = deckHTML(1);
@@ -867,70 +1013,574 @@ function tempo(x, sr) {
     sel.value = [...sel.options].some((o) => o.value === settings.outputId) ? settings.outputId : 'default';
   }
 
-  // ---------- pad sounds (drums on the left deck, soundboard on the right)
-  let noiseBuf = null;
-  function noise(ctx) {
-    if (!noiseBuf || noiseBuf.sampleRate !== ctx.sampleRate) {
-      noiseBuf = ctx.createBuffer(1, ctx.sampleRate, ctx.sampleRate);
-      const d = noiseBuf.getChannelData(0);
-      for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1;
+  // ---------- sound engine
+  // Every sound in the app is made here from oscillators, noise and filters, so all of it is original and free to share.
+  // Each player takes an audio context (the live one or an offline one for exporting), the node to play into,
+  // a start time and a level from 0 to 1. Instruments return a voice you stop with voice.off(time).
+  const SND = (() => {
+    const caches = new WeakMap();
+    const C = (ctx) => { let c = caches.get(ctx); if (!c) { c = { ks: new Map(), shapes: new Map(), waves: new Map(), hits: 0 }; caches.set(ctx, c); } return c; };
+    const rng = (seed) => () => { seed = (Math.imul(seed, 1664525) + 1013904223) >>> 0; return seed / 2147483648 - 1; };
+    const mtof = (m) => 440 * Math.pow(2, (m - 69) / 12);
+    const lim = (x, a, b) => Math.min(b, Math.max(a, x));
+
+    function makeBuf(ctx, chans) {
+      const b = ctx.createBuffer(chans.length, chans[0].length, ctx.sampleRate);
+      chans.forEach((d, i) => b.copyToChannel(d, i)); // copyToChannel, not getChannelData: Brave can hand back a copy there
+      return b;
     }
-    const s = ctx.createBufferSource(); s.buffer = noiseBuf; return s;
-  }
-  function env(g, t, peak, dur) { g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(peak, t + 0.003); g.gain.exponentialRampToValueAtTime(0.0001, t + dur); }
-  function voice(vel, base, life) {
-    const out = A.ctx.createGain();
-    out.gain.value = base + (1 - base) * (vel / 127);
-    out.connect(A.samplerBus);
-    setTimeout(() => { try { out.disconnect(); } catch (e) { /* ignore */ } }, life * 1000);
-    return out;
-  }
+    function noiseBuf(ctx) {
+      const c = C(ctx);
+      if (!c.noise) { const n = ctx.sampleRate * 2, d = new Float32Array(n), r = rng(99); for (let i = 0; i < n; i++) d[i] = r(); c.noise = makeBuf(ctx, [d]); }
+      return c.noise;
+    }
+    function noise(ctx, t, dur) {
+      const s = ctx.createBufferSource(), c = C(ctx);
+      s.buffer = noiseBuf(ctx); s.loop = true;
+      s.start(t, ((c.hits++ * 0.6180339887) % 1) * 1.9); // a different stretch of the noise for each hit
+      s.stop(t + dur + 0.02);
+      return s;
+    }
+    function shaper(ctx, drive) {
+      const c = C(ctx), k = Math.round(drive * 10) / 10;
+      if (!c.shapes.has(k)) {
+        const n = 2048, curve = new Float32Array(n), norm = Math.tanh(k);
+        for (let i = 0; i < n; i++) { const x = (i / (n - 1)) * 2 - 1; curve[i] = Math.tanh(k * x) / norm; }
+        c.shapes.set(k, curve);
+      }
+      const w = ctx.createWaveShaper(); w.curve = c.shapes.get(k); w.oversample = '2x';
+      return w;
+    }
+    const biq = (ctx, type, f, q, gain) => { const b = ctx.createBiquadFilter(); b.type = type; b.frequency.value = f; if (q !== undefined) b.Q.value = q; if (gain !== undefined) b.gain.value = gain; return b; };
+    const amp = (ctx, v) => { const g = ctx.createGain(); g.gain.value = v; return g; };
+    const chain = (...ns) => { for (let i = 0; i < ns.length - 1; i++) ns[i].connect(ns[i + 1]); return ns[ns.length - 1]; };
+    const osc = (ctx, type, f, t, end) => { const o = ctx.createOscillator(); o.type = type; o.frequency.setValueAtTime(f, t); o.start(t); if (end) o.stop(end); return o; };
+    // A hit: up in a seconds, then down to silence (-80 dB) over d seconds.
+    function perc(g, t, peak, a, d) { g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(Math.max(peak, 0.0002), t + a); g.gain.exponentialRampToValueAtTime(0.0001, t + a + d); }
+    function holdAt(p, t) { if (p.cancelAndHoldAtTime) p.cancelAndHoldAtTime(t); else p.cancelScheduledValues(t); }
+    // Fade a gain out from whatever it is at t2. (A ramp here would start at the previous event, not at t2.)
+    function release(p, t2, r) { holdAt(p, t2); p.setTargetAtTime(0.0001, t2, r / 5); }
+    function wave(ctx, name, amps) {
+      const c = C(ctx);
+      if (!c.waves.has(name)) {
+        const imag = new Float32Array(amps.length + 1), real = new Float32Array(amps.length + 1);
+        amps.forEach((a, i) => { imag[i + 1] = a; });
+        c.waves.set(name, ctx.createPeriodicWave(real, imag));
+      }
+      return c.waves.get(name);
+    }
+
+    // ---- drum voices
+    function kick(ctx, out, t, v, p) {
+      const o = osc(ctx, 'sine', p.f0, t), g = amp(ctx, 0), hold = p.hold || 0.0015, end = t + hold + p.d + 0.05;
+      o.frequency.exponentialRampToValueAtTime(p.f1, t + p.pd);
+      if (p.f2) o.frequency.exponentialRampToValueAtTime(p.f2, t + hold + p.d);
+      g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(v, t + 0.0015);
+      g.gain.setValueAtTime(v, t + hold); g.gain.exponentialRampToValueAtTime(0.0001, t + hold + p.d);
+      let tail = chain(o, g);
+      if (p.drive) tail = chain(tail, shaper(ctx, p.drive), amp(ctx, 1 / (1 + p.drive * 0.25)));
+      if (p.lp) tail = chain(tail, biq(ctx, 'lowpass', p.lp, 0.7));
+      tail.connect(out);
+      o.stop(end);
+      if (p.click) { const cg = amp(ctx, 0); perc(cg, t, v * p.click, 0.0005, 0.009); chain(noise(ctx, t, 0.015), biq(ctx, 'highpass', p.clickF || 2500), cg, out); }
+    }
+    function snare(ctx, out, t, v, p) {
+      const o = osc(ctx, p.wave || 'triangle', p.tone * 1.5, t, t + p.bd + 0.05), og = amp(ctx, 0);
+      o.frequency.exponentialRampToValueAtTime(p.tone, t + 0.03);
+      perc(og, t, v * p.body, 0.001, p.bd);
+      chain(o, og, out);
+      const ng = amp(ctx, 0);
+      perc(ng, t, v * p.noise, 0.001, p.nd);
+      let tail = chain(noise(ctx, t, p.nd + 0.05), biq(ctx, 'highpass', p.hp, 0.7), biq(ctx, 'lowpass', p.lp, 0.7), ng);
+      if (p.drive) tail = chain(tail, shaper(ctx, p.drive), amp(ctx, 0.8));
+      tail.connect(out);
+    }
+    function clap(ctx, out, t, v, p) {
+      const g = amp(ctx, 0), n = p.bursts || 3, sp = p.sp || 0.011;
+      g.gain.setValueAtTime(0.0001, t);
+      v *= 1.8;
+      for (let k = 0; k < n; k++) { const tk = t + k * sp; g.gain.setValueAtTime(v, tk); g.gain.exponentialRampToValueAtTime(v * 0.12, tk + sp * 0.9); }
+      const tt = t + n * sp;
+      g.gain.setValueAtTime(v * 0.75, tt); g.gain.exponentialRampToValueAtTime(0.0001, tt + p.tail);
+      let tail = chain(noise(ctx, t, n * sp + p.tail + 0.05), biq(ctx, 'highpass', 500), biq(ctx, 'bandpass', p.f, p.q || 1.1), g);
+      if (p.lp) tail = chain(tail, biq(ctx, 'lowpass', p.lp));
+      tail.connect(out);
+    }
+    function snap(ctx, out, t, v, p) {
+      const g = amp(ctx, 0); perc(g, t, v, 0.0008, p.d || 0.05);
+      chain(noise(ctx, t, 0.1), biq(ctx, 'bandpass', p.f || 2600, 2.2), g, out);
+      const og = amp(ctx, 0); perc(og, t, v * 0.25, 0.0005, 0.012);
+      chain(osc(ctx, 'sine', 1500, t, t + 0.03), og, out);
+    }
+    const METAL = [2, 3, 4.16, 5.43, 6.79, 8.21];
+    const blep = (t, dt) => { if (t < dt) { t /= dt; return t + t - t * t - 1; } if (t > 1 - dt) { t = (t - 1) / dt; return t * t + t + t + 1; } return 0; };
+    // Six square waves at clangy ratios, like the classic analog hats. Made once (anti-aliased) and replayed from a
+    // different spot each hit, which costs far less than six oscillators per hat.
+    function metalBuf(ctx, base) {
+      const c = C(ctx), key = 'metal' + base;
+      if (!c.ks.has(key)) {
+        const sr = ctx.sampleRate, n = sr * 2, d = new Float32Array(n);
+        METAL.forEach((r, j) => {
+          const dt = (base * r) / sr;
+          let ph = (j * 0.137) % 1;
+          for (let i = 0; i < n; i++) {
+            d[i] += ((ph < 0.5 ? 1 : -1) + blep(ph, dt) - blep((ph + 0.5) % 1, dt)) * 0.27;
+            ph += dt; if (ph >= 1) ph -= 1;
+          }
+        });
+        c.ks.set(key, makeBuf(ctx, [d]));
+      }
+      return c.ks.get(key);
+    }
+    function metal(ctx, t, dur, base) {
+      const s = ctx.createBufferSource(), c = C(ctx);
+      s.buffer = metalBuf(ctx, base); s.loop = true;
+      s.start(t, ((c.hits++ * 0.3819660113) % 1) * 1.9); s.stop(t + dur + 0.02);
+      return s;
+    }
+    function hat(ctx, out, t, v, p) {
+      const dur = p.d + 0.06, g = amp(ctx, 0), hp = biq(ctx, 'highpass', p.hp || 7000, 0.7);
+      perc(g, t, v, p.a || 0.0008, p.d);
+      if (p.metal) chain(metal(ctx, t, dur, p.base || 40), biq(ctx, 'bandpass', p.bp || 10000, 0.8), amp(ctx, p.metal), hp);
+      if (p.noise) chain(noise(ctx, t, dur), amp(ctx, p.noise), hp);
+      let tail = chain(hp, g);
+      if (p.lp) tail = chain(tail, biq(ctx, 'lowpass', p.lp));
+      tail.connect(out);
+      if (p.bell) { const bg = amp(ctx, 0); perc(bg, t, v * p.bell, 0.001, p.d * 0.7); chain(osc(ctx, 'sine', p.bellF || 2400, t, t + dur), bg, out); }
+    }
+    function tom(ctx, out, t, v, p) {
+      const o = osc(ctx, 'sine', p.f0, t, t + p.d + 0.05), g = amp(ctx, 0);
+      o.frequency.exponentialRampToValueAtTime(p.f1, t + p.pd);
+      perc(g, t, v, 0.001, p.d); chain(o, g, out);
+      const ng = amp(ctx, 0); perc(ng, t, v * 0.15, 0.0005, 0.03); chain(noise(ctx, t, 0.04), biq(ctx, 'lowpass', 3000), ng, out);
+    }
+    function rim(ctx, out, t, v, p) {
+      const f = p.f || 1700, g = amp(ctx, 0); perc(g, t, v, 0.0005, p.d || 0.03);
+      chain(osc(ctx, 'square', f, t, t + 0.08), biq(ctx, 'bandpass', f, 3), g, out);
+      const g2 = amp(ctx, 0); perc(g2, t, v * 0.6, 0.0005, 0.02);
+      chain(osc(ctx, 'triangle', f * 0.29, t, t + 0.05), g2, out);
+    }
+    function cowbell(ctx, out, t, v, p) {
+      const sum = amp(ctx, 0.5), g = amp(ctx, 0), tune = p.tune || 1;
+      [540, 800].forEach((f) => osc(ctx, 'square', f * tune, t, t + p.d + 0.05).connect(sum));
+      g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(v, t + 0.001);
+      g.gain.exponentialRampToValueAtTime(v * 0.3, t + 0.04); g.gain.exponentialRampToValueAtTime(0.0001, t + p.d);
+      chain(sum, biq(ctx, 'bandpass', 800 * tune, 1.3), g, out);
+    }
+    function shaker(ctx, out, t, v, p) {
+      const g = amp(ctx, 0), a = p.a || 0.012;
+      g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(v, t + a); g.gain.exponentialRampToValueAtTime(0.0001, t + a + p.d);
+      chain(noise(ctx, t, a + p.d + 0.05), biq(ctx, 'bandpass', p.f || 7000, 1.2), g, out);
+    }
+    function tamb(ctx, out, t, v, p) {
+      shaker(ctx, out, t, v * 0.6, { f: 8000, d: p.d * 0.6 });
+      const g = amp(ctx, 0); perc(g, t, v * 0.9, 0.001, p.d);
+      chain(metal(ctx, t, p.d + 0.06, 180), biq(ctx, 'highpass', 6000), g, out);
+    }
+    function conga(ctx, out, t, v, p) {
+      const d = p.d || 0.22, o = osc(ctx, 'sine', p.f * 1.6, t, t + d + 0.05), g = amp(ctx, 0);
+      o.frequency.exponentialRampToValueAtTime(p.f, t + 0.02);
+      perc(g, t, v, 0.001, d); chain(o, g, out);
+      const ng = amp(ctx, 0); perc(ng, t, v * 0.2, 0.0005, 0.015); chain(noise(ctx, t, 0.03), biq(ctx, 'bandpass', 2500, 1), ng, out);
+    }
+    function block(ctx, out, t, v, p) {
+      const o = osc(ctx, p.wave || 'sine', p.f * 1.2, t, t + p.d + 0.05), g = amp(ctx, 0);
+      o.frequency.exponentialRampToValueAtTime(p.f, t + 0.012);
+      perc(g, t, v, 0.0006, p.d); chain(o, biq(ctx, 'bandpass', p.f, 1.5), g, out);
+    }
+    function zap(ctx, out, t, v, p) {
+      const d = p.d || 0.1, o = osc(ctx, p.wave || 'sine', p.f0 || 2400, t, t + d + 0.05), g = amp(ctx, 0);
+      o.frequency.exponentialRampToValueAtTime(p.f1 || 120, t + d);
+      perc(g, t, v, 0.001, d); chain(o, g, out);
+    }
+    function crackleBuf(ctx) {
+      const c = C(ctx);
+      if (!c.crackle) {
+        const sr = ctx.sampleRate, n = Math.round(sr * 2), d = new Float32Array(n), r = rng(42);
+        let lp = 0;
+        for (let i = 0; i < n; i++) { lp += 0.08 * (r() - lp); d[i] = lp * 0.05; }
+        for (let k = 0; k < 70; k++) { // dust clicks
+          const at = Math.floor(((r() + 1) / 2) * (n - 200)), a = 0.15 + 0.6 * Math.pow((r() + 1) / 2, 3), len = 8 + Math.floor((r() + 1) * 20);
+          for (let j = 0; j < len; j++) d[at + j] += a * r() * Math.exp(-j / (len / 3));
+        }
+        for (let i = 0; i < 400; i++) { d[i] *= i / 400; d[n - 1 - i] *= i / 400; }
+        c.crackle = makeBuf(ctx, [d]);
+      }
+      return c.crackle;
+    }
+    function crackle(ctx, out, t, v) { const s = ctx.createBufferSource(); s.buffer = crackleBuf(ctx); chain(s, amp(ctx, v * 1.4), out); s.start(t); }
+    function riser(ctx, out, t, v, p) {
+      const d = p.d || 1.5, g = amp(ctx, 0), f = biq(ctx, 'bandpass', 300, 3);
+      f.frequency.setValueAtTime(300, t); f.frequency.exponentialRampToValueAtTime(8000, t + d);
+      g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(v, t + d - 0.02); g.gain.exponentialRampToValueAtTime(0.0001, t + d + 0.05);
+      chain(noise(ctx, t, d + 0.1), f, g, out);
+    }
+
+    // Kits: 16 sounds each, in pad order. lvl evens out how loud they are.
+    const DRUMS = {
+      'trap.kick': ['Kick', kick, { f0: 190, f1: 52, pd: 0.045, d: 0.42, click: 0.5, drive: 1.5 }, 1.15],
+      'trap.808': ['808 Kick', kick, { f0: 130, f1: 49, f2: 44, pd: 0.06, hold: 0.06, d: 1.3, drive: 2.4, lp: 3500 }, 1.25],
+      'trap.snare': ['Snare', snare, { tone: 210, body: 0.55, bd: 0.09, noise: 0.85, nd: 0.17, hp: 1800, lp: 11000, drive: 1.2 }, 0.7],
+      'trap.clap': ['Clap', clap, { f: 1500, tail: 0.22, bursts: 4, sp: 0.009 }, 0.9],
+      'trap.snap': ['Snap', snap, { f: 2700, d: 0.045 }, 0.8],
+      'trap.rim': ['Rim', rim, { f: 1750, d: 0.028 }, 0.55],
+      'trap.hat': ['Closed Hat', hat, { d: 0.045, metal: 0.8, noise: 0.35, hp: 7500 }, 0.84],
+      'trap.tick': ['Hat Tick', hat, { d: 0.022, metal: 0.5, noise: 0.5, hp: 9000 }, 0.48],
+      'trap.ohat': ['Open Hat', hat, { d: 0.34, metal: 0.8, noise: 0.3, hp: 7000 }, 0.64],
+      'trap.perc': ['Perc', block, { f: 1150, d: 0.07 }, 0.55],
+      'trap.bell': ['Cowbell', cowbell, { d: 0.32 }, 0.45],
+      'trap.shaker': ['Shaker', shaker, { f: 7500, d: 0.07 }, 0.4],
+      'trap.tomlo': ['Tom Low', tom, { f0: 160, f1: 90, pd: 0.12, d: 0.38 }, 0.75],
+      'trap.tomhi': ['Tom High', tom, { f0: 260, f1: 150, pd: 0.1, d: 0.3 }, 0.7],
+      'trap.crash': ['Crash', hat, { d: 1.6, metal: 0.9, noise: 0.5, hp: 4500, base: 52, bp: 8000, a: 0.002 }, 0.35],
+      'trap.zap': ['Zap', zap, { f0: 2600, f1: 140, d: 0.12, wave: 'triangle' }, 0.45],
+
+      'bb.kick': ['Kick', kick, { f0: 150, f1: 55, pd: 0.035, d: 0.3, click: 0.9, clickF: 1800, drive: 1.8, lp: 4200 }, 0.9],
+      'bb.kick2': ['Kick Soft', kick, { f0: 120, f1: 50, pd: 0.04, d: 0.34, click: 0.35, lp: 2500 }, 0.85],
+      'bb.snare': ['Snare', snare, { tone: 180, body: 0.7, bd: 0.11, noise: 0.85, nd: 0.22, hp: 1200, lp: 7000, drive: 2.2 }, 0.6],
+      'bb.snare2': ['Snare Rim', snare, { tone: 240, body: 0.9, bd: 0.06, noise: 0.6, nd: 0.14, hp: 2200, lp: 8000, drive: 1.6, wave: 'square' }, 0.6],
+      'bb.clap': ['Clap', clap, { f: 1250, tail: 0.18, bursts: 3, sp: 0.012, lp: 6000 }, 0.9],
+      'bb.stick': ['Side Stick', rim, { f: 1500, d: 0.035 }, 0.55],
+      'bb.hat': ['Closed Hat', hat, { d: 0.05, noise: 0.9, metal: 0.25, hp: 6000, lp: 9500 }, 0.4],
+      'bb.hat2': ['Hat Soft', hat, { d: 0.03, noise: 0.7, hp: 7000, lp: 8500, a: 0.003 }, 0.45],
+      'bb.ohat': ['Open Hat', hat, { d: 0.28, noise: 0.8, metal: 0.3, hp: 5500, lp: 9500 }, 0.42],
+      'bb.ride': ['Ride', hat, { d: 0.9, metal: 0.7, noise: 0.2, hp: 5000, base: 64, bp: 7000, bell: 0.15, bellF: 2200, lp: 10000 }, 0.45],
+      'bb.shaker': ['Shaker', shaker, { f: 5500, d: 0.08, a: 0.02 }, 0.4],
+      'bb.tamb': ['Tambourine', tamb, { d: 0.2 }, 0.35],
+      'bb.tomlo': ['Tom Low', tom, { f0: 140, f1: 85, pd: 0.15, d: 0.42 }, 0.75],
+      'bb.tomhi': ['Tom High', tom, { f0: 220, f1: 140, pd: 0.12, d: 0.33 }, 0.7],
+      'bb.conga': ['Conga', conga, { f: 330, d: 0.25 }, 0.6],
+      'bb.crackle': ['Vinyl Crackle', crackle, {}, 0.6],
+
+      'house.kick': ['Kick', kick, { f0: 220, f1: 50, pd: 0.035, d: 0.36, click: 0.6, clickF: 3500, drive: 1.2 }, 1.1],
+      'house.kick2': ['Kick Deep', kick, { f0: 160, f1: 44, f2: 41, pd: 0.05, d: 0.55, drive: 1.6, lp: 3000 }, 1.15],
+      'house.clap': ['Clap', clap, { f: 1300, tail: 0.25, bursts: 4, sp: 0.01 }, 0.9],
+      'house.snare': ['Snare', snare, { tone: 200, body: 0.5, bd: 0.08, noise: 0.9, nd: 0.2, hp: 1500, lp: 12000 }, 0.65],
+      'house.rim': ['Rim', rim, { f: 1900, d: 0.025 }, 0.5],
+      'house.hat': ['Closed Hat', hat, { d: 0.05, metal: 0.6, noise: 0.6, hp: 8000 }, 0.5],
+      'house.ohat': ['Open Hat', hat, { d: 0.26, metal: 0.6, noise: 0.6, hp: 7500 }, 0.45],
+      'house.ride': ['Ride', hat, { d: 0.8, metal: 0.8, noise: 0.25, hp: 5500, base: 58, bp: 9000, bell: 0.12 }, 0.45],
+      'house.shaker': ['Shaker', shaker, { f: 8500, d: 0.06 }, 0.4],
+      'house.crash': ['Crash', hat, { d: 1.8, metal: 0.8, noise: 0.6, hp: 4000, base: 48, bp: 7000, a: 0.002 }, 0.33],
+      'house.tom': ['Tom Low', tom, { f0: 180, f1: 100, pd: 0.1, d: 0.35 }, 0.75],
+      'house.tomhi': ['Tom High', tom, { f0: 280, f1: 170, pd: 0.08, d: 0.28 }, 0.7],
+      'house.bell': ['Cowbell', cowbell, { d: 0.25, tune: 1.12 }, 0.42],
+      'house.conga': ['Conga', conga, { f: 380, d: 0.2 }, 0.6],
+      'house.snap': ['Snap', snap, { f: 3000, d: 0.04 }, 0.8],
+      'house.riser': ['Noise Riser', riser, { d: 1.8 }, 0.55]
+    };
+    const KITS = {
+      trap: { name: 'Trap', lanes: ['trap.kick', 'trap.808', 'trap.snare', 'trap.clap', 'trap.snap', 'trap.rim', 'trap.hat', 'trap.tick', 'trap.ohat', 'trap.perc', 'trap.bell', 'trap.shaker', 'trap.tomlo', 'trap.tomhi', 'trap.crash', 'trap.zap'] },
+      boombap: { name: 'Boom bap', lanes: ['bb.kick', 'bb.kick2', 'bb.snare', 'bb.snare2', 'bb.clap', 'bb.stick', 'bb.hat', 'bb.hat2', 'bb.ohat', 'bb.ride', 'bb.shaker', 'bb.tamb', 'bb.tomlo', 'bb.tomhi', 'bb.conga', 'bb.crackle'] },
+      house: { name: 'House / EDM', lanes: ['house.kick', 'house.kick2', 'house.clap', 'house.snare', 'house.rim', 'house.hat', 'house.ohat', 'house.ride', 'house.shaker', 'house.crash', 'house.tom', 'house.tomhi', 'house.bell', 'house.conga', 'house.snap', 'house.riser'] }
+    };
+    function drum(ctx, out, t, id, v) {
+      const d = DRUMS[id] || FX[id];
+      if (!d) return;
+      if (FX[id]) { d[1](ctx, out, t, v * d[2]); return; }
+      d[1](ctx, out, t, lim(v, 0, 1) * d[3], d[2]);
+    }
+
+    // ---- soundboard effects
+    function fxHorn(ctx, out, t, v) {
+      [[0, 0.16], [0.2, 0.75]].forEach(([at, len]) => {
+        const s = t + at, g = amp(ctx, 0), f = biq(ctx, 'lowpass', 2800, 1);
+        g.gain.setValueAtTime(0.0001, s); g.gain.exponentialRampToValueAtTime(v, s + 0.015); g.gain.setValueAtTime(v, s + len - 0.06); g.gain.exponentialRampToValueAtTime(0.0001, s + len);
+        [466, 470, 587, 700].forEach((fr) => { const o = osc(ctx, 'sawtooth', fr, s, s + len + 0.05); o.frequency.setValueAtTime(fr, s + len - 0.12); o.frequency.exponentialRampToValueAtTime(fr * 0.88, s + len); o.connect(f); });
+        chain(f, amp(ctx, 0.3), g, out);
+      });
+    }
+    function fxSiren(ctx, out, t, v) {
+      const d = 1.4, o = osc(ctx, 'sine', 900, t, t + d + 0.05), lfo = osc(ctx, 'sine', 4.5, t, t + d + 0.05), dp = amp(ctx, 320), g = amp(ctx, 0);
+      chain(lfo, dp, o.frequency);
+      g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(v * 0.7, t + 0.05); g.gain.setValueAtTime(v * 0.7, t + d - 0.1); g.gain.exponentialRampToValueAtTime(0.0001, t + d);
+      chain(o, g, out);
+    }
+    function fxLaser(ctx, out, t, v) {
+      const o = osc(ctx, 'square', 1800, t, t + 0.42), g = amp(ctx, 0);
+      o.frequency.exponentialRampToValueAtTime(160, t + 0.38); perc(g, t, v * 0.5, 0.004, 0.38);
+      chain(o, biq(ctx, 'lowpass', 5000), g, out);
+    }
+    function fxRiser(ctx, out, t, v) {
+      riser(ctx, out, t, v, { d: 2 });
+      const o = osc(ctx, 'sawtooth', 180, t, t + 2.05), g = amp(ctx, 0);
+      o.frequency.exponentialRampToValueAtTime(1400, t + 2);
+      g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(v * 0.25, t + 1.98); g.gain.exponentialRampToValueAtTime(0.0001, t + 2.03);
+      chain(o, biq(ctx, 'lowpass', 3000), g, out);
+    }
+    function fxDown(ctx, out, t, v) {
+      const d = 1.6, g = amp(ctx, 0), f = biq(ctx, 'bandpass', 7000, 2.5);
+      f.frequency.setValueAtTime(7000, t); f.frequency.exponentialRampToValueAtTime(250, t + d);
+      g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(v, t + 0.04); g.gain.exponentialRampToValueAtTime(0.0001, t + d);
+      chain(noise(ctx, t, d + 0.05), f, g, out);
+    }
+    function fxSubDrop(ctx, out, t, v) {
+      const d = 1.3, o = osc(ctx, 'sine', 110, t, t + d + 0.05), g = amp(ctx, 0);
+      o.frequency.exponentialRampToValueAtTime(30, t + d);
+      g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(v, t + 0.01); g.gain.setValueAtTime(v, t + d * 0.6); g.gain.exponentialRampToValueAtTime(0.0001, t + d);
+      chain(o, g, shaper(ctx, 1.8), out);
+    }
+    function fxImpact(ctx, out, t, v) {
+      kick(ctx, out, t, v, { f0: 120, f1: 32, pd: 0.25, d: 1.4, drive: 2, lp: 2500 });
+      const g = amp(ctx, 0); perc(g, t, v * 0.6, 0.002, 1.6);
+      chain(noise(ctx, t, 1.7), biq(ctx, 'lowpass', 900), g, out);
+    }
+    function fxRevCym(ctx, out, t, v) {
+      const d = 1.6, g = amp(ctx, 0), hp = biq(ctx, 'highpass', 4500);
+      chain(metal(ctx, t, d + 0.05, 52), biq(ctx, 'bandpass', 8000, 0.8), hp);
+      chain(noise(ctx, t, d + 0.05), amp(ctx, 0.5), hp);
+      g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(v * 0.6, t + d); g.gain.linearRampToValueAtTime(0, t + d + 0.02);
+      chain(hp, g, out);
+    }
+    function fxZap(ctx, out, t, v) { zap(ctx, out, t, v * 0.6, { f0: 1400, f1: 60, d: 0.22, wave: 'sawtooth' }); }
+    function fxRewind(ctx, out, t, v) {
+      const d = 0.9, o = osc(ctx, 'sawtooth', 200, t, t + d + 0.05), wob = osc(ctx, 'sine', 18, t, t + d + 0.05), dp = amp(ctx, 120), g = amp(ctx, 0);
+      o.frequency.exponentialRampToValueAtTime(2200, t + d); chain(wob, dp, o.frequency);
+      g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(v * 0.35, t + 0.05); g.gain.setValueAtTime(v * 0.35, t + d - 0.1); g.gain.exponentialRampToValueAtTime(0.0001, t + d);
+      chain(o, biq(ctx, 'lowpass', 4000), g, out);
+    }
+    function fxSonar(ctx, out, t, v) {
+      [0, 0.32, 0.64].forEach((at, k) => { const g = amp(ctx, 0); perc(g, t + at, v * 0.5 * Math.pow(0.45, k), 0.004, 0.9); chain(osc(ctx, 'sine', 1250, t + at, t + at + 1), g, out); });
+    }
+    function fxAlarm(ctx, out, t, v) {
+      const d = 1.2, o = osc(ctx, 'square', 800, t, t + d + 0.05), g = amp(ctx, 0);
+      for (let k = 0; k * 0.15 < d; k++) o.frequency.setValueAtTime(k % 2 ? 600 : 800, t + k * 0.15);
+      g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(v * 0.3, t + 0.01); g.gain.setValueAtTime(v * 0.3, t + d - 0.05); g.gain.exponentialRampToValueAtTime(0.0001, t + d);
+      chain(o, biq(ctx, 'lowpass', 3000), g, out);
+    }
+    function fxWhoosh(ctx, out, t, v) {
+      const d = 0.9, g = amp(ctx, 0), f = biq(ctx, 'bandpass', 400, 1.8);
+      f.frequency.setValueAtTime(400, t); f.frequency.exponentialRampToValueAtTime(5000, t + d * 0.55); f.frequency.exponentialRampToValueAtTime(600, t + d);
+      g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(v, t + d * 0.55); g.gain.exponentialRampToValueAtTime(0.0001, t + d);
+      chain(noise(ctx, t, d + 0.05), f, g, out);
+    }
+    function fxStab(ctx, out, t, v) {
+      const d = 0.4, f = biq(ctx, 'lowpass', 4000, 1), g = amp(ctx, 0);
+      f.frequency.setValueAtTime(4500, t); f.frequency.exponentialRampToValueAtTime(600, t + d);
+      [261.6, 311.1, 392.0, 523.3].forEach((fr) => osc(ctx, 'sawtooth', fr, t, t + d + 0.05).connect(f));
+      perc(g, t, v * 0.3, 0.003, d); chain(f, g, out);
+    }
+    function fxWobble(ctx, out, t, v) {
+      const d = 1.5, o = osc(ctx, 'sawtooth', 55, t, t + d + 0.05), o2 = osc(ctx, 'square', 55.4, t, t + d + 0.05), f = biq(ctx, 'lowpass', 300, 6), lfo = osc(ctx, 'sine', 4, t, t + d + 0.05), dp = amp(ctx, 900), g = amp(ctx, 0);
+      chain(lfo, dp, f.frequency); o.connect(f); o2.connect(f);
+      g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(v * 0.5, t + 0.02); g.gain.setValueAtTime(v * 0.5, t + d - 0.1); g.gain.exponentialRampToValueAtTime(0.0001, t + d);
+      chain(f, shaper(ctx, 1.5), g, out);
+    }
+    function fxThunder(ctx, out, t, v) {
+      const d = 2.4, g = amp(ctx, 0), r = rng(7);
+      g.gain.setValueAtTime(0.0001, t);
+      for (let k = 0; k < 10; k++) { const at = t + 0.02 + k * 0.2 + ((r() + 1) / 2) * 0.1; g.gain.exponentialRampToValueAtTime(v * (0.3 + 0.7 * Math.pow(1 - k / 10, 2)) * (0.5 + (r() + 1) / 4), at); }
+      g.gain.exponentialRampToValueAtTime(0.0001, t + d);
+      chain(noise(ctx, t, d + 0.05), biq(ctx, 'lowpass', 420, 0.8), shaper(ctx, 1.4), g, out);
+    }
+    const FX = {
+      'fx.horn': ['Air Horn', fxHorn, 0.75], 'fx.siren': ['Siren', fxSiren, 0.7], 'fx.laser': ['Laser', fxLaser, 1], 'fx.riser': ['Riser', fxRiser, 0.9],
+      'fx.down': ['Downlifter', fxDown, 0.8], 'fx.subdrop': ['Sub Drop', fxSubDrop, 0.6], 'fx.impact': ['Impact', fxImpact, 0.9], 'fx.revcym': ['Reverse Cymbal', fxRevCym, 0.8],
+      'fx.zap': ['Zap', fxZap, 1], 'fx.rewind': ['Rewind', fxRewind, 1], 'fx.sonar': ['Sonar', fxSonar, 0.9], 'fx.alarm': ['Alarm', fxAlarm, 0.8],
+      'fx.whoosh': ['Whoosh', fxWhoosh, 0.8], 'fx.stab': ['Chord Stab', fxStab, 1], 'fx.wobble': ['Wobble Bass', fxWobble, 0.75], 'fx.thunder': ['Thunder', fxThunder, 0.9]
+    };
+
+    // ---- instruments
+    // A held note: an attack to v, a fall to v*s, and a release when off() is called.
+    function held(ctx, input, out, t, v, env, srcs) {
+      const g = amp(ctx, 0);
+      g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(Math.max(v, 0.0002), t + env.a);
+      if (env.d) g.gain.exponentialRampToValueAtTime(Math.max(v * env.s, 0.0002), t + env.a + env.d);
+      chain(input, g, out);
+      let done = false;
+      return {
+        off(t2) {
+          if (done) return; done = true;
+          t2 = Math.max(t2, t + env.a);
+          release(g.gain, t2, env.r);
+          srcs.forEach((s) => { try { s.stop(t2 + env.r * 1.6 + 0.03); } catch (e) { /* stopped already */ } });
+        }
+      };
+    }
+    function vibrato(ctx, t, rate, cents, delay, targets) {
+      const lfo = osc(ctx, 'sine', rate, t), dp = amp(ctx, 0);
+      dp.gain.setValueAtTime(0, t + delay * 0.5); dp.gain.linearRampToValueAtTime(cents, t + delay + 0.3);
+      lfo.connect(dp); targets.forEach((o) => dp.connect(o.detune));
+      return lfo;
+    }
+    // Vibrato for a whole voice: a 2 ms delay whose time wobbles. Cheaper than wobbling every oscillator's pitch.
+    function vibDelay(ctx, t, rate, cents, delay) {
+      const d = ctx.createDelay(0.02), lfo = osc(ctx, 'sine', rate, t), dep = amp(ctx, 0), A = cents / 1731 / (2 * Math.PI * rate);
+      d.delayTime.value = 0.002;
+      dep.gain.setValueAtTime(0, t + delay * 0.5); dep.gain.linearRampToValueAtTime(A, t + delay + 0.3);
+      chain(lfo, dep, d.delayTime);
+      return { d, lfo };
+    }
+    function breath(ctx, t, f, level, out) {
+      const g = amp(ctx, 0), n = noise(ctx, t, 30);
+      g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(level * 3, t + 0.02); g.gain.exponentialRampToValueAtTime(level, t + 0.12);
+      chain(n, biq(ctx, 'bandpass', Math.min(f * 2, 9000), 0.9), g, out);
+      return n;
+    }
+    function i808(ctx, out, t, m, v) {
+      const f = mtof(m), o = osc(ctx, 'sine', f * 1.6, t), g = amp(ctx, 0);
+      o.frequency.exponentialRampToValueAtTime(f, t + 0.035);
+      g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(v, t + 0.003); g.gain.exponentialRampToValueAtTime(v * 0.45, t + 1.8);
+      chain(o, g, shaper(ctx, 2.6), biq(ctx, 'lowpass', 2200, 0.6), amp(ctx, 0.62), out);
+      let done = false;
+      return {
+        off(t2) {
+          if (done) return; done = true;
+          t2 = Math.max(t2, t + 0.01);
+          release(g.gain, t2, 0.07);
+          o.stop(t2 + 0.14);
+        },
+        glide(t2, m2) { // slide into the next note instead of starting a new one
+          done = false;
+          holdAt(o.frequency, t2); o.frequency.setTargetAtTime(mtof(m2), t2, 0.022);
+          holdAt(g.gain, t2); g.gain.setTargetAtTime(v * 0.5, t2, 0.4);
+        }
+      };
+    }
+    function strings(ctx, out, t, m, v) {
+      const f = mtof(m), mix = amp(ctx, 0.26), lp = biq(ctx, 'lowpass', Math.min(9000, 1200 + f * 3.2), 0.4);
+      const os = [-9, 0, 9].map((c) => { const o = osc(ctx, 'sawtooth', f, t); o.detune.value = c; o.connect(mix); return o; });
+      const vb = vibDelay(ctx, t, 5.3, 7, 0.25);
+      return held(ctx, chain(mix, vb.d, biq(ctx, 'highpass', 120), lp), out, t, v, { a: 0.16, d: 0.6, s: 0.85, r: 0.45 }, [...os, vb.lfo]);
+    }
+    function violin(ctx, out, t, m, v) {
+      const f = mtof(m), mix = amp(ctx, 0.22);
+      const os = [0, 5].map((c) => { const o = osc(ctx, 'sawtooth', f, t); o.detune.value = c; o.connect(mix); return o; });
+      const vb = vibDelay(ctx, t, 5.8, 14, 0.18);
+      const body = chain(mix, vb.d, biq(ctx, 'highpass', 200), biq(ctx, 'peaking', 2800, 1, 5), biq(ctx, 'peaking', 500, 1.2, 3), biq(ctx, 'lowpass', Math.min(8000, f * 8), 0.6));
+      return held(ctx, body, out, t, v, { a: 0.07, d: 0.4, s: 0.9, r: 0.28 }, [...os, vb.lfo]);
+    }
+    function cello(ctx, out, t, m, v) {
+      const f = mtof(m), mix = amp(ctx, 0.3);
+      const os = [0, -6].map((c) => { const o = osc(ctx, 'sawtooth', f, t); o.detune.value = c; o.connect(mix); return o; });
+      const vb = vibDelay(ctx, t, 5, 12, 0.22);
+      const body = chain(mix, vb.d, biq(ctx, 'peaking', 700, 1, 3), biq(ctx, 'lowpass', Math.min(3800, f * 6), 0.6));
+      return held(ctx, body, out, t, v, { a: 0.09, d: 0.5, s: 0.9, r: 0.32 }, [...os, vb.lfo]);
+    }
+    function ksBuffer(ctx, m, kind) {
+      const c = C(ctx), key = kind + m;
+      if (c.ks.has(key)) return c.ks.get(key);
+      const sr = ctx.sampleRate, f = mtof(m), harp = kind === 'harp';
+      const dur = harp ? 3 : 0.9, n = Math.round(sr * dur);
+      const t60 = harp ? lim(4.5 - (m - 48) * 0.06, 0.8, 4.5) : lim(0.62 - (m - 48) * 0.007, 0.18, 0.62);
+      const bright = harp ? 0.72 : 0.42, g = Math.pow(10, -3 / (t60 * f));
+      const P = sr / f, D = P - 0.5, ex = Math.ceil(P), y = new Float32Array(n), r = rng(m * 31 + (harp ? 7 : 3));
+      let lp = 0, mean = 0;
+      for (let i = 0; i < ex && i < n; i++) { lp += bright * (r() - lp); y[i] = lp; mean += lp; }
+      mean /= ex; for (let i = 0; i < ex && i < n; i++) y[i] -= mean;
+      for (let i = ex; i < n; i++) { // Karplus-Strong: a delay line one period long, averaged and fed back
+        const x = i - D, i0 = Math.floor(x), fr = x - i0;
+        const a = y[i0] * (1 - fr) + y[i0 + 1] * fr, b = y[Math.max(0, i0 - 1)] * (1 - fr) + y[i0] * fr;
+        y[i] = g * 0.5 * (a + b);
+      }
+      let pk = 0; for (let i = 0; i < n; i++) pk = Math.max(pk, Math.abs(y[i]));
+      const k = pk ? 0.9 / pk : 0, fade = Math.round(sr * 0.01);
+      for (let i = 0; i < n; i++) y[i] *= k * (i > n - fade ? (n - i) / fade : 1);
+      const b = makeBuf(ctx, [y]);
+      c.ks.set(key, b);
+      return b;
+    }
+    function plucked(kind, rel, body) {
+      return (ctx, out, t, m, v) => {
+        const s = ctx.createBufferSource(); s.buffer = ksBuffer(ctx, m, kind); s.start(t);
+        return held(ctx, chain(s, biq(ctx, 'peaking', body, 1, 4)), out, t, v, { a: 0.002, r: rel }, [s]);
+      };
+    }
+    const FLUTE = [1, 0.42, 0.18, 0.07, 0.04, 0.02], CLAR = [1, 0.05, 0.62, 0.04, 0.36, 0.03, 0.22, 0.02, 0.13, 0.01, 0.08, 0, 0.05];
+    const OBOE = [0.65, 0.95, 1, 0.75, 0.55, 0.45, 0.3, 0.22, 0.15, 0.1, 0.06, 0.04];
+    function woodwind(name, amps, opts) {
+      return (ctx, out, t, m, v) => {
+        const f = mtof(m), o = osc(ctx, 'sine', f, t), mix = amp(ctx, opts.level);
+        o.setPeriodicWave(wave(ctx, name, amps));
+        o.detune.setValueAtTime(-opts.scoop, t); o.detune.linearRampToValueAtTime(0, t + 0.07);
+        const lfo = vibrato(ctx, t, opts.vib[0], opts.vib[1], 0.3, [o]);
+        o.connect(mix);
+        let body = chain(mix, biq(ctx, 'lowpass', Math.min(opts.lp, f * opts.lpMul), 0.5));
+        if (opts.peak) body = chain(body, biq(ctx, 'peaking', opts.peak[0], 1, opts.peak[1]));
+        const sum = amp(ctx, 1); body.connect(sum);
+        const n = breath(ctx, t, f, opts.breath, sum);
+        return held(ctx, sum, out, t, v, { a: opts.a, d: 0.3, s: 0.92, r: opts.r }, [o, lfo, n]);
+      };
+    }
+    function keys(ctx, out, t, m, v) {
+      const f = mtof(m), mix = amp(ctx, 0.3), lp = biq(ctx, 'lowpass', Math.min(9000, f * 12), 2);
+      lp.frequency.setValueAtTime(Math.min(9000, f * 12), t); lp.frequency.exponentialRampToValueAtTime(Math.max(800, f * 3), t + 0.5);
+      const a = osc(ctx, 'square', f, t), b = osc(ctx, 'sawtooth', f, t); b.detune.value = -10;
+      a.connect(mix); b.connect(mix);
+      return held(ctx, chain(mix, lp), out, t, v, { a: 0.004, d: 0.6, s: 0.55, r: 0.25 }, [a, b]);
+    }
+    function bells(ctx, out, t, m, v) {
+      const f = mtof(m), car = osc(ctx, 'sine', f, t), mod = osc(ctx, 'sine', f * 3.5, t), mg = amp(ctx, 0), shim = osc(ctx, 'sine', f * 2.01, t), sg = amp(ctx, 0.12);
+      mg.gain.setValueAtTime(f * 2.2, t); mg.gain.exponentialRampToValueAtTime(f * 0.08, t + 1.4);
+      chain(mod, mg, car.frequency);
+      const mix = amp(ctx, 0.75); car.connect(mix); chain(shim, sg, mix);
+      return held(ctx, mix, out, t, v, { a: 0.002, d: 2.2, s: 0.002, r: 0.5 }, [car, mod, shim]);
+    }
+    function lead(ctx, out, t, m, v) {
+      const f = mtof(m), mix = amp(ctx, 0.25), a = osc(ctx, 'sawtooth', f, t), b = osc(ctx, 'square', f, t);
+      b.detune.value = 7; a.connect(mix); b.connect(mix);
+      const vb = vibDelay(ctx, t, 5.5, 10, 0.3);
+      return held(ctx, chain(mix, vb.d, biq(ctx, 'lowpass', Math.min(7000, f * 6), 3)), out, t, v, { a: 0.008, d: 0.3, s: 0.8, r: 0.15 }, [a, b, vb.lfo]);
+    }
+    const INST = {
+      '808': ['808 Bass', i808, { oct: 1, verb: 0, mono: true }],
+      strings: ['Strings', strings, { oct: 3, verb: 0.38 }],
+      violin: ['Violin', violin, { oct: 4, verb: 0.32 }],
+      cello: ['Cello', cello, { oct: 2, verb: 0.3 }],
+      pizz: ['Pizzicato', plucked('pizz', 0.08, 450), { oct: 3, verb: 0.28 }],
+      harp: ['Harp', plucked('harp', 0.6, 300), { oct: 3, verb: 0.32 }],
+      flute: ['Flute', woodwind('flute', FLUTE, { level: 0.38, scoop: 25, vib: [5, 9], lp: 7000, lpMul: 9, breath: 0.035, a: 0.06, r: 0.13 }), { oct: 4, verb: 0.32 }],
+      clarinet: ['Clarinet', woodwind('clarinet', CLAR, { level: 0.38, scoop: 10, vib: [4.5, 3], lp: 5000, lpMul: 7, breath: 0.015, a: 0.05, r: 0.1 }), { oct: 3, verb: 0.26 }],
+      oboe: ['Oboe', woodwind('oboe', OBOE, { level: 0.42, scoop: 12, vib: [5.5, 8], lp: 7000, lpMul: 10, peak: [1100, 4], breath: 0.012, a: 0.04, r: 0.1 }), { oct: 4, verb: 0.26 }],
+      keys: ['Synth Keys', keys, { oct: 3, verb: 0.2 }],
+      bells: ['Bells', bells, { oct: 4, verb: 0.36 }],
+      lead: ['Synth Lead', lead, { oct: 4, verb: 0.2 }]
+    };
+    function note(ctx, out, t, id, m, v) { const d = INST[id] || INST.keys; return d[1](ctx, out, t, m, lim(v, 0, 1)); }
+    function click(ctx, out, t, accent) {
+      const g = amp(ctx, 0); perc(g, t, accent ? 0.5 : 0.32, 0.0005, 0.03);
+      chain(osc(ctx, 'sine', accent ? 1800 : 1150, t, t + 0.05), g, out);
+    }
+
+    // ---- the beat's mixer: one channel per drum sound and note track, a shared room reverb, gentle glue
+    function irBuf(ctx) {
+      const c = C(ctx);
+      if (!c.ir) {
+        const sr = ctx.sampleRate, n = Math.round(sr * 2.4), pre = Math.round(sr * 0.012), L = new Float32Array(n), R = new Float32Array(n), r1 = rng(5), r2 = rng(11);
+        let a = 0, b = 0;
+        for (let i = pre; i < n; i++) {
+          const tt = (i - pre) / sr, env = Math.pow(1 - i / n, 2) * Math.exp(-tt * 2.6), k = 0.5 * Math.exp(-tt * 1.5) + 0.06;
+          a += k * (r1() - a); b += k * (r2() - b); L[i] = a * env; R[i] = b * env;
+        }
+        c.ir = makeBuf(ctx, [L, R]);
+      }
+      return c.ir;
+    }
+    function mixer(ctx, dest) {
+      const G = { ctx };
+      G.out = amp(ctx, 0.85);
+      G.glue = ctx.createDynamicsCompressor();
+      G.glue.threshold.value = -12; G.glue.knee.value = 8; G.glue.ratio.value = 2.5; G.glue.attack.value = 0.01; G.glue.release.value = 0.15;
+      chain(G.out, G.glue, dest);
+      G.verbIn = amp(ctx, 1); G.verb = ctx.createConvolver(); G.verb.buffer = irBuf(ctx);
+      chain(G.verbIn, G.verb, amp(ctx, 0.5), G.out);
+      G.lanes = Array.from({ length: 16 }, () => { const g = amp(ctx, 0.85); g.connect(G.out); return g; });
+      G.tracks = Array.from({ length: 3 }, () => { const g = amp(ctx, 0.85), s = amp(ctx, 0); g.connect(G.out); g.connect(s); s.connect(G.verbIn); return { g, send: s }; });
+      G.board = amp(ctx, 0.9); G.board.connect(G.out);
+      G.click = amp(ctx, 1); G.click.connect(G.out);
+      return G;
+    }
+    return { DRUMS, KITS, FX, INST, drum, note, click, mixer, mtof, ksBuffer };
+  })();
+
+  // ---------- pad sounds in the DJ view: SAMPLER mode plays the beat maker's drum rows 1-8 (left deck) and soundboard pads R1-R8 (right deck)
   function playDrum(i, vel) {
     const ctx = A.ctx; if (!ctx || !A.samplerBus) return;
-    const t = ctx.currentTime, out = voice(vel, 0.35, 1.2), kind = ['kick', 'snare', 'hat', 'clap', 'tom', 'rim', 'openhat', 'perc'][i];
-    if (kind === 'kick' || kind === 'tom') {
-      const o = ctx.createOscillator(), g = ctx.createGain();
-      o.frequency.setValueAtTime(kind === 'kick' ? 150 : 260, t); o.frequency.exponentialRampToValueAtTime(kind === 'kick' ? 45 : 120, t + 0.12);
-      env(g, t, 1, kind === 'kick' ? 0.4 : 0.3); o.connect(g).connect(out); o.start(t); o.stop(t + 0.45);
-    } else if (kind === 'snare' || kind === 'clap') {
-      const s = noise(ctx), f = ctx.createBiquadFilter(), g = ctx.createGain();
-      f.type = kind === 'snare' ? 'highpass' : 'bandpass'; f.frequency.value = kind === 'snare' ? 1200 : 1500; f.Q.value = 0.8;
-      if (kind === 'clap') {
-        g.gain.setValueAtTime(0.0001, t);
-        [0, 0.012, 0.024].forEach((o) => { g.gain.setValueAtTime(0.9, t + o); g.gain.exponentialRampToValueAtTime(0.1, t + o + 0.01); });
-        g.gain.exponentialRampToValueAtTime(0.0001, t + 0.25);
-      } else env(g, t, 0.8, 0.2);
-      s.connect(f).connect(g).connect(out); s.start(t); s.stop(t + 0.3);
-      if (kind === 'snare') { const o = ctx.createOscillator(), g2 = ctx.createGain(); o.type = 'triangle'; o.frequency.value = 190; env(g2, t, 0.5, 0.12); o.connect(g2).connect(out); o.start(t); o.stop(t + 0.15); }
-    } else if (kind === 'hat' || kind === 'openhat') {
-      const s = noise(ctx), f = ctx.createBiquadFilter(), g = ctx.createGain();
-      f.type = 'highpass'; f.frequency.value = 7000; env(g, t, 0.5, kind === 'hat' ? 0.05 : 0.35);
-      s.connect(f).connect(g).connect(out); s.start(t); s.stop(t + 0.4);
-    } else if (kind === 'rim') {
-      const o = ctx.createOscillator(), f = ctx.createBiquadFilter(), g = ctx.createGain();
-      o.type = 'square'; o.frequency.value = 1700; f.type = 'bandpass'; f.frequency.value = 1700; env(g, t, 0.4, 0.03);
-      o.connect(f).connect(g).connect(out); o.start(t); o.stop(t + 0.05);
-    } else {
-      const o = ctx.createOscillator(), g = ctx.createGain();
-      o.frequency.setValueAtTime(900, t); o.frequency.exponentialRampToValueAtTime(600, t + 0.08); env(g, t, 0.5, 0.12);
-      o.connect(g).connect(out); o.start(t); o.stop(t + 0.15);
-    }
+    SND.drum(ctx, A.samplerBus, ctx.currentTime, Beat.data.lanes[i].sound, 0.35 + 0.65 * (vel / 127));
   }
   function playBoard(i, vel) {
     const ctx = A.ctx; if (!ctx || !A.samplerBus) return;
-    const t = ctx.currentTime, dur = [0.9, 0.35, 1.2, 1.4, 1.1, 0.2, 0.7, 0.35][i];
-    const out = voice(vel, 0.3, dur + 0.4);
-    const osc = (type, f) => { const o = ctx.createOscillator(); o.type = type; o.frequency.setValueAtTime(f, t); return o; };
-    const hold = (a, peak) => { const g = ctx.createGain(); g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(peak, t + a); g.gain.setValueAtTime(peak, t + Math.max(a, dur - 0.08)); g.gain.exponentialRampToValueAtTime(0.0001, t + dur); return g; };
-    const run = (ns) => ns.forEach((n) => { n.start(t); n.stop(t + dur + 0.05); });
-    if (i === 0) { const f = ctx.createBiquadFilter(); f.type = 'lowpass'; f.frequency.value = 2600; const os = [466, 470, 587].map((fr) => { const o = osc('sawtooth', fr); o.frequency.setValueAtTime(fr, t + dur - 0.2); o.frequency.exponentialRampToValueAtTime(fr * 0.85, t + dur); o.connect(f); return o; }); f.connect(hold(0.01, 0.5)).connect(out); run(os); }
-    else if (i === 1) { const o = osc('square', 1800); o.frequency.exponentialRampToValueAtTime(180, t + dur); o.connect(hold(0.005, 0.35)).connect(out); run([o]); }
-    else if (i === 2) { const o = osc('sine', 900), lfo = osc('sine', 5), dp = ctx.createGain(); dp.gain.value = 300; lfo.connect(dp).connect(o.frequency); o.connect(hold(0.02, 0.4)).connect(out); run([o, lfo]); }
-    else if (i === 3) { const s = noise(ctx); s.loop = true; const f = ctx.createBiquadFilter(); f.type = 'bandpass'; f.Q.value = 4; f.frequency.setValueAtTime(300, t); f.frequency.exponentialRampToValueAtTime(7000, t + dur); const g = ctx.createGain(); g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(0.7, t + dur - 0.05); g.gain.exponentialRampToValueAtTime(0.0001, t + dur); s.connect(f).connect(g).connect(out); run([s]); }
-    else if (i === 4) { const o = osc('sine', 110); o.frequency.exponentialRampToValueAtTime(32, t + dur); o.connect(hold(0.01, 0.9)).connect(out); run([o]); }
-    else if (i === 5) { const o = osc('sawtooth', 1400); o.frequency.exponentialRampToValueAtTime(60, t + dur); o.connect(hold(0.002, 0.45)).connect(out); run([o]); }
-    else if (i === 6) { const o = osc('sawtooth', 220); o.frequency.exponentialRampToValueAtTime(1800, t + dur); const tr = osc('square', 18), dp = ctx.createGain(), am = ctx.createGain(); dp.gain.value = 0.5; am.gain.value = 0.5; tr.connect(dp).connect(am.gain); const f = ctx.createBiquadFilter(); f.type = 'lowpass'; f.frequency.value = 3000; o.connect(f).connect(am).connect(hold(0.01, 0.35)).connect(out); run([o, tr]); }
-    else { const f = ctx.createBiquadFilter(); f.type = 'lowpass'; f.frequency.setValueAtTime(4000, t); f.frequency.exponentialRampToValueAtTime(600, t + dur); const os = [261.6, 311.1, 392.0].map((fr) => { const o = osc('sawtooth', fr); o.connect(f); return o; }); f.connect(hold(0.003, 0.35)).connect(out); run(os); }
+    SND.drum(ctx, A.samplerBus, ctx.currentTime, Beat.data.board[8 + i], 0.35 + 0.65 * (vel / 127));
   }
 
   // ---------- decks
@@ -1522,11 +2172,12 @@ function tempo(x, sr) {
         d.vu = Math.max(levelOf(peakOf(d.ch.meter)), d.vu * 0.9);
         $('meter' + d.id).style.height = (d.vu * 100).toFixed(1) + '%';
         const t = performance.now();
-        if (t - d.lastVu > 50) { d.lastVu = t; sendLed(0xB0 + d.id - 1, 0x02, Math.round(d.vu * 127)); }
+        if (!Beat.active && t - d.lastVu > 50) { d.lastVu = t; sendLed(0xB0 + d.id - 1, 0x02, Math.round(d.vu * 127)); }
       }
     }
     if (A.masterMeter) { masterVu = Math.max(levelOf(peakOf(A.masterMeter)), masterVu * 0.9); $('meterM').style.width = (masterVu * 100).toFixed(1) + '%'; }
     if (Rec.on && performance.now() - recPaint > 250) { recPaint = performance.now(); paintRec(); }
+    bmFrame();
     requestAnimationFrame(frame);
   }
 
@@ -2069,7 +2720,7 @@ function tempo(x, sr) {
     const inp = pick(ins), out = pick(outs);
     if (M.in && M.in !== inp) M.in.onmidimessage = null;
     M.in = inp; M.out = out;
-    if (M.in) M.in.onmidimessage = (e) => onMidi(e.data);
+    if (M.in) M.in.onmidimessage = (e) => onMidi(e.data, e.timeStamp);
     clearInterval(M.ka); M.ka = null;
     if (M.in) {
       midiChip(`Controller: ${M.in.name}` + (M.sysex ? '' : ' (basic mode)'), 'ok');
@@ -2085,12 +2736,12 @@ function tempo(x, sr) {
   // 14-bit controls send a coarse value then a fine value; we act on the fine one.
   function hiRes(ch, msbNum, lsb) { return (((M.msb.get(ch * 128 + msbNum) || 0) << 7) | lsb) / 16383; }
 
-  function onMidi(data) {
+  function onMidi(data, ts) {
     const st = data[0];
     if (st >= 0xF0) return;
     const type = st & 0xF0, ch = st & 0x0F, d1 = data[1], d2 = data.length > 2 ? data[2] : 0;
-    if (type === 0xB0) return onCC(ch, d1, d2);
-    if (type === 0x90 || type === 0x80) return onNote(ch, d1, type === 0x90 && d2 > 0, d2);
+    if (type === 0xB0) { if (Beat.active && bmCC(ch, d1, d2)) return; onCC(ch, d1, d2); return; }
+    if (type === 0x90 || type === 0x80) { const down = type === 0x90 && d2 > 0; if (Beat.active && bmNote(ch, d1, down, d2, ts)) return; onNote(ch, d1, down, d2); }
   }
 
   function onCC(ch, n, v) {
@@ -2122,6 +2773,7 @@ function tempo(x, sr) {
   }
 
   function repaintPads(d) {
+    if (Beat.active) { bmPaintPads(true); return; }
     const s = 0x97 + (d.id - 1) * 2;
     [s, s + 1].forEach((st) => { for (let k = 0; k < 128; k++) M.leds.delete(st * 256 + k); });
     ledsForDeck(d);
@@ -2173,7 +2825,7 @@ function tempo(x, sr) {
     }
   }
 
-  setInterval(() => { M.blink = !M.blink; decks.forEach(ledsForDeck); }, 400);
+  setInterval(() => { M.blink = !M.blink; if (Beat.active) bmPaintPads(); else decks.forEach(ledsForDeck); }, 400);
   window.addEventListener('beforeunload', () => {
     clearInterval(M.ka);
     if (!M.out) return;
@@ -2233,10 +2885,11 @@ function tempo(x, sr) {
   $('startOverlay').onclick = () => startAudio();
   document.addEventListener('pointerdown', () => startAudio(), { capture: true });
 
-  const typing = () => { const a = document.activeElement; return a && (a.tagName === 'INPUT' && /text|search/.test(a.type)); };
+  const typing = () => { const a = document.activeElement; return a && (a.tagName === 'INPUT' && /text|search|number/.test(a.type)); };
   document.addEventListener('keydown', (e) => {
     startAudio();
     if (typing()) { if (e.key === 'Escape' || e.key === 'ArrowDown') { listEl.focus(); e.preventDefault(); } return; }
+    if (Beat.active) { bmKey(e); return; }
     if (e.repeat && !['ArrowUp', 'ArrowDown'].includes(e.key)) return;
     const d = kbDeck;
     if (e.key === 'Tab') { e.preventDefault(); setKbDeck(other(d)); }
@@ -2254,10 +2907,867 @@ function tempo(x, sr) {
     else if (e.key === 'Enter') { e.preventDefault(); loadTrack(d, selected(), e.shiftKey); }
   });
   document.addEventListener('keyup', (e) => {
-    if (typing()) return;
+    if (typing() || Beat.active) return;
     if (e.code === 'KeyC') cueUp(kbDeck);
     else if (/^Digit[1-8]$/.test(e.code)) hotUp(kbDeck, +e.code.slice(5) - 1);
   });
+
+  // ---------- beat maker
+  // A beat is one loop of 1, 2 or 4 bars: 16 drum rows (one per pad) with 16 steps per bar, and three note tracks.
+  // It plays through the same main output as the decks, so ● REC in the mixer records it too.
+  const NSTEPS = 64;
+  const KEY_NAMES = ['C', 'C♯', 'D', 'E♭', 'E', 'F', 'F♯', 'G', 'A♭', 'A', 'B♭', 'B'];
+  const SCALES = {
+    minor: ['Minor', [0, 2, 3, 5, 7, 8, 10]], major: ['Major', [0, 2, 4, 5, 7, 9, 11]], harmonic: ['Harmonic minor', [0, 2, 3, 5, 7, 8, 11]],
+    phrygian: ['Phrygian (dark)', [0, 1, 3, 5, 7, 8, 10]], dorian: ['Dorian', [0, 2, 3, 5, 7, 9, 10]], minpent: ['Minor pentatonic', [0, 3, 5, 7, 10]],
+    majpent: ['Major pentatonic', [0, 2, 4, 7, 9]], blues: ['Blues', [0, 3, 5, 6, 7, 10]], chromatic: ['Every note', [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11]]
+  };
+  const TRACK_NAMES = ['808', 'Keys', 'Lead'];
+  const FX_IDS = Object.keys(SND.FX);
+  const noteName = (m) => KEY_NAMES[((m % 12) + 12) % 12] + (Math.floor(m / 12) - 1);
+  const soundName = (id) => (SND.DRUMS[id] || SND.FX[id] || ['?'])[0];
+  const STARTERS = {
+    trap: { bpm: 140, swing: 50, key: 9, scale: 'minor', lanes: { 0: 'x.........x.....', 2: '........x.......', 3: '........x.......', 6: 'x.x.x.x.x.x.x3x4' }, notes: [[[0, 6, 33], [10, 5, 33], [14, 2, 36]]] },
+    boombap: { bpm: 90, swing: 58, key: 2, scale: 'minor', lanes: { 0: 'x......x..x.....', 2: '....x.......x...', 6: 'x.x.x.x.x.x.x.x.', 15: 'x...............' }, notes: [] },
+    house: { bpm: 124, swing: 50, key: 5, scale: 'minor', lanes: { 0: 'x...x...x...x...', 2: '....x.......x...', 6: '..x...x...x...x.', 8: '.x.x.x.x.x.x.x.x' }, notes: [[[2, 2, 29], [6, 2, 29], [10, 2, 29], [14, 2, 29]]] }
+  };
+
+  function bmLane(sound) { return { sound, vol: 0.85, mute: false, solo: false, steps: new Array(NSTEPS).fill(0), rolls: new Array(NSTEPS).fill(1) }; }
+  function bmBlank(kit) {
+    kit = SND.KITS[kit] ? kit : 'trap';
+    return {
+      v: 1, id: null, name: 'My beat', bpm: 140, swing: 50, bars: 1, key: 9, scale: 'minor', kit,
+      lanes: SND.KITS[kit].lanes.map(bmLane),
+      tracks: [['808', 1], ['strings', 3], ['flute', 4]].map(([inst, oct]) => ({ inst, oct, vol: 0.8, mute: false, solo: false, notes: [] })),
+      board: FX_IDS.slice(0, 16)
+    };
+  }
+  function bmStarter(kit) {
+    const B = bmBlank(kit), S = STARTERS[B.kit];
+    Object.assign(B, { bpm: S.bpm, swing: S.swing, key: S.key, scale: S.scale, name: SND.KITS[B.kit].name + ' starter' });
+    Object.entries(S.lanes).forEach(([i, pat]) => [...pat].forEach((c, s) => {
+      if (c === '.') return;
+      B.lanes[i].steps[s] = c === 'X' ? 2 : 1;
+      if (/[234]/.test(c)) B.lanes[i].rolls[s] = +c;
+    }));
+    S.notes.forEach((ns, ti) => { B.tracks[ti].notes = ns.map(([s, l, m]) => ({ s, l, m })); });
+    return B;
+  }
+  // Make a stored beat safe to use (older or damaged data gets sensible values).
+  function bmFix(d) {
+    const B = bmBlank(d && d.kit);
+    if (!d || typeof d !== 'object') return B;
+    ['id', 'name'].forEach((k) => { if (typeof d[k] === 'string') B[k] = d[k]; });
+    B.bpm = clamp(Math.round(+d.bpm || B.bpm), 60, 200); B.swing = clamp(Math.round(+d.swing || 50), 50, 75);
+    B.bars = [1, 2, 4].includes(+d.bars) ? +d.bars : 1; B.key = clamp(Math.round(+d.key || 0), 0, 11);
+    B.scale = SCALES[d.scale] ? d.scale : 'minor';
+    if (Array.isArray(d.lanes)) d.lanes.slice(0, 16).forEach((l, i) => {
+      const L = B.lanes[i];
+      if (l && (SND.DRUMS[l.sound] || SND.FX[l.sound])) L.sound = l.sound;
+      L.vol = clamp(+l.vol || 0, 0, 1); L.mute = !!l.mute; L.solo = !!l.solo;
+      for (let s = 0; s < NSTEPS; s++) { L.steps[s] = [0, 1, 2].includes(l.steps && l.steps[s]) ? l.steps[s] : 0; L.rolls[s] = [1, 2, 3, 4].includes(l.rolls && l.rolls[s]) ? l.rolls[s] : 1; }
+    });
+    if (Array.isArray(d.tracks)) d.tracks.slice(0, 3).forEach((t, i) => {
+      const T = B.tracks[i];
+      if (t && SND.INST[t.inst]) T.inst = t.inst;
+      T.oct = clamp(Math.round(+t.oct || T.oct), 0, 6); T.vol = clamp(+t.vol || 0, 0, 1); T.mute = !!t.mute; T.solo = !!t.solo;
+      T.notes = (Array.isArray(t.notes) ? t.notes : []).filter((n) => n && n.s >= 0 && n.s < NSTEPS && n.l >= 1 && n.m >= 12 && n.m <= 108)
+        .map((n) => ({ s: Math.floor(n.s), l: clamp(Math.floor(n.l), 1, NSTEPS), m: Math.round(n.m) }));
+    });
+    if (Array.isArray(d.board)) d.board.slice(0, 16).forEach((id, i) => { if (SND.DRUMS[id] || SND.FX[id]) B.board[i] = id; });
+    return B;
+  }
+
+  const Beat = {
+    active: false, data: bmStarter('trap'), bar: 0, lane: 0, track: 0, tool: 'hit',
+    playing: false, rec: false, metro: false, G: null, meter: null, ticker: null,
+    k: 0, anchorK: 0, anchorT: 0, stepDur: 0.1, mono: [null, null, null], voices: [], skip: new Set(), repeat: new Map(),
+    live: new Map(), flash: new Map(), flashFx: new Map(), heard: -1, passSnap: false, undo: [], redo: [], saveTimer: null, pickNext: false, vu: 0, lastVu: 0,
+    chainDelay: 0.012 // the glue compressor and the limiter each hold the sound back a few ms (measured when audio starts)
+  };
+  const bmLen = () => Beat.data.bars * 16;
+  const bmSwing = (k, B, dur) => ((k & 1) ? ((B.swing - 50) / 50) * dur : 0);
+  const bmBase = (k) => Beat.anchorT + (k - Beat.anchorK) * Beat.stepDur;
+  const bmTime = (k) => bmBase(k) + bmSwing(k, Beat.data, Beat.stepDur);
+
+  // ---- mixer settings (mute, solo, volume, reverb) for the live beat or an export
+  function bmApplyMix(G, B, now) {
+    const anySolo = B.lanes.some((l) => l.solo) || B.tracks.some((t) => t.solo);
+    const set = (p, v) => { if (now === undefined) p.value = v; else p.setTargetAtTime(v, now, 0.015); };
+    B.lanes.forEach((l, i) => set(G.lanes[i].gain, l.mute || (anySolo && !l.solo) ? 0 : l.vol));
+    B.tracks.forEach((t, i) => {
+      set(G.tracks[i].g.gain, t.mute || (anySolo && !t.solo) ? 0 : t.vol);
+      set(G.tracks[i].send.gain, (SND.INST[t.inst] || SND.INST.keys)[2].verb);
+    });
+  }
+  function bmGraph() {
+    if (Beat.G || !A.ctx || !A.master) return Beat.G;
+    A.beatBus = A.ctx.createGain(); A.beatBus.connect(A.master);
+    Beat.G = SND.mixer(A.ctx, A.beatBus);
+    Beat.meter = A.ctx.createAnalyser(); Beat.meter.fftSize = 1024; Beat.G.glue.connect(Beat.meter);
+    bmApplyMix(Beat.G, Beat.data);
+    bmChainDelay(A.ctx.sampleRate).then((d) => { Beat.chainDelay = d; }).catch(() => {});
+    return Beat.G;
+  }
+  function bmLimiter(ctx) {
+    const c = ctx.createDynamicsCompressor();
+    c.threshold.value = -1; c.knee.value = 0; c.ratio.value = 20; c.attack.value = 0.002; c.release.value = 0.1;
+    return c;
+  }
+  // How long the beat's mixer holds sound back (the compressors look ahead). Exports trim it off so beat 1 is at 0:00.
+  const bmDelays = new Map();
+  async function bmChainDelay(sr) {
+    if (bmDelays.has(sr)) return bmDelays.get(sr);
+    const ctx = new OfflineAudioContext(1, Math.round(sr * 0.05), sr), lim2 = bmLimiter(ctx);
+    lim2.connect(ctx.destination);
+    const G = SND.mixer(ctx, lim2), b = ctx.createBuffer(1, 1, sr), s = ctx.createBufferSource();
+    b.copyToChannel(new Float32Array([1]), 0); s.buffer = b; s.connect(G.out); s.start(0);
+    const d = (await ctx.startRendering()).getChannelData(0);
+    let i = 0; while (i < d.length && Math.abs(d[i]) < 0.01) i++;
+    const sec = i < d.length ? i / sr : 0;
+    bmDelays.set(sr, sec);
+    return sec;
+  }
+  async function bmReady() { await startAudio(); return bmGraph(); }
+
+  // ---- playing steps: shared by live playback and the WAV export
+  function bmPlayStep(ctx, G, B, k, timeOf, st) {
+    const len = B.bars * 16, s = k % len, t = timeOf(k), span = timeOf(k + 1) - t;
+    B.lanes.forEach((ln, i) => {
+      const v = ln.steps[s];
+      if (!v || (st.repeat && st.repeat.has(i))) return;
+      if (st.skip && st.skip.delete(i * 1e6 + k)) return; // just played live while recording
+      const r = ln.rolls[s] || 1;
+      for (let j = 0; j < r; j++) SND.drum(ctx, G.lanes[i], t + (j * span) / r, ln.sound, (v === 2 ? 1 : 0.78) * (j ? 0.85 : 1));
+    });
+    B.tracks.forEach((tr, ti) => {
+      const mono = (SND.INST[tr.inst] || SND.INST.keys)[2].mono;
+      for (const n of tr.notes) {
+        if (n.s !== s) continue;
+        const end = timeOf(k + Math.max(1, n.l)) - 0.004, last = st.mono[ti];
+        if (mono && last && last.voice.glide && last.end > t + 0.003) { last.voice.glide(t, n.m); last.voice.off(end); last.end = end; continue; }
+        const vc = SND.note(ctx, G.tracks[ti].g, t, tr.inst, n.m, 0.8);
+        vc.off(end);
+        st.mono[ti] = { voice: vc, end };
+        if (st.voices) st.voices.push(st.mono[ti]);
+      }
+    });
+    if (st.metro && s % 4 === 0) SND.click(ctx, G.click, t, s % 16 === 0);
+  }
+
+  // ---- live transport (a worker keeps time even if the tab is in the background)
+  function bmTicker() {
+    if (Beat.ticker) return Beat.ticker;
+    try {
+      const w = new Worker(URL.createObjectURL(new Blob(['let id=null;onmessage=(e)=>{clearInterval(id);if(e.data)id=setInterval(()=>postMessage(0),e.data);};'], { type: 'text/javascript' })));
+      w.onmessage = bmTick;
+      Beat.ticker = { start: () => w.postMessage(20), stop: () => w.postMessage(0) };
+    } catch (e) {
+      let id = null;
+      Beat.ticker = { start: () => { clearInterval(id); id = setInterval(bmTick, 20); }, stop: () => clearInterval(id) };
+    }
+    return Beat.ticker;
+  }
+  function bmTick() {
+    if (!Beat.playing || !A.ctx || !Beat.G) return;
+    const now = A.ctx.currentTime, horizon = now + 0.12, len = bmLen();
+    while (bmTime(Beat.k) < horizon) {
+      const k = Beat.k;
+      if (k % len === 0) Beat.passSnap = false; // each pass through the loop gets its own undo step while recording
+      if (bmTime(k) > now - 0.03) { bmPlayStep(A.ctx, Beat.G, Beat.data, k, bmTime, Beat); bmRepeatStep(k); }
+      Beat.k++;
+    }
+    Beat.voices = Beat.voices.filter((x) => x.end > now - 0.5);
+  }
+  async function bmPlay() {
+    if (Beat.playing) return;
+    await bmReady();
+    if (!Beat.G) return;
+    Object.assign(Beat, { playing: true, k: 0, anchorK: 0, anchorT: A.ctx.currentTime + 0.06, stepDur: 60 / Beat.data.bpm / 4, mono: [null, null, null], voices: [], heard: -1 });
+    Beat.skip.clear(); Beat.passSnap = false;
+    bmTicker().start(); bmTick();
+    bmPaintTransport();
+  }
+  function bmStop() {
+    if (!Beat.playing) return;
+    Beat.playing = false;
+    if (Beat.ticker) Beat.ticker.stop();
+    const now = A.ctx ? A.ctx.currentTime : 0;
+    Beat.voices.forEach((x) => { if (x.end > now) x.voice.off(now + 0.01); });
+    Beat.voices = []; Beat.repeat.clear(); Beat.heard = -1;
+    bmPaintTransport(); bmPaintPlayhead();
+  }
+  const bmToggle = () => (Beat.playing ? bmStop() : bmPlay());
+  function bmToStart() { if (Beat.playing) { bmStop(); bmPlay(); } else bmSetBar(0); }
+  function bmToggleRec() { Beat.rec = !Beat.rec; Beat.passSnap = false; bmPaintTransport(); if (Beat.rec && !Beat.playing) bmPlay(); }
+  function bmSetBpm(v, commit) {
+    v = clamp(Math.round(+v || 120), 60, 200);
+    if (v === Beat.data.bpm) return;
+    if (commit) bmSnapshot();
+    if (Beat.playing) { const t = bmBase(Beat.k); Beat.anchorK = Beat.k; Beat.anchorT = t; Beat.stepDur = 60 / v / 4; }
+    Beat.data.bpm = v;
+    bmChanged('bpm');
+  }
+
+  // ---- what you hear now, as audio-clock time (the output delay is taken out, so recordings land where you played them)
+  function bmHeardAt(perf) {
+    const ctx = A.ctx, nowP = performance.now();
+    if (!(perf > 0) || Math.abs(perf - nowP) > 1000) perf = nowP; // some systems send odd timestamps
+    if (ctx.getOutputTimestamp) {
+      const ts = ctx.getOutputTimestamp();
+      if (ts && ts.performanceTime > 0 && ts.contextTime > 0 && ts.contextTime <= ctx.currentTime + 0.01) return ts.contextTime + (perf - ts.performanceTime) / 1000 - Beat.chainDelay;
+    }
+    return ctx.currentTime - (ctx.baseLatency || 0) - (ctx.outputLatency || 0) - (nowP - perf) / 1000 - Beat.chainDelay;
+  }
+  function bmStepAt(th) {
+    let k = Math.floor((th - Beat.anchorT) / Beat.stepDur) + Beat.anchorK;
+    if (k > 0 && th < bmTime(k)) k--;
+    return k;
+  }
+  function bmNearest(th) {
+    const kf = Math.floor((th - Beat.anchorT) / Beat.stepDur) + Beat.anchorK;
+    let best = -1, bd = Infinity;
+    for (let k = kf - 1; k <= kf + 2; k++) { if (k < 0) continue; const d = Math.abs(bmTime(k) - th); if (d < bd) { bd = d; best = k; } }
+    return best;
+  }
+  function bmPassSnap() { if (!Beat.passSnap) { bmSnapshot(); Beat.passSnap = true; } }
+  function bmRecordHit(i, perf) {
+    const k = bmNearest(bmHeardAt(perf));
+    if (k < 0) return;
+    const s = k % bmLen(), ln = Beat.data.lanes[i];
+    bmPassSnap();
+    if (!ln.steps[s]) ln.steps[s] = 1;
+    if (k >= Beat.k) Beat.skip.add(i * 1e6 + k); // not scheduled yet: don't play it twice
+    bmChanged('cells');
+  }
+
+  // ---- playing pads by hand
+  function bmHit(i, perf) {
+    if (!A.ctx) { bmReady(); return; }
+    if (!bmGraph()) return;
+    SND.drum(A.ctx, Beat.G.lanes[i], A.ctx.currentTime, Beat.data.lanes[i].sound, 0.9);
+    Beat.flash.set(i, performance.now() + 90);
+    if (Beat.playing && Beat.rec) bmRecordHit(i, perf);
+  }
+  function bmAudition(i) { if (A.ctx && bmGraph()) SND.drum(A.ctx, Beat.G.lanes[i], A.ctx.currentTime, Beat.data.lanes[i].sound, 0.85); else bmReady(); }
+  function bmBoard(i) {
+    if (!A.ctx) { bmReady(); return; }
+    if (!bmGraph()) return;
+    SND.drum(A.ctx, Beat.G.board, A.ctx.currentTime, Beat.data.board[i], 0.9);
+    Beat.flashFx.set(i, performance.now() + 140);
+  }
+  function bmScaleNote(ti, idx) {
+    const B = Beat.data, sc = SCALES[B.scale][1], root = 12 * (B.tracks[ti].oct + 1) + B.key;
+    return root + 12 * Math.floor(idx / sc.length) + sc[idx % sc.length];
+  }
+  function bmKeyDown(key, m, perf) {
+    if (!A.ctx) { bmReady(); return; }
+    if (!bmGraph() || Beat.live.has(key)) return;
+    const ti = Beat.track;
+    Beat.live.set(key, { voice: SND.note(A.ctx, Beat.G.tracks[ti].g, A.ctx.currentTime, Beat.data.tracks[ti].inst, m, 0.85), m, ti, th: bmHeardAt(perf), rec: Beat.playing && Beat.rec });
+  }
+  function bmKeyUp(key, perf) {
+    const n = Beat.live.get(key);
+    if (!n) return;
+    Beat.live.delete(key);
+    n.voice.off(A.ctx.currentTime);
+    if (!n.rec || !Beat.playing) return;
+    const len = bmLen(), k0 = bmNearest(n.th), k1 = bmNearest(bmHeardAt(perf));
+    if (k0 < 0) return;
+    const s = k0 % len, l = clamp(k1 - k0, 1, len - s), notes = Beat.data.tracks[n.ti].notes;
+    bmPassSnap();
+    const same = notes.findIndex((x) => x.s === s && x.m === n.m);
+    if (same >= 0) notes.splice(same, 1);
+    notes.push({ s, l, m: n.m });
+    bmChanged('notes');
+  }
+  function bmAllNotesOff() { if (A.ctx) Beat.live.forEach((n) => n.voice.off(A.ctx.currentTime)); Beat.live.clear(); }
+  function bmRepeat(i, div, perf) { if (!Beat.playing) { bmHit(i, perf); return; } Beat.repeat.set(i, div); }
+  function bmRepeatEnd(i) { Beat.repeat.delete(i); }
+  function bmRepeatStep(k) {
+    if (!Beat.repeat.size) return;
+    const t = bmTime(k), span = bmTime(k + 1) - t, s = k % bmLen();
+    Beat.repeat.forEach((div, i) => {
+      const ln = Beat.data.lanes[i];
+      for (let j = 0; j < div; j++) SND.drum(A.ctx, Beat.G.lanes[i], t + (j * span) / div, ln.sound, 0.78);
+      if (Beat.rec) { bmPassSnap(); ln.steps[s] = Math.max(ln.steps[s], 1); if (div > 1) ln.rolls[s] = Math.max(ln.rolls[s], div); bmChanged('cells'); }
+    });
+  }
+
+  // ---- editing
+  function bmSnapshot() {
+    Beat.undo.push(JSON.stringify(Beat.data));
+    if (Beat.undo.length > 100) Beat.undo.shift();
+    Beat.redo.length = 0;
+    bmPaintUndo();
+  }
+  function bmSetData(d, keep) {
+    const old = Beat.data;
+    Beat.data = d;
+    if (Beat.playing && old.bpm !== d.bpm) { const t = bmBase(Beat.k); Beat.anchorK = Beat.k; Beat.anchorT = t; Beat.stepDur = 60 / d.bpm / 4; }
+    if (!keep) { Beat.undo.length = 0; Beat.redo.length = 0; }
+    Beat.bar = Math.min(Beat.bar, d.bars - 1);
+    bmChanged('all');
+  }
+  function bmUndo() { if (!Beat.undo.length) return; Beat.redo.push(JSON.stringify(Beat.data)); bmSetData(JSON.parse(Beat.undo.pop()), true); bmStatus('Undone.'); }
+  function bmRedo() { if (!Beat.redo.length) return; Beat.undo.push(JSON.stringify(Beat.data)); bmSetData(JSON.parse(Beat.redo.pop()), true); bmStatus('Redone.'); }
+  function bmChanged(what) {
+    if (Beat.G && A.ctx) bmApplyMix(Beat.G, Beat.data, A.ctx.currentTime);
+    if (what === 'all' || what === 'bpm') bmPaintTop();
+    if (what === 'all' || what === 'cells' || what === 'lanes') bmPaintGrid();
+    if (what === 'all' || what === 'notes' || what === 'tracks') bmPaintNotes();
+    if (what === 'all') bmPaintBoard();
+    bmPaintUndo();
+    bmPaintPads();
+    clearTimeout(Beat.saveTimer);
+    Beat.saveTimer = setTimeout(() => DB.set('kv', 'beat:current', Beat.data), 400);
+  }
+  function bmSetBar(b) { Beat.bar = clamp(b, 0, Beat.data.bars - 1); bmPaintGrid(); bmPaintNotes(); bmPaintPads(); }
+  function bmSelectLane(i, audition) { Beat.lane = clamp(i, 0, 15); bmPaintGrid(); bmPaintPads(); if (audition) bmAudition(Beat.lane); }
+  function bmSelectTrack(i) { Beat.track = clamp(i, 0, 2); bmAllNotesOff(); bmPaintNotes(); bmPaintPads(); }
+  function bmSetStep(i, s, v, roll) {
+    const ln = Beat.data.lanes[i];
+    ln.steps[s] = v; ln.rolls[s] = v ? (roll || 1) : 1;
+  }
+  // The FLX4's step buttons (HOT CUE mode): pad i is step i of the bar on screen.
+  function bmPadStep(i, accent) {
+    const s = Beat.bar * 16 + i, ln = Beat.data.lanes[Beat.lane];
+    bmSnapshot();
+    if (accent) bmSetStep(Beat.lane, s, ln.steps[s] === 2 ? 1 : 2, ln.rolls[s]);
+    else bmSetStep(Beat.lane, s, ln.steps[s] ? 0 : 1);
+    if (ln.steps[s] && !Beat.playing) bmAudition(Beat.lane);
+    bmChanged('cells');
+  }
+  function bmSetBars(n) {
+    const B = Beat.data;
+    if (n === B.bars) return;
+    bmSnapshot();
+    if (n > B.bars) { // fill the new bars with copies of the old ones, if they're empty
+      const old = B.bars * 16;
+      B.lanes.forEach((ln) => {
+        if (ln.steps.slice(old, n * 16).some((v) => v)) return;
+        for (let s = old; s < n * 16; s++) { ln.steps[s] = ln.steps[s % old]; ln.rolls[s] = ln.rolls[s % old]; }
+      });
+      B.tracks.forEach((tr) => {
+        if (tr.notes.some((x) => x.s >= old)) return;
+        const base = tr.notes.slice();
+        for (let o = old; o < n * 16; o += old) base.forEach((x) => tr.notes.push({ s: x.s + o, l: x.l, m: x.m }));
+      });
+    }
+    B.bars = n;
+    Beat.bar = Math.min(Beat.bar, n - 1);
+    bmChanged('all');
+  }
+  function bmSetKey(key) {
+    const B = Beat.data;
+    let d = ((key - B.key) % 12 + 12) % 12; if (d > 6) d -= 12;
+    if (!d) return;
+    bmSnapshot();
+    B.tracks.forEach((tr) => tr.notes.forEach((x) => { x.m = clamp(x.m + d, 12, 108); }));
+    B.key = key;
+    bmChanged('all');
+  }
+  function bmSetKit(kit) {
+    if (!SND.KITS[kit]) return;
+    bmSnapshot();
+    Beat.data.kit = kit;
+    Beat.data.lanes.forEach((ln, i) => { ln.sound = SND.KITS[kit].lanes[i]; });
+    bmChanged('all');
+  }
+  function bmCopyBar(what) {
+    const B = Beat.data, from = Beat.bar * 16;
+    if (B.bars < 2) { bmStatus('There is only one bar. Set Bars to 2 or 4 first.'); return; }
+    bmSnapshot();
+    if (what === 'drums') B.lanes.forEach((ln) => { for (let b = 0; b < B.bars; b++) if (b !== Beat.bar) for (let c = 0; c < 16; c++) { ln.steps[b * 16 + c] = ln.steps[from + c]; ln.rolls[b * 16 + c] = ln.rolls[from + c]; } });
+    else {
+      const tr = B.tracks[Beat.track], src = tr.notes.filter((x) => x.s >= from && x.s < from + 16);
+      tr.notes = tr.notes.filter((x) => x.s >= from && x.s < from + 16);
+      for (let b = 0; b < B.bars; b++) if (b !== Beat.bar) src.forEach((x) => tr.notes.push({ s: b * 16 + (x.s - from), l: x.l, m: x.m }));
+    }
+    bmChanged('all');
+    bmStatus(`Copied bar ${Beat.bar + 1} into the other bars.`);
+  }
+
+  // ---- saving beats in the app (IndexedDB), so they're there next time
+  async function bmIndex() { const x = await DB.get('kv', 'beats:index'); return Array.isArray(x) ? x : []; }
+  async function bmFillOpen() {
+    const idx = await bmIndex(), sel = $('bmOpen');
+    sel.innerHTML = '<option value="">My beats…</option>' + idx.slice().sort((a, b) => b.updated - a.updated)
+      .map((b) => `<option value="${escapeHTML(b.id)}">${escapeHTML(b.name)} · ${b.bpm} BPM</option>`).join('');
+  }
+  async function bmSave() {
+    const B = Beat.data;
+    B.name = ($('bmName').value || '').trim() || 'My beat';
+    if (!B.id) B.id = 'b' + Date.now().toString(36);
+    const idx = (await bmIndex()).filter((b) => b.id !== B.id);
+    idx.push({ id: B.id, name: B.name, bpm: B.bpm, updated: Date.now() });
+    await DB.set('kv', 'beat:' + B.id, JSON.parse(JSON.stringify(B)));
+    await DB.set('kv', 'beats:index', idx);
+    await DB.set('kv', 'beat:current', B);
+    const back = await DB.get('kv', 'beat:' + B.id);
+    if (!back) { bmStatus("This browser didn't let the app store the beat. Export WAV still works.", true); return; }
+    await bmFillOpen();
+    bmStatus(`Saved “${B.name}” in the app. Open it again from My beats.`);
+  }
+  async function bmOpen(id) {
+    const d = await DB.get('kv', 'beat:' + id);
+    if (!d) { bmStatus('That beat could not be found.', true); return; }
+    bmSnapshot();
+    bmSetData(bmFix(d), true);
+    bmStatus(`Opened “${Beat.data.name}”.`);
+  }
+  async function bmDelete() {
+    const B = Beat.data;
+    if (!B.id) { bmStatus('This beat is not saved yet, so there is nothing to delete.'); return; }
+    if (!window.confirm(`Delete “${B.name}” from the app? Exported WAV files stay where they are.`)) return;
+    await DB.set('kv', 'beats:index', (await bmIndex()).filter((b) => b.id !== B.id));
+    await DB.set('kv', 'beat:' + B.id, null);
+    await bmFillOpen();
+    bmSnapshot();
+    bmSetData(bmBlank(B.kit), true);
+    bmStatus(`Deleted “${B.name}”. Undo brings it back on screen; press Save to keep it.`);
+  }
+  async function bmNew(how) {
+    const [type, kit] = how.split(':');
+    const B = type === 'starter' ? bmStarter(kit) : bmBlank(kit);
+    if (type !== 'starter') B.name = 'Beat ' + ((await bmIndex()).length + 1);
+    bmSnapshot();
+    bmSetData(B, true);
+    bmStatus(type === 'starter' ? `Loaded the ${SND.KITS[B.kit].name} starter. Press ▶ Play.` : `New beat with the ${SND.KITS[B.kit].name} kit.`);
+  }
+
+  // ---- export: render the loop offline and save it as a WAV in a Beats folder (or download it) and the library
+  function bmStatus(text, isErr) { const el = $('bmStatus'); el.textContent = text; el.classList.toggle('err', !!isErr); if (isErr) toast(text, 9000); }
+  async function bmFreeName(dir, name) {
+    const dot = name.lastIndexOf('.'), stem = name.slice(0, dot), ext = name.slice(dot);
+    for (let n = 1; n < 100; n++) {
+      const nm = n > 1 ? `${stem} (${n})${ext}` : name;
+      try { await dir.getFileHandle(nm); } catch (e) { return nm; }
+    }
+    throw new Error('too many files with that name');
+  }
+  function bmFreeLibName(folder, name) {
+    const dot = name.lastIndexOf('.'), stem = name.slice(0, dot), ext = name.slice(dot);
+    for (let n = 1; n < 100; n++) { const nm = n > 1 ? `${stem} (${n})${ext}` : name; if (!Lib.items.some((it) => it.path === `${folder}/${nm}`)) return nm; }
+    return name;
+  }
+  // Where to save: the music folder (asks once for permission), else a save box, else a download (Brave out of the box).
+  async function bmSaveTarget(folder, name) {
+    if (Lib.dir && Lib.dir.getDirectoryHandle && !Beat.pickNext) {
+      let perm = 'granted';
+      try {
+        if (Lib.dir.queryPermission) perm = await Lib.dir.queryPermission({ mode: 'readwrite' });
+        if (perm !== 'granted' && Lib.dir.requestPermission) perm = await Lib.dir.requestPermission({ mode: 'readwrite' });
+      } catch (e) { perm = 'denied'; }
+      if (perm === 'granted') {
+        const dir = await Lib.dir.getDirectoryHandle(folder, { create: true }), nm = await bmFreeName(dir, name);
+        return { kind: 'folder', dir, name: nm, where: `${Lib.dir.name}/${folder}/${nm}`, path: `${folder}/${nm}` };
+      }
+      Beat.pickNext = true;
+      if (window.showSaveFilePicker && !clickStillActive()) {
+        bmStatus(`${browserName} didn't allow saving into your “${Lib.dir.name}” folder. Press Export WAV again to choose where to save the beat.`, true);
+        return null;
+      }
+    }
+    if (window.showSaveFilePicker) {
+      try {
+        const h = await window.showSaveFilePicker({ suggestedName: name, startIn: Lib.dir || 'music', id: 'beats', types: [{ description: 'WAV audio', accept: { 'audio/wav': ['.wav'] } }] });
+        return { kind: 'picked', handle: h, name: h.name, where: h.name, path: `${folder}/${h.name}` };
+      } catch (e) {
+        if (e && e.name === 'AbortError') { bmStatus('Not exported: no file was chosen.'); return null; }
+        if (e && e.name === 'SecurityError') { bmStatus('Press Export WAV once more to choose where to save the beat.', true); return null; }
+        throw e;
+      }
+    }
+    const nm = bmFreeLibName(folder, name);
+    return { kind: 'download', name: nm, where: 'your Downloads folder', path: `${folder}/${nm}` };
+  }
+  async function bmRenderLoop(B, loops, sr) {
+    const stepDur = 60 / B.bpm / 4, total = loops * B.bars * 16, loopEnd = total * stepDur;
+    // Two seconds of silence first let the compressors settle (they start out squashing), then they're trimmed off
+    // along with their look-ahead, so beat 1 is at 0:00 and as loud as the rest.
+    const pre = 2, lead = Math.round((pre + (await bmChainDelay(sr))) * sr);
+    const ctx = new OfflineAudioContext(2, Math.ceil((loopEnd + 3) * sr) + lead, sr), limiter = bmLimiter(ctx);
+    limiter.connect(ctx.destination);
+    const G = SND.mixer(ctx, limiter);
+    bmApplyMix(G, B);
+    const timeOf = (k) => pre + k * stepDur + bmSwing(k, B, stepDur), st = { mono: [null, null, null], voices: null, skip: null, repeat: null, metro: false };
+    // Sounds are built half a second at a time, just ahead of the render, like live playback.
+    // Building them all up front makes a long export many times slower.
+    let k = 0;
+    const until = (t) => { while (k < total && timeOf(k) < t) { bmPlayStep(ctx, G, B, k, timeOf, st); k++; } };
+    const chunk = 0.5, frames = ctx.length;
+    until(pre + chunk * 2);
+    for (let t = pre + chunk; t < loopEnd + pre && Math.round(t * sr) < frames; t += chunk) {
+      const at = Math.round((t * sr) / 128) * 128 / sr; // suspend points sit on 128-frame blocks
+      ctx.suspend(at).then(() => { until(at + chunk * 2); ctx.resume(); });
+    }
+    const buf = await ctx.startRendering(), L = buf.getChannelData(0).subarray(lead), R = buf.getChannelData(1).subarray(lead);
+    // Keep the ring-out after the last loop until it's quiet, then fade the very end.
+    let end = Math.ceil(loopEnd * sr);
+    for (let i = L.length - 1; i > end; i--) if (Math.abs(L[i]) > 0.001 || Math.abs(R[i]) > 0.001) { end = Math.min(L.length, i + Math.round(sr * 0.05)); break; }
+    const fade = Math.min(Math.round(sr * 0.02), end);
+    const data = new Int16Array(end * 2), s16 = (x) => (x > 1 ? 32767 : x < -1 ? -32768 : Math.round(x * 32767));
+    for (let i = 0; i < end; i++) { const g = i >= end - fade ? (end - i) / fade : 1; data[2 * i] = s16(L[i] * g); data[2 * i + 1] = s16(R[i] * g); }
+    return { blob: new Blob([wavHeader(data.byteLength, sr), data.buffer], { type: 'audio/wav' }), secs: end / sr };
+  }
+  async function bmExport() {
+    if (Beat.exporting) return;
+    const B = JSON.parse(JSON.stringify(Beat.data)), loops = +$('bmLoops').value || 4;
+    const stem = (($('bmName').value || B.name || 'Beat').replace(/[\\/:*?"<>|]+/g, ' ').trim() || 'Beat');
+    Beat.exporting = true; $('bmExport').disabled = true;
+    try {
+      const target = await bmSaveTarget('Beats', `${stem} ${B.bpm} BPM.wav`);
+      if (!target) return;
+      bmStatus('Making the WAV…');
+      const out = await bmRenderLoop(B, loops, A.ctx ? A.ctx.sampleRate : 44100);
+      let src;
+      if (target.kind === 'download') {
+        const file = new File([out.blob], target.name, { type: 'audio/wav' });
+        if (Beat.url) URL.revokeObjectURL(Beat.url);
+        Beat.url = URL.createObjectURL(file);
+        downloadMix(Beat.url, target.name);
+        src = { file };
+      } else {
+        const handle = target.handle || await target.dir.getFileHandle(target.name, { create: true }), w = await handle.createWritable();
+        await w.write(out.blob); await w.close();
+        src = { handle };
+      }
+      const item = Object.assign(makeItem(target.name, target.path, src), { bpm: B.bpm, duration: out.secs });
+      Lib.items = Lib.items.filter((it) => it.path !== target.path).concat(item);
+      refreshView();
+      bmStatus(`Exported “${target.name}” (${fmtLong(out.secs)}) → ${target.where}. It's in your library, ready for a deck.`);
+    } catch (e) {
+      bmStatus('Export failed: ' + ((e && e.message) || e), true);
+    } finally { Beat.exporting = false; $('bmExport').disabled = false; }
+  }
+
+  // ---- the controller in the beat maker
+  function bmNote(ch, n, down, vel, perf) {
+    if (ch === 0 || ch === 1) {
+      switch (n) {
+        case 0x0B: if (down) (ch === 0 ? bmToggle() : bmToggleRec()); return true;
+        case 0x0C: case 0x48: if (down) (ch === 0 ? bmToStart() : bmUndo()); return true;
+        case 0x51: case 0x53: if (down) bmSetBar(Beat.bar + (n === 0x53 ? 1 : -1)); return true;
+        case 0x58: case 0x5C: case 0x60: case 0x10: case 0x11: case 0x4D: case 0x36: case 0x67: return true;
+      }
+      return false; // SHIFT, headphone CUE and the pad mode buttons work as usual
+    }
+    if (ch === 6) {
+      if (n === 0x41) { if (down) bmAudition(Beat.lane); return true; }
+      return n === 0x46 || n === 0x47;
+    }
+    if (ch >= 7 && ch <= 10) {
+      const side = ch <= 8 ? 0 : 1, shift = ch === 8 || ch === 10, base = n & 0x78, p = n & 7, i = side * 8 + p;
+      if (base === 0x00) { if (down) bmPadStep(i, shift); }
+      else if (base === 0x30) { if (down) { if (shift) bmSelectLane(i, true); else bmHit(i, perf); } }
+      else if (base === 0x20) { if (down) bmBoard(i); }
+      else if (base === 0x40) { const ki = side * 8 + (p < 4 ? 4 : 0) + (p % 4); if (down) bmKeyDown('p' + i, bmScaleNote(Beat.track, ki), perf); else bmKeyUp('p' + i, perf); }
+      else if (base === 0x60) { if (down) bmRepeat(i, shift ? 2 : 1, perf); else bmRepeatEnd(i); }
+      bmPaintPads();
+      return true;
+    }
+    return false;
+  }
+  function bmCC(ch, n, v) {
+    if ((ch === 0 || ch === 1) && [0x00, 0x20, 0x21, 0x22, 0x23, 0x29].includes(n)) return true; // jogs and tempo sliders rest here
+    if (ch === 6 && (n === 0x40 || n === 0x64)) {
+      const d = Math.sign(v < 64 ? v : v - 128);
+      if (n === 0x40) bmSelectLane(Beat.lane + d); else bmSelectTrack(Beat.track + d);
+      return true;
+    }
+    return false;
+  }
+  // Pad lights. The FLX4 shows the lights of whichever pad mode is on, so all modes are kept up to date.
+  function bmLed(side, n, on) { const st = side ? 0x99 : 0x97, v = on ? 0x7F : 0; sendLed(st, n, v); sendLed(st + 1, n, v); }
+  function bmPaintPads(force) {
+    if (!Beat.active || !M.out) return;
+    if (force) for (const st of [0x90, 0x91, 0x97, 0x98, 0x99, 0x9A]) for (let k = 0; k < 128; k++) M.leds.delete(st * 256 + k);
+    const B = Beat.data, ln = B.lanes[Beat.lane], base = Beat.bar * 16, now = performance.now();
+    const hs = Beat.heard >= 0 ? Beat.heard % bmLen() : -1, ph = hs >= 0 && Math.floor(hs / 16) === Beat.bar ? hs % 16 : -1;
+    const sc = SCALES[B.scale][1];
+    for (let i = 0; i < 16; i++) {
+      const side = i >> 3, p = i & 7, on = !!ln.steps[base + i];
+      bmLed(side, p, i === ph ? !on : on);
+      bmLed(side, 0x30 + p, !(Beat.flash.get(i) > now));
+      bmLed(side, 0x20 + p, !(Beat.flashFx.get(i) > now));
+      bmLed(side, 0x60 + p, !Beat.repeat.has(i));
+      const ki = side * 8 + (p < 4 ? 4 : 0) + (p % 4), isRoot = ki % sc.length === 0;
+      bmLed(side, 0x40 + p, Beat.live.has('p' + i) ? !isRoot : isRoot);
+    }
+    sendLed(0x90, 0x0B, Beat.playing ? 0x7F : 0);
+    sendLed(0x90, 0x0C, Beat.playing ? 0 : 0x7F);
+    sendLed(0x91, 0x0B, Beat.rec && (Beat.playing || M.blink) ? 0x7F : 0);
+    sendLed(0x91, 0x0C, Beat.undo.length ? 0x7F : 0);
+    [0x90, 0x91].forEach((st) => [0x58, 0x10, 0x11, 0x4C, 0x4E, 0x4D, 0x50].forEach((x) => sendLed(st, x, 0)));
+  }
+  function bmLeaveLeds() { // back to the DJ view: clear the beat maker's soundboard and keyboard lights
+    if (!M.out) return;
+    for (let p = 0; p < 8; p++) [0, 1].forEach((side) => { bmLed(side, 0x20 + p, false); bmLed(side, 0x40 + p, false); });
+  }
+
+  // ---- screen
+  function bmSoundOptions() {
+    const grp = (label, ids) => `<optgroup label="${escapeHTML(label)}">${ids.map((id) => `<option value="${id}">${escapeHTML(soundName(id))}</option>`).join('')}</optgroup>`;
+    return Object.values(SND.KITS).map((k) => grp(k.name, k.lanes)).join('') + grp('Soundboard effects', FX_IDS);
+  }
+  function bmBuild() {
+    const opts = bmSoundOptions();
+    let h = '';
+    for (let i = 0; i < 16; i++) {
+      h += `<div class="lane" data-lane="${i}"><button class="lnum" data-act="sel" title="Edit this sound with the FLX4 step buttons (HOT CUE mode)">${i + 1}</button>`
+        + `<select class="lsnd" data-act="snd" title="Sound on pad ${i + 1}">${opts}</select>`
+        + '<button class="lm" data-act="mute" title="Mute">M</button><button class="ls" data-act="solo" title="Solo">S</button>'
+        + '<input type="range" class="lv" data-act="vol" min="0" max="100" title="Volume">'
+        + `<div class="cells">${Array.from({ length: 16 }, (_, c) => `<button class="cell${c % 4 === 0 ? ' beat' : ''}" data-c="${c}" tabindex="-1" aria-label="Step ${c + 1}"></button>`).join('')}</div></div>`;
+    }
+    $('bmGrid').innerHTML = h;
+    $('bmKit').innerHTML = Object.entries(SND.KITS).map(([id, k]) => `<option value="${id}">${escapeHTML(k.name)}</option>`).join('');
+    $('bmKey').innerHTML = KEY_NAMES.map((n, i) => `<option value="${i}">${n}</option>`).join('');
+    $('bmScale').innerHTML = Object.entries(SCALES).map(([id, s]) => `<option value="${id}">${escapeHTML(s[0])}</option>`).join('');
+    $('bmInst').innerHTML = Object.entries(SND.INST).map(([id, s]) => `<option value="${id}">${escapeHTML(s[0])}</option>`).join('');
+    $('bmTracks').innerHTML = TRACK_NAMES.map((n, i) => `<button data-track="${i}">${n}</button>`).join('');
+    $('bmNew').innerHTML = '<option value="">New beat…</option>' + Object.entries(SND.KITS).map(([id, k]) => `<option value="starter:${id}">${escapeHTML(k.name)} starter groove</option>`).join('')
+      + Object.entries(SND.KITS).map(([id, k]) => `<option value="blank:${id}">Empty, ${escapeHTML(k.name)} kit</option>`).join('');
+    let b = '';
+    for (let i = 0; i < 16; i++) b += `<div class="bpad"><button data-fx="${i}" title="Play it">${i < 8 ? 'L' : 'R'}${(i % 8) + 1}</button><select data-fx="${i}">${opts}</select></div>`;
+    $('bmBoard').innerHTML = b;
+  }
+  function bmPaintTop() {
+    const B = Beat.data;
+    $('bmBpm').value = B.bpm; $('bmBpmR').value = B.bpm;
+    $('bmSwing').value = B.swing; $('bmSwingV').textContent = B.swing + '%';
+    $('bmKey').value = String(B.key); $('bmScale').value = B.scale; $('bmKit').value = B.kit;
+    if (document.activeElement !== $('bmName')) $('bmName').value = B.name;
+    document.querySelectorAll('#bmBars button').forEach((x) => x.classList.toggle('on', +x.dataset.bars === B.bars));
+  }
+  function bmPaintTransport() {
+    $('bmPlay').classList.toggle('on', Beat.playing); $('bmPlay').textContent = Beat.playing ? '■ Stop' : '▶ Play';
+    $('bmRec').classList.toggle('on', Beat.rec); $('bmMetro').classList.toggle('on', Beat.metro);
+    $('viewBeat').textContent = Beat.playing ? 'Beat maker ▶' : 'Beat maker';
+    bmPaintPads();
+  }
+  function bmPaintUndo() { $('bmUndo').disabled = !Beat.undo.length; $('bmRedo').disabled = !Beat.redo.length; }
+  function bmPaintGrid() {
+    const B = Beat.data, base = Beat.bar * 16;
+    document.querySelectorAll('#bmGrid .lane').forEach((row, i) => {
+      const ln = B.lanes[i];
+      row.classList.toggle('sel', i === Beat.lane);
+      const sel = row.querySelector('.lsnd'); if (sel.value !== ln.sound) sel.value = ln.sound;
+      row.querySelector('.lm').classList.toggle('on', ln.mute); row.querySelector('.ls').classList.toggle('on', ln.solo);
+      const vol = row.querySelector('.lv'); if (document.activeElement !== vol) vol.value = Math.round(ln.vol * 100);
+      row.querySelectorAll('.cell').forEach((c, j) => {
+        const v = ln.steps[base + j], r = ln.rolls[base + j];
+        c.classList.toggle('on', v > 0); c.classList.toggle('acc', v === 2);
+        if (v && r > 1) c.dataset.roll = '×' + r; else delete c.dataset.roll;
+      });
+    });
+    let h = '';
+    for (let b = 0; b < B.bars; b++) h += `<button data-bar="${b}" class="${b === Beat.bar ? 'on' : ''}">${b + 1}</button>`;
+    $('bmBarSel').innerHTML = h;
+    bmPaintPlayhead();
+  }
+  function bmRows(ti) {
+    const B = Beat.data, tr = B.tracks[ti], sc = SCALES[B.scale][1], root = 12 * (tr.oct + 1) + B.key, set = new Set();
+    for (let o = 0; o <= 2; o++) for (const iv of sc) { const m = root + o * 12 + iv; if (m <= root + 24) set.add(m); }
+    tr.notes.forEach((x) => set.add(x.m));
+    return [...set].sort((a, b) => b - a).map((m) => { const pc = ((m - B.key) % 12 + 12) % 12; return { m, root: pc === 0, off: !sc.includes(pc) }; });
+  }
+  function bmPaintNotes() {
+    const B = Beat.data, ti = Beat.track, tr = B.tracks[ti], rows = bmRows(ti), base = Beat.bar * 16;
+    document.querySelectorAll('#bmTracks button').forEach((x) => x.classList.toggle('on', +x.dataset.track === ti));
+    $('bmInst').value = tr.inst; if (document.activeElement !== $('bmTVol')) $('bmTVol').value = Math.round(tr.vol * 100);
+    $('bmTMute').classList.toggle('on', tr.mute); $('bmTSolo').classList.toggle('on', tr.solo);
+    let lab = '', grid = '';
+    rows.forEach((r) => {
+      lab += `<div class="${r.root ? 'root' : ''}">${noteName(r.m)}</div>`;
+      grid += `<div class="rr${r.root ? ' root' : ''}${r.off ? ' off' : ''}" data-m="${r.m}">${Array.from({ length: 16 }, (_, c) => `<div class="rc${c % 4 === 0 ? ' beat' : ''}" data-c="${c}"></div>`).join('')}</div>`;
+    });
+    const idx = new Map(rows.map((r, i) => [r.m, i]));
+    tr.notes.forEach((x) => {
+      const a = Math.max(x.s, base), b = Math.min(x.s + x.l, base + 16);
+      if (b <= a || !idx.has(x.m)) return;
+      grid += `<div class="rnote${x.s < base ? ' cont' : ''}" style="left:${((a - base) / 16) * 100}%;width:${((b - a) / 16) * 100}%;top:calc(${idx.get(x.m)} * var(--rh))"></div>`;
+    });
+    $('bmRoll').innerHTML = `<div class="roll"><div class="rlabels">${lab}</div><div class="rgrid">${grid}</div></div>`;
+    bmPaintPlayhead(true);
+  }
+  function bmPaintBoard() {
+    document.querySelectorAll('#bmBoard select').forEach((s, i) => { if (s.value !== Beat.data.board[i]) s.value = Beat.data.board[i]; });
+  }
+  let bmPh = { col: -1, bar: -1 };
+  function bmPaintPlayhead(force) {
+    const hs = Beat.heard >= 0 ? Beat.heard % bmLen() : -1, bar = hs >= 0 ? Math.floor(hs / 16) : -1, col = bar === Beat.bar ? hs % 16 : -1;
+    if (!force && col === bmPh.col && bar === bmPh.bar) return;
+    bmPh = { col, bar };
+    document.querySelectorAll('#beatMain .ph').forEach((x) => x.classList.remove('ph'));
+    if (col >= 0) document.querySelectorAll(`#bmGrid .cell[data-c="${col}"], #bmRoll .rc[data-c="${col}"]`).forEach((x) => x.classList.add('ph'));
+    document.querySelectorAll('#bmBarSel button').forEach((x) => x.classList.toggle('playing', +x.dataset.bar === bar));
+  }
+  function bmFrame() {
+    if (!Beat.G && A.master && A.ctx && A.ctx.state === 'running') bmGraph(); // built early so its compressors have settled
+    if (!Beat.active) return;
+    if (Beat.playing && A.ctx) {
+      const k = bmStepAt(bmHeardAt(performance.now()));
+      if (k !== Beat.heard) {
+        Beat.heard = k;
+        const s = k >= 0 ? k % bmLen() : -1;
+        if (s >= 0) Beat.data.lanes.forEach((ln, i) => { if (ln.steps[s] || Beat.repeat.has(i)) Beat.flash.set(i, performance.now() + 70); });
+        bmPaintPlayhead();
+      }
+    }
+    bmPaintPads();
+    if (Beat.meter && M.out) { // the FLX4's level meters bounce with the beat
+      const t = performance.now();
+      Beat.vu = Math.max(levelOf(peakOf(Beat.meter)), Beat.vu * 0.9);
+      if (t - Beat.lastVu > 50) { Beat.lastVu = t; const v = Math.round(Beat.vu * 127); sendLed(0xB0, 0x02, v); sendLed(0xB1, 0x02, v); }
+    }
+  }
+  function bmShow(on) {
+    Beat.active = on;
+    $('djMain').hidden = on; $('beatMain').hidden = !on;
+    $('viewDJ').classList.toggle('on', !on); $('viewBeat').classList.toggle('on', on);
+    settings.view = on ? 'beat' : 'dj'; saveSettings();
+    if (on) { bmChanged('all'); bmPaintTransport(); bmPaintPads(true); }
+    else { bmAllNotesOff(); Beat.repeat.clear(); initLeds(); bmLeaveLeds(); }
+  }
+
+  // ---- screen events
+  function bmWire() {
+    $('viewDJ').onclick = () => bmShow(false);
+    $('viewBeat').onclick = () => bmShow(true);
+    $('bmPlay').onclick = () => bmToggle();
+    $('bmRec').onclick = () => bmToggleRec();
+    $('bmMetro').onclick = () => { Beat.metro = !Beat.metro; bmPaintTransport(); };
+    $('bmBpm').onchange = (e) => bmSetBpm(e.target.value, true);
+    $('bmBpmR').oninput = (e) => bmSetBpm(e.target.value, false);
+    $('bmBpmR').onpointerdown = () => bmSnapshot();
+    $('bmSwing').onpointerdown = () => bmSnapshot();
+    $('bmSwing').oninput = (e) => { Beat.data.swing = +e.target.value; $('bmSwingV').textContent = Beat.data.swing + '%'; bmChanged('swing'); };
+    $('bmBars').onclick = (e) => { const b = e.target.closest('button'); if (b) bmSetBars(+b.dataset.bars); };
+    $('bmKey').onchange = (e) => bmSetKey(+e.target.value);
+    $('bmScale').onchange = (e) => { bmSnapshot(); Beat.data.scale = e.target.value; bmChanged('all'); };
+    $('bmKit').onchange = (e) => bmSetKit(e.target.value);
+    $('bmTools').onclick = (e) => { const b = e.target.closest('button'); if (!b) return; Beat.tool = b.dataset.tool; document.querySelectorAll('#bmTools button').forEach((x) => x.classList.toggle('on', x === b)); };
+    $('bmBarSel').onclick = (e) => { const b = e.target.closest('button'); if (b) bmSetBar(+b.dataset.bar); };
+    $('bmCopyBar').onclick = () => bmCopyBar('drums');
+    $('bmCopyNotes').onclick = () => bmCopyBar('notes');
+    $('bmClearDrums').onclick = () => { bmSnapshot(); Beat.data.lanes.forEach((ln) => { ln.steps.fill(0); ln.rolls.fill(1); }); bmChanged('cells'); bmStatus('Drums cleared. Undo brings them back.'); };
+    $('bmClearNotes').onclick = () => { bmSnapshot(); Beat.data.tracks[Beat.track].notes = []; bmChanged('notes'); bmStatus(`${TRACK_NAMES[Beat.track]} notes cleared. Undo brings them back.`); };
+    $('bmUndo').onclick = () => bmUndo();
+    $('bmRedo').onclick = () => bmRedo();
+    $('bmSave').onclick = () => bmSave();
+    $('bmName').oninput = (e) => { Beat.data.name = e.target.value; clearTimeout(Beat.saveTimer); Beat.saveTimer = setTimeout(() => DB.set('kv', 'beat:current', Beat.data), 400); };
+    $('bmOpen').onchange = (e) => { const id = e.target.value; e.target.value = ''; if (id) bmOpen(id); };
+    $('bmNew').onchange = (e) => { const v = e.target.value; e.target.value = ''; if (v) bmNew(v); };
+    $('bmDel').onclick = () => bmDelete();
+    $('bmExport').onclick = () => bmExport();
+    $('bmTracks').onclick = (e) => { const b = e.target.closest('button'); if (b) bmSelectTrack(+b.dataset.track); };
+    $('bmInst').onchange = (e) => { bmSnapshot(); const tr = Beat.data.tracks[Beat.track]; tr.inst = e.target.value; bmChanged('tracks'); };
+    $('bmTVol').oninput = (e) => { Beat.data.tracks[Beat.track].vol = e.target.value / 100; bmChanged('mix'); };
+    $('bmTMute').onclick = () => { const t = Beat.data.tracks[Beat.track]; t.mute = !t.mute; bmChanged('tracks'); };
+    $('bmTSolo').onclick = () => { const t = Beat.data.tracks[Beat.track]; t.solo = !t.solo; bmChanged('tracks'); };
+    $('bmOctDn').onclick = () => { const t = Beat.data.tracks[Beat.track]; t.oct = clamp(t.oct - 1, 0, 6); bmChanged('tracks'); };
+    $('bmOctUp').onclick = () => { const t = Beat.data.tracks[Beat.track]; t.oct = clamp(t.oct + 1, 0, 6); bmChanged('tracks'); };
+    $('bmBoard').onclick = (e) => { const b = e.target.closest('button[data-fx]'); if (b) bmBoard(+b.dataset.fx); };
+    $('bmBoard').onchange = (e) => { const s = e.target.closest('select[data-fx]'); if (!s) return; bmSnapshot(); Beat.data.board[+s.dataset.fx] = s.value; bmChanged('board'); bmBoard(+s.dataset.fx); };
+
+    // drum grid: click a square to place a hit, drag along a row to paint, right-click for an accent
+    const grid = $('bmGrid');
+    let paint = null;
+    const applyTool = (i, s, first) => {
+      const ln = Beat.data.lanes[i], v = ln.steps[s], r = ln.rolls[s], tool = Beat.tool;
+      if (first) {
+        if (tool === 'hit') paint = { i, v: v ? 0 : 1, r: 1 };
+        else if (tool === 'acc') paint = { i, v: v === 2 ? 1 : 2, r };
+        else { const want = +tool; paint = { i, v: v && r === want ? v : Math.max(v, 1), r: v && r === want ? 1 : want }; }
+      }
+      if (!paint || paint.i !== i) return;
+      bmSetStep(i, s, paint.v, paint.v ? (tool === 'acc' ? ln.rolls[s] : paint.r) : 1);
+      bmChanged('cells');
+    };
+    grid.addEventListener('pointerdown', (e) => {
+      const cell = e.target.closest('.cell'), row = e.target.closest('.lane');
+      if (!cell || !row || e.button !== 0) return;
+      e.preventDefault();
+      const i = +row.dataset.lane, s = Beat.bar * 16 + +cell.dataset.c;
+      bmSnapshot();
+      applyTool(i, s, true);
+      if (Beat.data.lanes[i].steps[s] && !Beat.playing) bmAudition(i);
+    });
+    grid.addEventListener('pointerover', (e) => {
+      if (!paint || !(e.buttons & 1)) return;
+      const cell = e.target.closest('.cell'), row = e.target.closest('.lane');
+      if (cell && row) applyTool(+row.dataset.lane, Beat.bar * 16 + +cell.dataset.c, false);
+    });
+    document.addEventListener('pointerup', () => { paint = null; });
+    grid.addEventListener('contextmenu', (e) => {
+      const cell = e.target.closest('.cell'), row = e.target.closest('.lane');
+      if (!cell || !row) return;
+      e.preventDefault();
+      const i = +row.dataset.lane, s = Beat.bar * 16 + +cell.dataset.c, ln = Beat.data.lanes[i];
+      bmSnapshot(); bmSetStep(i, s, ln.steps[s] === 2 ? 1 : 2, ln.rolls[s]); bmChanged('cells');
+    });
+    grid.addEventListener('click', (e) => {
+      const b = e.target.closest('[data-act]'), row = e.target.closest('.lane');
+      if (!b || !row) return;
+      const i = +row.dataset.lane, ln = Beat.data.lanes[i];
+      if (b.dataset.act === 'sel') bmSelectLane(i, true);
+      else if (b.dataset.act === 'mute') { ln.mute = !ln.mute; bmChanged('lanes'); }
+      else if (b.dataset.act === 'solo') { ln.solo = !ln.solo; bmChanged('lanes'); }
+    });
+    grid.addEventListener('change', (e) => {
+      const row = e.target.closest('.lane');
+      if (!row || e.target.dataset.act !== 'snd') return;
+      const i = +row.dataset.lane;
+      bmSnapshot(); Beat.data.lanes[i].sound = e.target.value; bmChanged('lanes'); bmSelectLane(i, true);
+    });
+    grid.addEventListener('input', (e) => {
+      const row = e.target.closest('.lane');
+      if (!row || e.target.dataset.act !== 'vol') return;
+      Beat.data.lanes[+row.dataset.lane].vol = e.target.value / 100; bmChanged('mix');
+    });
+
+    // piano roll: click to add a note and drag right to lengthen it, click a note to remove it
+    const roll = $('bmRoll');
+    let drag = null;
+    const colAt = (e) => { const g = roll.querySelector('.rgrid').getBoundingClientRect(); return clamp(Math.floor(((e.clientX - g.left) / g.width) * 16), 0, 15); };
+    roll.addEventListener('pointerdown', (e) => {
+      const cell = e.target.closest('.rc'), row = e.target.closest('.rr');
+      if (!cell || !row || e.button !== 0) return;
+      e.preventDefault();
+      const tr = Beat.data.tracks[Beat.track], m = +row.dataset.m, s = Beat.bar * 16 + +cell.dataset.c;
+      bmSnapshot();
+      const hit = tr.notes.findIndex((x) => x.m === m && s >= x.s && s < x.s + x.l);
+      if (hit >= 0) { tr.notes.splice(hit, 1); bmChanged('notes'); return; }
+      const nt = { s, l: 1, m };
+      tr.notes.push(nt);
+      drag = { nt, c0: +cell.dataset.c };
+      if (A.ctx && bmGraph()) SND.note(A.ctx, Beat.G.tracks[Beat.track].g, A.ctx.currentTime, tr.inst, m, 0.8).off(A.ctx.currentTime + 0.3);
+      bmChanged('notes');
+    });
+    roll.addEventListener('pointermove', (e) => {
+      if (!drag || !(e.buttons & 1)) return;
+      const l = Math.max(1, colAt(e) - drag.c0 + 1);
+      if (l !== drag.nt.l) { drag.nt.l = Math.min(l, bmLen() - drag.nt.s); bmChanged('notes'); }
+    });
+    document.addEventListener('pointerup', () => { drag = null; });
+  }
+  function bmKey(e) {
+    if (e.code === 'Space') { e.preventDefault(); if (!e.repeat) bmToggle(); }
+    else if (e.code === 'KeyR' && !e.ctrlKey && !e.metaKey) { if (!e.repeat) bmToggleRec(); }
+    else if ((e.ctrlKey || e.metaKey) && e.code === 'KeyZ') { e.preventDefault(); if (e.shiftKey) bmRedo(); else bmUndo(); }
+    else if ((e.ctrlKey || e.metaKey) && e.code === 'KeyY') { e.preventDefault(); bmRedo(); }
+    else if (e.key === 'ArrowLeft' || e.key === 'ArrowRight') { e.preventDefault(); bmSetBar(Beat.bar + (e.key === 'ArrowRight' ? 1 : -1)); }
+    else if (e.key === 'ArrowUp' || e.key === 'ArrowDown') { e.preventDefault(); bmSelectLane(Beat.lane + (e.key === 'ArrowDown' ? 1 : -1), true); }
+  }
+  async function bmInit() {
+    bmBuild(); bmWire();
+    const cur = await DB.get('kv', 'beat:current');
+    if (cur && Array.isArray(cur.lanes)) Beat.data = bmFix(cur);
+    bmChanged('all'); bmPaintTransport(); bmFillOpen();
+    if (settings.view === 'beat') bmShow(true);
+  }
 
   // ---------- start
   setHpMix(settings.hpMix);
@@ -2271,10 +3781,15 @@ function tempo(x, sr) {
   requestAnimationFrame(frame);
   new ResizeObserver(() => { decks.forEach((d) => { d.overviewDirty = true; }); renderList(); }).observe(document.body);
 
+  bmInit().catch((e) => toast('The beat maker could not start: ' + e.message, 9000));
+
   // For tests and debugging in the browser console.
   window.__app = { A, decks, deck1, deck2, Lib, M, Rec, settings, startAudio, loadTrack, installBuffer, onMidi, buildChannel, makeOutputs, wireMerger, srcURL,
     parseID3, parseFLAC, parseName, eqGain, trimGain, cfxFreqs, xf, posNow, setItems, makeItem, walk, analyze, select: (i) => select(i),
-    decodeAIFF, aiffToBuffer, readTags, wavHeader, phaseError, toggleSync, setKeylock, startRec, stopRec, onRecData, kb: () => kbDeck, setKbDeck };
+    decodeAIFF, aiffToBuffer, readTags, wavHeader, phaseError, toggleSync, setKeylock, startRec, stopRec, onRecData, kb: () => kbDeck, setKbDeck,
+    Beat, SND, bmPlay, bmStop, bmShow, bmRenderLoop, bmSetData, bmFix, bmStarter, bmBlank, bmPadStep, bmHit, bmExport, bmHeardAt, bmTime,
+    bmUndo, bmRedo, bmSetBars, bmSetKit, bmSetKey, bmSelectLane, bmSelectTrack, bmKeyDown, bmKeyUp, bmScaleNote, bmSave, bmOpen, bmNew, bmCopyBar,
+    bmChainDelay, bmNearest, bmStepAt };
 })();
 </script>
 </body>
