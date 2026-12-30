@@ -13,7 +13,7 @@ It's built step by step for the **Pioneer DJ DDJ-FLX4** controller on Windows. F
 | 3 | Two decks, mixer, sync, key lock and recording | Done, tried on a DDJ-FLX4 |
 | 4 | Beat maker on the 16 pads | Done, tried on a DDJ-FLX4 |
 | 5 | Song splitting into vocals, drums, bass and melody | Done, tried on a DDJ-FLX4 |
-| 6 | Timed lyrics: jump to a line or word, and set loops by lyrics | Next |
+| 6 | Timed lyrics: jump to a line or word, and set loops by lyrics | Done, not tried on the PC yet |
 | 7 | Match score for picking songs and mashups | Planned |
 | 8 | DJ score with live hints and a report after each mix | Planned |
 
@@ -59,6 +59,17 @@ Press **✂ Split** in the library to split the selected song into four parts: v
 - Switching a part fades over about 20 ms, so it doesn't click. It works with key lock, loops and scratching. With all parts on, the deck plays the original song.
 - **Clean vocals** (in the library bar, on to start with) turns down melody that leaks into the vocals. At each moment and pitch where the melody part is much louder than the vocals, what the vocals have there is turned down, and whatever comes out goes into the melody part, so the four parts still add up to the song. Songs split before it was on show **✂ raw vocals** in the library: ✂ Split, Split all or the deck's **Clean vocals** button cleans them in a few seconds, without the AI. Switching it off only changes songs you split afterwards.
 
+### Timed lyrics
+
+Each deck shows its song's lyrics under its buttons: the line before, the line being sung and the next line, with each word lighting up as it's sung. **Click a word** to jump there. **Drag across words** to loop exactly those words; RELOOP (or L) leaves the loop. Press **Y** (or ⤢ Big view) for the big view: every line, the current one kept in the middle, tabs for both decks (Tab switches), and a loop bar that moves the loop's start or end by 10 ms (Shift: 50 ms), lines it up with the beats, or leaves it.
+
+- The app looks for lyrics in this order: an **.lrc file** next to the song (same name), lyrics stored **inside the song file** (MP3 and FLAC tags), then **LRCLIB**, a free online lyrics library, which often has a time for every line and sometimes for every word. LRCLIB gets the song's title and artist, and only songs with an artist are looked up (a title alone matches too many songs). **Find lyrics…** in the big view searches LRCLIB by hand, or takes lyrics you paste. The switch for looking up online is there too.
+- With **Time words** on (in the library bar, on to start with), every song you split also gets its words timed: a speech AI (Whisper by OpenAI) listens to the song's vocals part and gives each word the moment it's sung. It times the lyrics the app found, or, when there are none, writes down what it hears, a new line at each pause. Songs split before get their words timed by Split all, or by **⏱ Time words** on the deck or in the big view.
+- The first time, the app asks before it downloads the speech AI from Hugging Face. With a graphics card it uses Whisper large-v3 turbo (about 540 MB, or 725 MB on graphics cards without 16-bit maths); on the processor it uses the smaller Whisper small (240 MB), which is slower. The browser keeps it, so it downloads only once. The engine (transformers.js) loads from the internet.
+- The AI listens for English words, only where the vocals have a voice, and it keeps what it heard. Lyrics you find or paste later are timed from that right away, without listening again.
+- **Double-click a word** in the big view to fix it. An empty word is removed; several words share its time.
+- Lyrics the app finds or makes are kept in the browser and saved as an `.lrc` file next to the song when the app may save into your music folder (after you allow it for splitting, or with **Save .lrc**). Those files hold the word times too. Your own .lrc files are never changed, unless Save .lrc asks and you say yes.
+
 [`labs/controller_lab.html`](labs/controller_lab.html) checks a controller before you use the app. It names every control you touch, runs a light show and tests the speaker and headphone outputs.
 
 ## What works so far
@@ -74,6 +85,7 @@ Press **✂ Split** in the library to split the selected song into four parts: v
 - A beat maker: three drum kits and 16 soundboard effects, plus an 808 and 11 other instruments, all synthesized without sample files. It has a step grid with accents, rolls and swing, notes locked to a key and scale, recording from the FLX4's pads in time, note repeat, undo, beats saved in the app, and WAV export into the library.
 - Sampler pads on the decks: the beat maker's drum rows 1–8 on the left deck and soundboard pads R1–R8 on the right.
 - Song splitting into vocals, drums, bass and melody with the HTDemucs AI model, on the graphics card when there is one. Parts are saved as FLAC files next to your music and switched on and off from the decks, the screen or the FLX4's pads.
+- Timed lyrics from .lrc files, song tags, LRCLIB and the Whisper speech AI, shown under the decks and in a big view. Click a word to jump there, drag across words to loop them, and fix words by hand.
 
 ## Controllers
 
@@ -81,7 +93,7 @@ Only the DDJ-FLX4 so far. Its MIDI map is in [`controllers/ddj-flx4.json`](contr
 
 ## Tests
 
-The tests run the pages in headless Chrome with a simulated FLX4 and generated test songs. They need Node.js, Python 3 with numpy, and ffmpeg. The song-splitting tests use a tiny stand-in for the AI model with the same inputs and outputs ([`tests/mock-model.js`](tests/mock-model.js)), and run ONNX Runtime Web from `node_modules`, so they don't download anything.
+The tests run the pages in headless Chrome with a simulated FLX4 and generated test songs. They need Node.js, Python 3 with numpy, and ffmpeg. The song-splitting tests use a tiny stand-in for the AI model with the same inputs and outputs ([`tests/mock-model.js`](tests/mock-model.js)), and run ONNX Runtime Web from `node_modules`, so they don't download anything. The lyrics tests use a stand-in LRCLIB server and a stand-in speech AI that "hears" given words, with made-up lyrics.
 
 ```
 npm install
@@ -102,3 +114,11 @@ Song splitting uses these open-source projects, all under the MIT license:
 - [Demucs](https://github.com/facebookresearch/demucs) (HTDemucs, the Hybrid Transformer Demucs model) by Alexandre Défossez, Simon Rouard and Francisco Massa at Meta AI.
 - [demucs-web](https://github.com/timcsy/demucs-web) by timcsy, whose ONNX conversion of HTDemucs the app downloads ([timcsy/demucs-web-onnx](https://huggingface.co/timcsy/demucs-web-onnx), pinned to one version and checked by its SHA-256). The app's code that prepares the model's input and puts its output back together follows demucs-web's.
 - [ONNX Runtime Web](https://github.com/microsoft/onnxruntime) by Microsoft, which runs the model in the browser.
+
+Timed lyrics use:
+
+- [LRCLIB](https://lrclib.net), a free, open lyrics database. The app names itself to it in each request, as LRCLIB asks, and sends one request at a time.
+- [Whisper](https://github.com/openai/whisper) by OpenAI (MIT license), the speech AI, as the ONNX versions with word timing published by onnx-community on Hugging Face ([whisper-large-v3-turbo_timestamped](https://huggingface.co/onnx-community/whisper-large-v3-turbo_timestamped) and [whisper-small_timestamped](https://huggingface.co/onnx-community/whisper-small_timestamped)), each pinned to one version.
+- [transformers.js](https://github.com/huggingface/transformers.js) by Hugging Face (Apache-2.0), which runs Whisper in the browser with ONNX Runtime Web.
+
+The app doesn't come with any lyrics.

@@ -1,7 +1,8 @@
 <!DOCTYPE html>
-<!-- Füd Prn DJ (working name): a free, open-source DJ and beat-making app. Step 5: two decks, mixer, sync, key lock, recording, a beat maker and song splitting.
+<!-- Füd Prn DJ (working name): a free, open-source DJ and beat-making app. Step 6: two decks, mixer, sync, key lock, recording, a beat maker, song splitting and timed lyrics.
      DDJ-FLX4 MIDI numbers come from Mixxx's open-source DDJ-FLX4 mapping (GPL-2.0-or-later):
      https://github.com/mixxxdj/mixxx/tree/main/res/controllers
+     Lyrics: LRCLIB (https://lrclib.net), and the Whisper speech AI by OpenAI (MIT) through transformers.js by Hugging Face (Apache-2.0).
      SPDX-License-Identifier: GPL-3.0-or-later -->
 <html lang="en">
 <head>
@@ -146,6 +147,48 @@
   .cleanchip { display: inline-flex; align-items: center; gap: 5px; cursor: pointer; }
   .cleanchip input { margin: 0; accent-color: #a77bff; }
   #libStatus { font-size: 12.5px; color: var(--muted); margin-top: 6px; min-height: 18px; }
+  .row .lbadge { display: inline-block; margin-left: 6px; padding: 0 5px; border-radius: 4px; font: 600 11px ui-monospace, Consolas, monospace; background: #13332a; color: #8ff0c4; }
+
+  /* lyrics: three lines under each deck, and the big view */
+  .lyr { margin-top: 8px; border-top: 1px solid var(--line); padding-top: 6px; }
+  .lyrhead { display: flex; align-items: center; gap: 8px; min-height: 26px; }
+  .lyrhead .plab, #lpLoop .plab { font: 700 11px ui-monospace, Consolas, monospace; color: var(--muted); letter-spacing: .06em; }
+  .lyrmsg { font-size: 12px; color: var(--muted); flex: 1; min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .lyrhead button { padding: 3px 8px; font-size: 12.5px; }
+  .lyrlines { margin-top: 2px; user-select: none; -webkit-user-select: none; touch-action: none; }
+  .ll { position: relative; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; height: 22px; line-height: 22px; font-size: 13.5px; color: #6f7682; padding-right: 6px; }
+  .ll.cur { color: var(--text); font-size: 16px; font-weight: 600; height: 27px; line-height: 27px; text-overflow: clip; }
+  .lw { cursor: pointer; border-radius: 4px; padding: 0 1px; }
+  .lw:hover { background: #2a303b; }
+  .lw.past { color: #ffcf9e; }
+  .lw.now { background: var(--accent); color: #1b1208; }
+  .lw.inloop { box-shadow: inset 0 -3px 0 var(--loop); }
+  .lw.drag { background: #1f4a33; color: #d9ffe9; }
+  #lyrPanel { position: fixed; left: 50%; transform: translateX(-50%); top: 64px; bottom: 16px; width: min(1100px, calc(100vw - 24px)); z-index: 12; display: flex; flex-direction: column; gap: 8px;
+    background: #12151b; border: 1px solid #4a5160; border-radius: 14px; padding: 12px 14px; box-shadow: 0 20px 60px rgba(0, 0, 0, .55); }
+  .lphead, .lprow { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+  .lpwho { flex: 1; min-width: 180px; }
+  .lptitle { font-size: 16px; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .lpsrc { font-size: 12.5px; color: var(--muted); }
+  #lpLines { flex: 1; overflow-y: auto; padding: 6px 4px 35vh; user-select: none; -webkit-user-select: none; touch-action: pan-y; }
+  .lpl { font-size: 21px; line-height: 1.55; color: #8d939d; padding: 2px 8px; border-radius: 8px; }
+  .lpl.cur { color: var(--text); background: #1d212a; }
+  .lpl.plain { font-size: 18px; }
+  .lpt { font: 11px ui-monospace, Consolas, monospace; color: #5b616c; margin-right: 10px; vertical-align: middle; }
+  .lpempty, .lpnote { color: var(--muted); padding: 14px 8px; font-size: 14.5px; }
+  #lpFindBox { border: 1px solid var(--line); border-radius: 10px; padding: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 8px; }
+  .lpopt { font-size: 12.5px; display: flex; align-items: center; gap: 6px; }
+  #lpResults { display: flex; flex-direction: column; gap: 4px; max-height: 30vh; overflow-y: auto; }
+  .lpres { text-align: left; display: flex; gap: 8px; align-items: baseline; }
+  .lpdur { margin-left: auto; font: 12px ui-monospace, Consolas, monospace; color: var(--ok); }
+  .lpdur.far { color: var(--warn); }
+  .lpkind { font-size: 12px; color: var(--muted); min-width: 112px; text-align: right; }
+  #lpPaste { width: 100%; background: var(--field); color: var(--text); border: 1px solid #3a4150; border-radius: 8px; padding: 8px; font: inherit; resize: vertical; }
+  #lpLoop { background: #10241a; border: 1px solid #2f6b52; border-radius: 10px; padding: 6px 10px; font-size: 13px; }
+  #lpLoop .plab { color: var(--loop); }
+  #lpLoopText { flex: 1; min-width: 200px; }
+  #lpLoop button { padding: 3px 8px; }
+  .lwedit { font: inherit; background: var(--field); color: var(--text); border: 1px solid var(--accent); border-radius: 6px; padding: 0 4px; }
 
   #startOverlay { position: fixed; inset: 0; background: rgba(8, 9, 12, .78); display: flex; align-items: center; justify-content: center; z-index: 20; cursor: pointer; }
   #startOverlay div { background: var(--panel2); border: 1px solid var(--line); border-radius: 14px; padding: 22px 26px; text-align: center; max-width: 420px; }
@@ -221,7 +264,7 @@
 </head>
 <body>
 <header>
-  <h1>Füd Prn DJ <span>step 5 · song splitting</span></h1>
+  <h1>Füd Prn DJ <span>step 6 · lyrics</span></h1>
   <span class="views"><button id="viewDJ" class="on" title="Decks and mixer">DJ</button><button id="viewBeat" title="Make beats">Beat maker</button></span>
   <span class="chip" id="midiChip">Controller: not connected</span>
   <button id="btnMidi">Connect FLX4</button>
@@ -296,16 +339,17 @@
       <button id="btnSplit" title="Split the selected song into vocals, drums, bass and melody">✂ Split</button>
       <button id="btnSplitAll" title="Split every song that isn't split yet, one after another">Split all</button>
       <label class="chip cleanchip" title="When splitting, turn down melody that leaks into the vocals; what's taken out goes back into the melody part. Songs split before get cleaned by ✂ Split or Split all, in a few seconds, without the AI."><input type="checkbox" id="cleanVocals"> Clean vocals</label>
+      <label class="chip cleanchip" title="After a song is split, a speech AI (Whisper by OpenAI) listens to its vocals and times every word of its lyrics, or writes down the words when no lyrics are found. A one-time download the first time (240 to 725 MB, depending on your computer)."><input type="checkbox" id="timeWords"> Time words</label>
     </div>
     <div id="splitBar" hidden><span id="splitText"></span><span class="pbar" id="splitProg"><i id="splitFill"></i></span>
-      <button id="splitGo" class="primary" hidden>Download and split</button><button id="splitFile" hidden>Choose the model file…</button>
+      <button id="splitGo" class="primary" hidden>Download and split</button><button id="lyrGo" class="primary" hidden>Download and time the words</button><button id="splitFile" hidden>Choose the model file…</button>
       <button id="splitRetry" hidden>Try again</button><button id="splitCancel" hidden>Cancel</button><button id="splitClose" hidden>OK</button></div>
     <input type="file" id="modelInput" accept=".onnx" hidden>
     <div class="thead"><span data-sort="title">Title</span><span data-sort="artist">Artist</span><span data-sort="bpm" style="text-align:right">BPM</span><span data-sort="duration" style="text-align:right">Time</span></div>
     <div id="list" tabindex="0"><div id="spacer"></div><div class="empty" id="libEmpty">Choose the folder where your songs live. Nothing is copied or uploaded; the app reads the files where they are.</div></div>
     <div id="libStatus"></div>
     <div class="help">On the FLX4: turn the browse knob to pick a song (SHIFT + turn jumps 10), then press <b>LOAD</b> on the deck you want. Press <b>BEAT SYNC</b> to make a deck follow the other deck's tempo with its beats lined up.
-      Keyboard (works on the deck with the orange number; <kbd>Tab</kbd> switches decks): <kbd>↑</kbd><kbd>↓</kbd> pick, <kbd>Enter</kbd> load, <kbd>Space</kbd> play, <kbd>C</kbd> cue, <kbd>1</kbd>–<kbd>8</kbd> hot cues, <kbd>I</kbd>/<kbd>O</kbd>/<kbd>L</kbd> loop, <kbd>S</kbd> sync, <kbd>K</kbd> key lock, <kbd>H</kbd> headphones.</div>
+      Keyboard (works on the deck with the orange number; <kbd>Tab</kbd> switches decks): <kbd>↑</kbd><kbd>↓</kbd> pick, <kbd>Enter</kbd> load, <kbd>Space</kbd> play, <kbd>C</kbd> cue, <kbd>1</kbd>–<kbd>8</kbd> hot cues, <kbd>I</kbd>/<kbd>O</kbd>/<kbd>L</kbd> loop, <kbd>S</kbd> sync, <kbd>K</kbd> key lock, <kbd>H</kbd> headphones, <kbd>Y</kbd> lyrics.</div>
   </section>
 </main>
 
@@ -388,6 +432,41 @@
     <div class="help">L1–L8 are the left pads and R1–R8 the right pads in BEAT JUMP mode. In the DJ view, SAMPLER mode plays drum rows 1–8 on the left deck and soundboard pads R1–R8 on the right deck.</div>
   </section>
 </main>
+
+<div id="lyrPanel" hidden role="dialog" aria-label="Lyrics">
+  <div class="lphead">
+    <span class="seg" id="lpTabs"><button data-deck="1">Deck 1</button><button data-deck="2">Deck 2</button></span>
+    <div class="lpwho"><div class="lptitle" id="lpTitle"></div><div class="lpsrc" id="lpSrc"></div></div>
+    <button id="lpWords" hidden>⏱ Time words</button>
+    <button id="lpFind" title="Search LRCLIB for this song's lyrics, or paste them">Find lyrics…</button>
+    <button id="lpSave" hidden title="Save these lyrics, with their word times, as an .lrc file next to the song">Save .lrc</button>
+    <button id="lpClose" title="Close (Y or Esc)">✕</button>
+  </div>
+  <div id="lpFindBox" hidden>
+    <div class="lprow">
+      <input type="search" id="lpQT" placeholder="Title" style="flex:2;min-width:160px">
+      <input type="search" id="lpQA" placeholder="Artist" style="flex:1;min-width:120px">
+      <button class="primary" id="lpSearch">Search LRCLIB</button>
+      <button id="lpPasteOpen">Paste lyrics…</button>
+    </div>
+    <label class="muted lpopt"><input type="checkbox" id="lyrOnline"> Look up lyrics on LRCLIB when a song loads (sends its title and artist to lrclib.net)</label>
+    <div id="lpFindMsg" class="muted"></div>
+    <div id="lpResults"></div>
+    <div id="lpPasteBox" hidden>
+      <textarea id="lpPaste" rows="7" placeholder="Paste the lyrics here, one line of the song per line. If the song is split, the speech AI can time each word."></textarea>
+      <div class="lprow"><button class="primary" id="lpPasteUse">Use these lyrics</button><button id="lpPasteCancel">Cancel</button></div>
+    </div>
+  </div>
+  <div id="lpLoop" class="lprow" hidden>
+    <span class="plab">LOOP</span><span id="lpLoopText"></span>
+    <span class="muted">start</span><button id="lpInL" title="Start 10 ms earlier (Shift: 50 ms)">◀</button><button id="lpInR" title="Start 10 ms later (Shift: 50 ms)">▶</button>
+    <span class="muted">end</span><button id="lpOutL" title="End 10 ms earlier (Shift: 50 ms)">◀</button><button id="lpOutR" title="End 10 ms later (Shift: 50 ms)">▶</button>
+    <button id="lpSnap" title="Start the loop on the nearest beat and make it a whole number of beats">Snap to beats</button>
+    <button id="lpExit">Exit loop</button>
+  </div>
+  <div id="lpLines"></div>
+  <div class="help" style="margin-top:0">Click a word to jump there. Drag across words to loop them. Double-click a word to fix it. <kbd>Tab</kbd> switches decks; <kbd>Y</kbd> or <kbd>Esc</kbd> closes this view. The decks and the FLX4 keep working.</div>
+</div>
 
 <input type="file" id="dirInput" webkitdirectory multiple hidden>
 <div id="startOverlay" hidden><div><b>Click anywhere to start audio</b><span class="muted">Browsers only allow sound after a click. You'll only need to do this once each time you open the app.</span></div></div>
@@ -1215,6 +1294,629 @@ self.onmessage = async (e) => {
 };
 </script>
 
+<script type="text/plain" id="src-lyrics">
+// ---------------------------------------------------------------------------------------------
+// Lyrics: reading and writing LRC files, finding where the voice is, and timing each word by
+// matching what the speech AI heard against known lyrics. Plain functions with no page access,
+// so the tests can run them in Node. Times are in seconds.
+// A lyrics object: { lines: [{ t, end, text, words: [{ w, t, end, est }] }], timed, words }
+//   timed: the lines have times; words: every word has its own time (from the AI or the file)
+// ---------------------------------------------------------------------------------------------
+const LYR_APP = 'Füd Prn DJ';
+
+// "mm:ss.xx", "mm:ss:xx", "h:mm:ss.xx" or "mm:ss" -> seconds (NaN if it isn't a time)
+function lrcTime(s) {
+  s = String(s).trim();
+  let m = /^(\d+):(\d{1,2}):(\d{1,3})$/.exec(s); // mm:ss:xx (some files use a colon before the hundredths)
+  if (m) return +m[1] * 60 + +m[2] + +m[3] / 10 ** m[3].length;
+  m = /^(?:(\d+):)?(\d+):(\d{1,2})(?:\.(\d{1,3}))?$/.exec(s);
+  if (!m) return NaN;
+  return (+(m[1] || 0)) * 3600 + (+m[2]) * 60 + (+m[3]) + (m[4] ? +m[4] / 10 ** m[4].length : 0);
+}
+function lrcStamp(t) { // seconds -> "mm:ss.xx"
+  t = Math.max(0, t);
+  let cs = Math.round(t * 100);
+  const mm = Math.floor(cs / 6000); cs -= mm * 6000;
+  const ss = Math.floor(cs / 100); cs -= ss * 100;
+  return `${String(mm).padStart(2, '0')}:${String(ss).padStart(2, '0')}.${String(cs).padStart(2, '0')}`;
+}
+// Word times inside a line, the "enhanced LRC" way: <00:12.34>word <00:12.80>word <00:13.40>
+function parseWordTags(s) {
+  if (!/<\d+:\d/.test(s)) return null;
+  const out = [], re = /<(\d[\d:.]*)>([^<]*)/g;
+  let m;
+  while ((m = re.exec(s))) {
+    const t = lrcTime(m[1]), txt = m[2].trim();
+    if (isNaN(t)) continue;
+    if (out.length && out[out.length - 1].end == null) out[out.length - 1].end = t; // a word ends where the next tag starts
+    if (txt) txt.split(/\s+/).forEach((w, k) => out.push({ w, t, end: null, est: k > 0 }));
+  }
+  return out.length ? out : null;
+}
+function parseLRC(text) {
+  const meta = {}, timed = [], plain = [];
+  let offset = 0;
+  for (const raw of String(text || '').replace(/\r/g, '').split('\n')) {
+    let row = raw.trim();
+    if (!row) continue;
+    const tag = /^\[([a-zA-Z#][a-zA-Z#_ ]*):(.*)\]$/.exec(row);
+    if (tag) { const k = tag[1].trim().toLowerCase(); meta[k] = tag[2].trim(); if (k === 'offset') offset = (parseFloat(tag[2]) || 0) / 1000; continue; }
+    const times = [];
+    let mt;
+    while ((mt = /^\[(\d[\d:.]*)\]/.exec(row))) { const t = lrcTime(mt[1]); if (!isNaN(t)) times.push(t); row = row.slice(mt[0].length); }
+    if (!times.length) { plain.push(row.replace(/<[^>]*>/g, '').trim()); continue; }
+    const words = parseWordTags(row);
+    const textOnly = words ? words.map((w) => w.w).join(' ') : row.replace(/<[^>]*>/g, '').trim();
+    for (const t of times) timed.push({ t, end: null, text: textOnly, words: words ? words.map((w) => Object.assign({}, w)) : null });
+  }
+  if (!timed.length) return finish({ lines: plain.filter(Boolean).map((text) => ({ t: null, end: null, text, words: null })), timed: false, meta });
+  // [offset:+250] moves the lyrics earlier by 250 ms
+  for (const l of timed) { l.t -= offset; if (l.words) for (const w of l.words) { w.t -= offset; if (w.end != null) w.end -= offset; } }
+  timed.sort((a, b) => a.t - b.t);
+  return finish({ lines: timed, timed: true, meta });
+}
+// Fills in line ends and word times: words without times share their line's time by length.
+function finish(lyr) {
+  const L = lyr.lines;
+  if (lyr.timed) {
+    for (let i = 0; i < L.length; i++) {
+      const l = L[i], next = i + 1 < L.length ? L[i + 1].t : null;
+      const lastEnd = l.words && l.words.length ? l.words[l.words.length - 1].end : null;
+      l.end = lastEnd != null ? lastEnd : next != null ? next : l.t + 4;
+      if (next != null && l.end > next) l.end = next;
+      if (!l.words || !l.words.length) l.words = estimateWords(l.text, l.t, next != null ? Math.min(next, l.t + 0.35 * Math.max(1, l.text.split(/\s+/).length) + 1) : l.t + 4);
+      else fillWordEnds(l.words, next != null ? next : l.end);
+    }
+  } else for (const l of L) l.words = l.text.split(/\s+/).filter(Boolean).map((w) => ({ w, t: null, end: null, est: true }));
+  lyr.words = lyr.timed && L.length > 0 && L.every((l) => l.words.every((w) => !w.est));
+  return lyr;
+}
+function estimateWords(text, t0, t1) {
+  const ws = String(text).split(/\s+/).filter(Boolean);
+  if (!ws.length) return [];
+  const span = Math.max(0.2, t1 - t0), total = ws.reduce((s, w) => s + w.length + 1, 0);
+  let t = t0;
+  return ws.map((w) => { const d = span * (w.length + 1) / total, o = { w, t, end: t + d, est: true }; t += d; return o; });
+}
+function fillWordEnds(words, lineEnd) {
+  for (let i = 0; i < words.length; i++) {
+    const w = words[i], nxt = i + 1 < words.length ? words[i + 1].t : lineEnd;
+    if (w.end == null || w.end < w.t) w.end = Math.max(w.t + 0.05, Math.min(nxt, w.t + 1.5));
+  }
+}
+function toLRC(lyr, meta) {
+  const out = [];
+  const m = meta || {};
+  if (m.ti) out.push(`[ti:${m.ti}]`);
+  if (m.ar) out.push(`[ar:${m.ar}]`);
+  if (m.al) out.push(`[al:${m.al}]`);
+  if (m.length) out.push(`[length:${lrcStamp(m.length).slice(0, 5)}]`);
+  out.push(`[re:${LYR_APP}]`);
+  if (m.by) out.push(`[by:${m.by}]`);
+  for (const l of lyr.lines) {
+    if (!lyr.timed) { out.push(l.text); continue; }
+    if (lyr.words && l.words && l.words.length) {
+      let s = `[${lrcStamp(l.t)}]`;
+      for (const w of l.words) s += `<${lrcStamp(w.t)}>${w.w} `;
+      const last = l.words[l.words.length - 1];
+      if (last.end != null) s += `<${lrcStamp(last.end)}>`;
+      out.push(s.trim());
+    } else out.push(`[${lrcStamp(l.t)}]${l.text}`);
+  }
+  return out.join('\n') + '\n';
+}
+const isOurs = (text) => /^\[re:\s*Füd Prn DJ/im.test(String(text || ''));
+
+// ---- LRCLIB's "Lyricsfile": YAML with a time for every word (only the plain block YAML it uses is read)
+function parseYAML(src) {
+  const rows = [];
+  for (const raw of String(src || '').replace(/\r/g, '').split('\n')) {
+    if (!raw.trim() || /^\s*#/.test(raw)) continue;
+    rows.push({ ind: raw.length - raw.trimStart().length, s: raw.trim() });
+  }
+  let i = 0;
+  const scalar = (v) => {
+    v = v.trim();
+    if (v === '' || v === '~' || v === 'null') return null;
+    if (v[0] === "'") return v.slice(1, v.lastIndexOf("'")).replace(/''/g, "'");
+    if (v[0] === '"') { try { return JSON.parse(v.slice(0, v.lastIndexOf('"') + 1)); } catch (e) { return v.slice(1, -1); } }
+    v = v.replace(/\s+#.*$/, '');
+    if (/^-?\d+(\.\d+)?$/.test(v)) return +v;
+    return v === 'true' ? true : v === 'false' ? false : v;
+  };
+  const isItem = (r) => r.s === '-' || r.s.startsWith('- ');
+  function block(ind) {
+    if (i >= rows.length) return null;
+    if (isItem(rows[i])) {
+      const list = [];
+      while (i < rows.length && rows[i].ind === ind && isItem(rows[i])) {
+        const r = rows[i], rest = r.s.slice(1).trimStart();
+        if (!rest) { i++; list.push(i < rows.length && rows[i].ind > ind ? block(rows[i].ind) : null); continue; }
+        if (/^[^'"\s][^:]*:(\s|$)/.test(rest)) { rows[i] = { ind: r.ind + r.s.length - rest.length, s: rest }; list.push(block(rows[i].ind)); }
+        else { list.push(scalar(rest)); i++; }
+      }
+      return list;
+    }
+    const map = {};
+    while (i < rows.length && rows[i].ind === ind && !isItem(rows[i])) {
+      const m = /^([^:]+):(?:\s+(.*))?$/.exec(rows[i].s);
+      i++;
+      if (!m) continue;
+      const k = m[1].trim(), v = m[2];
+      if (v != null && v.trim() !== '' && v.trim() !== '|' && v.trim() !== '>') map[k] = scalar(v);
+      else if (i < rows.length && (rows[i].ind > ind || (rows[i].ind === ind && isItem(rows[i])))) map[k] = block(rows[i].ind);
+      else map[k] = null;
+    }
+    return map;
+  }
+  try { return block(rows.length ? rows[0].ind : 0); } catch (e) { return null; }
+}
+// Turns a Lyricsfile into LRC text (with word times when it has them), or null.
+function lrcFromLyricsfile(y) {
+  const doc = parseYAML(y), L = doc && Array.isArray(doc.lines) ? doc.lines : null;
+  if (!L) return null;
+  const ms = (x) => (typeof x === 'number' && isFinite(x) ? x / 1000 : null);
+  const out = [];
+  for (const l of L) {
+    if (!l || l.text == null || !String(l.text).trim() || ms(l.start_ms) == null) continue;
+    const ws = Array.isArray(l.words) ? l.words.filter((w) => w && w.text != null && String(w.text).trim() && ms(w.start_ms) != null) : [];
+    if (!ws.length) { out.push(`[${lrcStamp(ms(l.start_ms))}]${String(l.text).trim()}`); continue; }
+    let row = `[${lrcStamp(ms(l.start_ms))}]`;
+    ws.forEach((w, k) => {
+      row += `<${lrcStamp(ms(w.start_ms))}>${String(w.text).trim()} `;
+      const end = ms(w.end_ms), next = k + 1 < ws.length ? ms(ws[k + 1].start_ms) : null;
+      if (end != null && next != null && next - end > 0.25) row += `<${lrcStamp(end)}>`; // a pause between words
+    });
+    const end = ms(ws[ws.length - 1].end_ms) != null ? ms(ws[ws.length - 1].end_ms) : ms(l.end_ms);
+    if (end != null) row += `<${lrcStamp(end)}>`;
+    out.push(row.replace(/ </g, ' <').trim());
+  }
+  return out.length ? out.join('\n') : null;
+}
+
+// ---- lyrics stored inside song files: ID3 (MP3) USLT/SYLT frames, Vorbis comments (FLAC)
+function id3Text(bytes, enc) {
+  let label = 'latin1', b = bytes;
+  if (enc === 1) { if (b[0] === 0xFE && b[1] === 0xFF) { label = 'utf-16be'; b = b.subarray(2); } else { label = 'utf-16le'; if (b[0] === 0xFF && b[1] === 0xFE) b = b.subarray(2); } }
+  else if (enc === 2) label = 'utf-16be'; else if (enc === 3) label = 'utf-8';
+  return new TextDecoder(label).decode(b);
+}
+function id3Split(b, enc, from) { // index just past the terminator of a string starting at `from`
+  const wide = enc === 1 || enc === 2;
+  for (let i = from; i < b.length; i += wide ? 2 : 1) if (b[i] === 0 && (!wide || b[i + 1] === 0)) return [i, i + (wide ? 2 : 1)];
+  return [b.length, b.length];
+}
+// Returns { lrc } (timed, as LRC text) or { text } (plain) from a whole ID3v2 tag, or null.
+function lyricsFromID3(b) {
+  if (b[0] !== 0x49 || b[1] !== 0x44 || b[2] !== 0x33) return null;
+  const ver = b[3], size = ((b[6] & 0x7F) << 21) | ((b[7] & 0x7F) << 14) | ((b[8] & 0x7F) << 7) | (b[9] & 0x7F), end = Math.min(b.length, 10 + size);
+  let p = 10, plain = null, synced = null;
+  if (b[5] & 0x40) p += ver === 4 ? (((b[p] & 0x7F) << 21) | ((b[p + 1] & 0x7F) << 14) | ((b[p + 2] & 0x7F) << 7) | (b[p + 3] & 0x7F)) : ((b[p] << 24) | (b[p + 1] << 16) | (b[p + 2] << 8) | b[p + 3]) + 4;
+  while (p + (ver === 2 ? 6 : 10) <= end) {
+    let id, fs, hdr;
+    if (ver === 2) { id = String.fromCharCode(b[p], b[p + 1], b[p + 2]); fs = (b[p + 3] << 16) | (b[p + 4] << 8) | b[p + 5]; hdr = 6; }
+    else {
+      id = String.fromCharCode(b[p], b[p + 1], b[p + 2], b[p + 3]);
+      fs = ver === 4 ? (((b[p + 4] & 0x7F) << 21) | ((b[p + 5] & 0x7F) << 14) | ((b[p + 6] & 0x7F) << 7) | (b[p + 7] & 0x7F)) : ((b[p + 4] << 24) | (b[p + 5] << 16) | (b[p + 6] << 8) | b[p + 7]);
+      hdr = 10;
+    }
+    if (!/^[A-Z0-9]{3,4}$/.test(id) || fs <= 0 || p + hdr + fs > end) break;
+    const f = b.subarray(p + hdr, p + hdr + fs), enc = f[0];
+    try {
+      if ((id === 'USLT' || id === 'ULT') && !plain) { // encoding, language (3), descriptor, text
+        const [, after] = id3Split(f, enc, 4);
+        plain = id3Text(f.subarray(after), enc).replace(/\u0000+$/, '');
+      } else if ((id === 'SYLT' || id === 'SLT') && !synced) { // encoding, language, time format, content type, descriptor, then text + time pairs
+        const fmt = f[4];
+        let [, q] = id3Split(f, enc, 6);
+        const rows = [];
+        while (q < f.length) {
+          const [e, nx] = id3Split(f, enc, q);
+          if (nx + 4 > f.length) break;
+          const txt = id3Text(f.subarray(q, e), enc), stamp = (f[nx] << 24 | f[nx + 1] << 16 | f[nx + 2] << 8 | f[nx + 3]) >>> 0;
+          q = nx + 4;
+          if (fmt === 2) rows.push([stamp / 1000, txt]);
+        }
+        if (rows.length) synced = rows;
+      }
+    } catch (e) { /* a broken frame: skip it */ }
+    p += hdr + fs;
+  }
+  if (synced) {
+    // SYLT holds a line per entry, or a word per entry with line breaks in the text: rebuild the lines
+    const breaks = synced.some(([, txt]) => /^[\r\n]|[\r\n]$/.test(txt));
+    if (!breaks) return { lrc: synced.map(([t, txt]) => `[${lrcStamp(t)}]${txt.trim()}`).join('\n') };
+    const lines = [];
+    let cur = null;
+    for (const [t, txt] of synced) {
+      if (!cur || /^[\r\n]/.test(txt)) { cur = { t, parts: [] }; lines.push(cur); }
+      const w = txt.trim();
+      if (w) cur.parts.push(`<${lrcStamp(t)}>${w}`);
+      if (/[\r\n]$/.test(txt)) cur = null;
+    }
+    return { lrc: lines.filter((l) => l.parts.length).map((l) => `[${lrcStamp(l.t)}]` + l.parts.join(' ')).join('\n') };
+  }
+  if (plain && plain.trim()) return /^\s*\[\d+:\d/m.test(plain) ? { lrc: plain } : { text: plain };
+  return null;
+}
+// FLAC keeps lyrics in its Vorbis comments: SYNCEDLYRICS, LYRICS or UNSYNCEDLYRICS. `body` is that block's contents.
+function lyricsFromComments(body) {
+  const dv = new DataView(body.buffer, body.byteOffset, body.byteLength), td = new TextDecoder('utf-8');
+  if (body.length < 8) return null;
+  let q = 4 + dv.getUint32(0, true);
+  if (q + 4 > body.length) return null;
+  const count = dv.getUint32(q, true); q += 4;
+  const got = {};
+  for (let k = 0; k < count && q + 4 <= body.length; k++) {
+    const l = dv.getUint32(q, true); q += 4;
+    const s = td.decode(body.subarray(q, q + l)); q += l;
+    const eq = s.indexOf('=');
+    if (eq > 0) got[s.slice(0, eq).toUpperCase()] = s.slice(eq + 1);
+  }
+  const t = got.SYNCEDLYRICS || got.LYRICS || got.UNSYNCEDLYRICS;
+  if (!t || !t.trim()) return null;
+  return /^\s*\[\d+:\d/m.test(t) ? { lrc: t } : { text: t };
+}
+function lyricsFromVorbis(b) { // a whole FLAC file's start
+  if (b[0] !== 0x66 || b[1] !== 0x4C || b[2] !== 0x61 || b[3] !== 0x43) return null;
+  let p = 4;
+  while (p + 4 <= b.length) {
+    const last = b[p] & 0x80, type = b[p] & 0x7F, len = (b[p + 1] << 16) | (b[p + 2] << 8) | b[p + 3];
+    p += 4;
+    if (type === 4) return p + len <= b.length ? lyricsFromComments(b.subarray(p, p + len)) : null;
+    p += len;
+    if (last) break;
+  }
+  return null;
+}
+
+// ---- where the voice is: from the split vocals at 16 kHz, the stretches worth listening to.
+// Quiet stretches longer than `gap` split the song; long stretches are cut at their quietest moment so each piece fits
+// in one 30-second window of the speech AI. `voiced(t0, t1)` says whether a moment has any voice in it.
+function speechRegions(pcm, sr, o) {
+  const opt = Object.assign({ frame: 0.02, below: 35, gap: 1.2, pad: 0.3, min: 0.35, maxLen: 28 }, o || {});
+  const fr = opt.frame, F = Math.max(1, Math.round(fr * sr)), n = Math.floor(pcm.length / F), rms = new Float32Array(n);
+  for (let i = 0; i < n; i++) { let s = 0; for (let j = i * F; j < (i + 1) * F; j++) s += pcm[j] * pcm[j]; rms[i] = Math.sqrt(s / F); }
+  const sorted = Float32Array.from(rms).sort();
+  const peak = sorted[Math.floor(n * 0.98)] || 0; // loud, but not a stray click
+  const thr = Math.max(peak * 10 ** (-opt.below / 20), 3e-4);
+  const regs = [];
+  let start = -1, lastOn = -1;
+  for (let i = 0; i < n; i++) {
+    if (rms[i] >= thr) { if (start < 0) start = i; lastOn = i; }
+    else if (start >= 0 && (i - lastOn) * fr > opt.gap) { regs.push([start, lastOn]); start = -1; }
+  }
+  if (start >= 0) regs.push([start, lastOn]);
+  const smooth = new Float32Array(n); // for picking cut points: the gaps between words
+  for (let i = 0; i < n; i++) { let s = 0, c = 0; for (let k = Math.max(0, i - 2); k <= Math.min(n - 1, i + 2); k++) { s += rms[k]; c++; } smooth[i] = s / c; }
+  const dur = pcm.length / sr, out = [];
+  for (const [a, b] of regs) {
+    let s = Math.max(0, a * fr - opt.pad);
+    const e = Math.min(dur, (b + 1) * fr + opt.pad);
+    if (e - s < opt.min) continue;
+    while (e - s > opt.maxLen) {
+      const lo = Math.floor((s + opt.maxLen * 0.6) / fr), hi = Math.min(n - 1, Math.floor((s + opt.maxLen) / fr));
+      let best = lo;
+      for (let i = lo; i <= hi; i++) if (smooth[i] < smooth[best]) best = i;
+      const cut = (best + 0.5) * fr;
+      out.push([s, cut]); s = cut;
+    }
+    out.push([s, e]);
+  }
+  const voiced = (t0, t1) => {
+    const i0 = Math.max(0, Math.floor(t0 / fr)), i1 = Math.min(n - 1, Math.ceil(t1 / fr));
+    for (let i = i0; i <= i1; i++) if (rms[i] >= thr * 0.5) return true;
+    return false;
+  };
+  const mask = new Uint8Array(n); // which 20 ms frames have voice, for the speech AI's second listen
+  for (let i = 0; i < n; i++) mask[i] = rms[i] >= thr ? 1 : 0;
+  return { regions: out, thr, peak, frame: fr, voiced, mask };
+}
+// The AI's words, tidied: no sound effects or music notes, no words where the vocals are silent. A piece that doesn't
+// start with a space belongs to the word before it ("ex" + "-girls"), as does punctuation on its own.
+function cleanAIWords(chunks, voiced) {
+  const out = [];
+  for (const c of chunks || []) {
+    const raw = String(c.text != null ? c.text : c.w || '');
+    let w = raw.trim();
+    const ts = c.timestamp || [c.t, c.end];
+    const t = ts[0];
+    let end = ts[1];
+    if (!w || t == null || isNaN(t)) continue;
+    if (end == null || isNaN(end) || end < t) end = t + 0.3;
+    const prev = out[out.length - 1];
+    if (prev && (/^[,.!?;:…'"”’)\]]+$/.test(w) || (!/^\s/.test(raw) && t - prev.end < 0.25 && !/^[\[(♪]/.test(w)))) { prev.w += w; prev.end = Math.max(prev.end, end); continue; }
+    if (/^[\[(♪*].*[\])♪*]$/.test(w) || /^[♪♫\-–—.,!?…]+$/.test(w)) continue; // [Music], (laughs), ♪
+    if (voiced && !voiced(t, end)) continue;
+    out.push({ w, t: prev ? Math.max(t, prev.t) : t, end }); // (word times can step back a little; keep them in order)
+  }
+  // When the AI gets stuck it repeats a phrase over and over, crammed into a moment. (Songs repeat words too, but sung
+  // ones take time.) A phrase repeated 4+ times at under 80 ms a word is cut back to once.
+  const key = (k, len) => out.slice(k, k + len).map((x) => normWord(x.w)).join(' ');
+  for (let len = 1; len <= 6; len++) {
+    for (let i = 0; i + len * 4 <= out.length; i++) {
+      const k0 = key(i, len);
+      let reps = 1;
+      while (i + (reps + 1) * len <= out.length && key(i + reps * len, len) === k0) reps++;
+      if (reps >= 4 && out[i + reps * len - 1].end - out[i].t < reps * len * 0.08) out.splice(i + len, (reps - 1) * len);
+    }
+  }
+  // a word needs a moment on screen: very short ones last up to 0.15 s, if the next word leaves room
+  out.forEach((w, k) => {
+    const next = out[k + 1];
+    if (w.end < w.t) w.end = w.t;
+    if (w.end - w.t < 0.08) w.end = Math.max(w.end, Math.min(w.t + 0.15, next ? Math.max(next.t, w.t + 0.03) : w.t + 0.15));
+  });
+  return out;
+}
+// Lines from the AI's words alone: a new line at a pause, at the end of a sentence, or when a line gets long.
+function linesFromWords(words) {
+  const lines = [];
+  let cur = null;
+  for (let i = 0; i < words.length; i++) {
+    const w = words[i], prev = words[i - 1];
+    const gap = prev ? w.t - prev.end : 0;
+    const brk = !cur || gap > 0.8 || (cur.words.length >= 4 && /[.?!]$/.test(prev.w)) || (cur.words.length >= 8 && gap > 0.25) || cur.words.length >= 12;
+    if (brk) { cur = { t: w.t, end: w.end, text: '', words: [] }; lines.push(cur); }
+    cur.words.push({ w: w.w, t: w.t, end: w.end, est: false });
+    cur.end = w.end;
+  }
+  for (const l of lines) {
+    if (l.words.length) l.words[0].w = l.words[0].w.charAt(0).toUpperCase() + l.words[0].w.slice(1);
+    l.text = l.words.map((w) => w.w).join(' ');
+  }
+  return { lines, timed: true, words: lines.length > 0 };
+}
+
+// ---- matching the AI's words to known lyrics (Needleman-Wunsch on normalised words)
+const normWord = (w) => String(w).toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[^a-z0-9]/g, '');
+function editRatio(a, b) {
+  if (a === b) return 1;
+  const n = a.length, m = b.length;
+  if (!n || !m) return 0;
+  let prev = new Array(m + 1), cur = new Array(m + 1);
+  for (let j = 0; j <= m; j++) prev[j] = j;
+  for (let i = 1; i <= n; i++) {
+    cur[0] = i;
+    for (let j = 1; j <= m; j++) cur[j] = Math.min(prev[j] + 1, cur[j - 1] + 1, prev[j - 1] + (a[i - 1] === b[j - 1] ? 0 : 1));
+    [prev, cur] = [cur, prev];
+  }
+  return 1 - prev[m] / Math.max(n, m);
+}
+// known: a lyrics object (timed or plain); ai: [{ w, t, end }]. Returns { lyrics, matched (share of known words) }.
+function alignWords(known, ai) {
+  const K = [];
+  known.lines.forEach((l, li) => l.text.split(/\s+/).filter(Boolean).forEach((w) => K.push({ w, li, n: normWord(w) })));
+  const A = ai.map((x) => Object.assign({ n: normWord(x.w) }, x));
+  const n = K.length, m = A.length;
+  if (!n || !m) return { lyrics: null, matched: 0 };
+  const W = m + 1, S = new Float32Array((n + 1) * W), D = new Uint8Array((n + 1) * W); // D: 1 diagonal, 2 up (known word unheard), 3 left (extra AI word)
+  const GAP = -0.6;
+  for (let i = 1; i <= n; i++) { S[i * W] = i * GAP; D[i * W] = 2; }
+  for (let j = 1; j <= m; j++) { S[j] = j * GAP; D[j] = 3; }
+  const simCache = new Map();
+  const sim = (a, b) => {
+    if (!a.length || !b.length) return -1;
+    if (a === b) return 3;
+    const key = a + '|' + b;
+    let r = simCache.get(key);
+    if (r == null) { r = editRatio(a, b); simCache.set(key, r); }
+    return r >= 0.8 ? 2 : r >= 0.6 ? 1 : r >= 0.45 ? 0 : -1;
+  };
+  for (let i = 1; i <= n; i++) {
+    for (let j = 1; j <= m; j++) {
+      const d = S[(i - 1) * W + j - 1] + sim(K[i - 1].n, A[j - 1].n), u = S[(i - 1) * W + j] + GAP, l = S[i * W + j - 1] + GAP;
+      let best = d, dir = 1;
+      if (u > best) { best = u; dir = 2; }
+      if (l > best) { best = l; dir = 3; }
+      S[i * W + j] = best; D[i * W + j] = dir;
+    }
+  }
+  const match = new Int32Array(n).fill(-1);
+  for (let i = n, j = m; i > 0 || j > 0;) {
+    const dir = D[i * W + j];
+    if (dir === 1) { if (sim(K[i - 1].n, A[j - 1].n) >= 1) match[i - 1] = j - 1; i--; j--; }
+    else if (dir === 2) i--;
+    else j--;
+  }
+  let matched = 0;
+  for (let i = 0; i < n; i++) if (match[i] >= 0) matched++;
+  // Words the AI matched take its times. A line it didn't match at all keeps the file's own time, moved by the usual
+  // gap between the file's times and the AI's (another edit of a song can start a little earlier or later).
+  const T = new Array(n).fill(null), E = new Array(n).fill(null), anchor = new Uint8Array(n);
+  for (let i = 0; i < n; i++) if (match[i] >= 0) { T[i] = A[match[i]].t; E[i] = A[match[i]].end; anchor[i] = 1; }
+  const first = [];
+  K.forEach((k, i) => { if (first[k.li] == null) first[k.li] = i; });
+  let offset = 0;
+  if (known.timed) {
+    const ds = [];
+    known.lines.forEach((l, li) => { const k = first[li]; if (k != null && anchor[k]) ds.push(T[k] - l.t); });
+    if (ds.length) { ds.sort((x, y) => x - y); offset = ds[Math.floor(ds.length / 2)]; }
+    known.lines.forEach((l, li) => {
+      const k0 = first[li];
+      if (k0 == null) return;
+      let k1 = k0;
+      while (k1 < n && K[k1].li === li) k1++;
+      for (let k = k0; k < k1; k++) if (anchor[k]) return;
+      const next = known.lines.slice(li + 1).find((x) => x.text.trim());
+      const t0 = l.t + offset, t1 = Math.min(next ? next.t + offset : t0 + 4, t0 + 0.4 * (k1 - k0) + 1);
+      estimateWords(K.slice(k0, k1).map((x) => x.w).join(' '), t0, t1).forEach((w, j) => { T[k0 + j] = w.t; E[k0 + j] = w.end; anchor[k0 + j] = 2; });
+    });
+  }
+  // The rest share the time between their neighbours. A run is split where a line ends: the end of a line follows the
+  // word before it at a natural pace, and the start of the next line leads into the word after it.
+  const PACE = 0.35;
+  for (let i = 0; i < n;) {
+    if (anchor[i]) { i++; continue; }
+    let j = i;
+    while (j < n && !anchor[j] && K[j].li === K[i].li) j++;
+    const cnt = j - i, prevEnd = i > 0 ? E[i - 1] : null, nextT = j < n && anchor[j] ? T[j] : null;
+    const sameBefore = i > 0 && K[i - 1].li === K[i].li, sameAfter = j < n && K[j].li === K[i].li;
+    const lineT = known.timed ? known.lines[K[i].li].t + offset : null;
+    let t0, t1;
+    if (sameBefore && sameAfter && nextT != null) { t0 = prevEnd; t1 = nextT; }
+    else if (sameBefore || (!sameAfter && prevEnd != null && (nextT == null || lineT == null))) { t0 = prevEnd; t1 = nextT != null ? Math.min(nextT, t0 + PACE * cnt + 0.2) : t0 + PACE * cnt; }
+    else if (nextT != null) { t1 = nextT; t0 = Math.max(prevEnd != null ? prevEnd : -1e9, lineT != null ? Math.min(lineT, t1 - 0.1 * cnt) : t1 - PACE * cnt - 0.2, t1 - 2 * PACE * cnt - 1); }
+    else { t0 = lineT != null ? lineT : prevEnd != null ? prevEnd : 0; t1 = t0 + PACE * cnt; }
+    if (t0 == null || !isFinite(t0)) t0 = 0;
+    t0 = Math.max(0, t0);
+    if (!(t1 > t0)) t1 = t0 + 0.05 * cnt;
+    const chars = K.slice(i, j).reduce((sum, k) => sum + k.w.length + 1, 0) || 1;
+    let t = t0;
+    for (let k = i; k < j; k++) { const d = (t1 - t0) * (K[k].w.length + 1) / chars; T[k] = t; E[k] = t + d; t += d; }
+    for (let k = i; k < j; k++) anchor[k] = 3;
+    i = j;
+  }
+  const lines = known.lines.map((l) => ({ t: null, end: null, text: l.text, words: [] }));
+  K.forEach((k, i) => lines[k.li].words.push({ w: k.w, t: T[i], end: Math.max(T[i] + 0.05, E[i]), est: match[i] < 0 }));
+  const out = lines.filter((l) => l.words.length);
+  for (let li = 0; li < out.length; li++) { // keep every word in time order, even where the guesses overlap
+    const ws = out[li].words, prevW = li > 0 ? out[li - 1].words[out[li - 1].words.length - 1] : null;
+    ws.forEach((w, k) => {
+      const before = k > 0 ? ws[k - 1] : prevW;
+      if (before && w.t < before.t) w.t = before.t + 0.01;
+      if (w.end < w.t + 0.05) w.end = w.t + 0.05;
+    });
+    out[li].t = ws[0].t; out[li].end = ws[ws.length - 1].end;
+  }
+  return { lyrics: { lines: out, timed: true, words: true }, matched: matched / n, offset };
+}
+// Everything the page needs to show a lyrics object, as one tidy copy (text only, no extra fields).
+function cloneLyrics(l) { return JSON.parse(JSON.stringify(l)); }
+</script>
+
+<script type="text/plain" id="src-lyrics-worker">
+// The speech AI (Whisper by OpenAI, MIT licence) in a background worker, through transformers.js (Apache-2.0). It
+// listens to a song's split vocals, piece by piece, and returns each word it hears with the moment it starts and ends.
+// transformers.js keeps the model files in the browser after the first download.
+let T = null, asr = null, mock = null, cancelled = false, device = 'wasm';
+const post = (m) => self.postMessage(m);
+const errText = (e) => String((e && e.message) || e || 'unknown error').slice(0, 300);
+
+// The test suite's stand-in for the AI: it "hears" the words it was given (for a song of that length), wherever they
+// fall in each piece.
+function mockHear(m, a, b) {
+  const secs = m.pcm.length / 16000, set = (mock.songs || []).find((x) => Math.abs(x.secs - secs) < 0.6);
+  const out = [];
+  for (const w of (set ? set.words : mock.words) || []) if (w.t >= a && w.t < b) out.push({ text: ' ' + w.w, timestamp: [w.t - a, Math.min(b, w.end) - a] });
+  return { chunks: out };
+}
+
+async function init(m) {
+  if (m.mock) { mock = m.mock; device = 'mock'; post({ type: 'ready', device, model: 'stand-in' }); return; }
+  try { T = await import(m.tjsUrl); }
+  catch (e) { post({ type: 'error', where: 'engine', message: 'the speech AI engine could not load (' + errText(e) + ')' }); return; }
+  try {
+    const env = T.env;
+    env.allowLocalModels = false;
+    if (m.hfHost) env.remoteHost = m.hfHost;
+    if (m.ortBase) env.backends.onnx.wasm.wasmPaths = m.ortBase;
+    env.backends.onnx.wasm.numThreads = 1; // a page opened from a file can't share memory between threads
+    const plan = m.plan;
+    device = plan.device;
+    let loaded = 0;
+    const files = new Map();
+    asr = await T.pipeline('automatic-speech-recognition', plan.id, {
+      revision: plan.rev, dtype: plan.dtype, device,
+      progress_callback: (p) => {
+        if (p.status === 'progress' && p.file) {
+          files.set(p.file, { loaded: p.loaded || 0, total: p.total || 0 });
+          let got = 0, total = 0;
+          for (const f of files.values()) { got += f.loaded; total += f.total; }
+          if (got - loaded > 262144 || got === total) { loaded = got; post({ type: 'load', got, total }); }
+        }
+      }
+    });
+    // With 16-bit graphics-card maths the AI's attention comes back as 16-bit numbers; word timing needs 32-bit ones.
+    const model = asr.model, orig = model && model._extract_token_timestamps;
+    if (orig) {
+      model._extract_token_timestamps = function (out, ...rest) {
+        if (out && Array.isArray(out.cross_attentions)) out.cross_attentions = out.cross_attentions.map((step) => step.map((t) => (t && t.type === 'float16' ? t.to('float32') : t)));
+        return orig.call(this, out, ...rest);
+      };
+    }
+    post({ type: 'ready', device, model: plan.id });
+  } catch (e) {
+    post({ type: 'error', where: device === 'webgpu' ? 'gpu' : 'model', message: errText(e) });
+  }
+}
+
+// One listen: the words the AI hears between a and b seconds, timed from a. Whisper reads 30 seconds at a time and
+// sometimes piles its last words at the end of that window, past the end of the sound: those share the time left.
+async function hear(m, a, b) {
+  let r;
+  if (mock) { r = mockHear(m, a, b); if (mock.delay) await new Promise((res) => setTimeout(res, mock.delay)); }
+  else {
+    const pcm = m.pcm.subarray(Math.max(0, Math.floor(a * 16000)), Math.min(m.pcm.length, Math.ceil(b * 16000)));
+    r = await asr(pcm, { return_timestamps: 'word', chunk_length_s: 30, stride_length_s: 5, language: m.language || 'en', task: 'transcribe' });
+  }
+  const len = b - a, ws = [];
+  for (const c of r.chunks || []) {
+    const ts = c.timestamp || [];
+    if (ts[0] == null || !isFinite(ts[0])) continue;
+    ws.push({ text: c.text, t: Math.max(0, ts[0]), end: ts[1] == null || !isFinite(ts[1]) ? null : ts[1] });
+  }
+  const k = ws.findIndex((w) => w.t >= len - 0.05);
+  if (k >= 0) {
+    const tail = ws.slice(k), prev = ws[k - 1];
+    const start = prev ? Math.min(len - 0.05 * tail.length, prev.end != null ? prev.end : prev.t + 0.2) : 0;
+    const step = Math.max(0.02, (len - Math.max(0, start)) / tail.length);
+    tail.forEach((w, j) => { w.t = Math.max(0, start) + j * step; w.end = w.t + step; });
+  }
+  for (const w of ws) if (w.end != null && w.end > len) w.end = len;
+  return ws;
+}
+// Stretches with voice that no word covers: the AI sometimes skips part of a window, so those get a second listen.
+function skipped(ws, a, b, mask, frame) {
+  if (!mask) return [];
+  const cov = ws.map((w) => [a + w.t - 0.6, a + (w.end != null ? w.end : w.t + 0.3) + 0.6]);
+  const runs = [];
+  let s = -1, last = -1;
+  const f0 = Math.ceil(a / frame), f1 = Math.min(mask.length - 1, Math.floor(b / frame));
+  for (let f = f0; f <= f1; f++) {
+    const t = f * frame, on = mask[f] && !cov.some(([x, y]) => t >= x && t <= y);
+    if (on) { if (s < 0) s = f; last = f; }
+    else if (s >= 0 && (f - last) * frame > 0.8) { runs.push([s, last]); s = -1; }
+  }
+  if (s >= 0) runs.push([s, last]);
+  return runs.map(([x, y]) => [Math.max(a, x * frame - 0.3), Math.min(b, (y + 1) * frame + 0.3)]).filter(([x, y]) => y - x >= 3);
+}
+
+async function words(m) {
+  cancelled = false;
+  const out = [], t0 = performance.now();
+  let heard = 0, again = 0;
+  for (let k = 0; k < m.regions.length; k++) {
+    if (cancelled) { post({ type: 'error', id: m.id, cancelled: true, message: 'cancelled' }); return; }
+    const [a, b] = m.regions[k];
+    let ws;
+    try {
+      ws = (await hear(m, a, b)).map((w) => Object.assign(w, { t: w.t + a, end: w.end == null ? null : w.end + a }));
+      if (!cancelled) {
+        const gaps = skipped(ws, a, b, m.mask, m.frame || 0.02).slice(0, 2); // (a listen costs a whole window: two at most)
+        for (const [ga, gb] of gaps) {
+          again++;
+          const more = (await hear(m, ga, gb)).map((w) => Object.assign(w, { t: w.t + ga, end: w.end == null ? null : w.end + ga }))
+            .filter((w) => w.t >= ga && w.t < gb && !ws.some((x) => w.t < (x.end != null ? x.end : x.t + 0.2) && (w.end != null ? w.end : w.t + 0.2) > x.t));
+          ws = ws.concat(more).sort((x, y) => x.t - y.t);
+        }
+      }
+    } catch (e) { post({ type: 'error', id: m.id, where: device === 'webgpu' ? 'gpu' : 'run', message: errText(e) }); return; }
+    for (const w of ws) out.push({ text: w.text, timestamp: [w.t, w.end] });
+    heard += b - a;
+    post({ type: 'progress', id: m.id, frac: (k + 1) / m.regions.length, done: k + 1, total: m.regions.length, heard, ms: performance.now() - t0 }); // (time left goes by pieces: each costs about one listen)
+  }
+  post({ type: 'words', id: m.id, chunks: out, ms: performance.now() - t0, again });
+}
+
+self.onmessage = (e) => {
+  const m = e.data;
+  if (m.type === 'cancel') cancelled = true;
+  else if (m.type === 'init') init(m);
+  else if (m.type === 'words') words(m);
+};
+</script>
+
 <script type="text/plain" id="src-worker">
 // Track analysis: waveform data and tempo (BPM + where the first beat lands).
 self.onmessage = (e) => {
@@ -1438,15 +2140,22 @@ function tempo(x, sr) {
         <input type="range" id="tempo${n}" min="0" max="1000" value="500" title="Tempo: up = slower, down = faster">
       </div>
     </div>
+    <div class="lyr" id="lyr${n}">
+      <div class="lyrhead"><span class="plab">LYRICS</span><span class="lyrmsg" id="lyrMsg${n}"></span>
+        <button id="lyrWords${n}" hidden title="Let the speech AI listen to the vocals and time every word">⏱ Time words</button>
+        <button id="lyrBig${n}" title="Big lyrics view (Y)" disabled>⤢ Big view</button></div>
+      <div class="lyrlines" id="lyrLines${n}"></div>
+    </div>
     <div class="help">Pads: <b>HOT CUE</b> sets and plays cue points (SHIFT + pad deletes), <b>BEAT LOOP</b> loops, <b>BEAT JUMP</b> jumps, <b>SAMPLER</b> plays ${n === 1 ? 'drum rows 1–8 from the beat maker' : 'soundboard pads R1–R8 from the beat maker'}.
       <b>KEYBOARD</b> (SHIFT + HOT CUE) switches the parts of a split song: pads 1–4 vocals, drums, bass, melody (SHIFT + pad: only that part), 5 acapella, 6 instrumental, 7 drums + bass, 8 all.
-      Touch the top of the jog wheel to scratch; turn the edge to nudge. <b>KEY</b> keeps the key when you change the tempo.</div>`;
+      Touch the top of the jog wheel to scratch; turn the edge to nudge. <b>KEY</b> keeps the key when you change the tempo.
+      <b>LYRICS</b>: click a word to jump there, drag across words to loop them; <kbd>Y</kbd> opens the big view.</div>`;
   }
   $('deck1').innerHTML = deckHTML(1);
   $('deck2').innerHTML = deckHTML(2);
 
   // ---------- settings
-  const settings = Object.assign({ outputId: 'default', tempoRange: 0.10, tempoFlip: false, vinyl: true, hpMix: 0.25, masterVol: 0.9, keylock: [true, true], cleanVocals: true },
+  const settings = Object.assign({ outputId: 'default', tempoRange: 0.10, tempoFlip: false, vinyl: true, hpMix: 0.25, masterVol: 0.9, keylock: [true, true], cleanVocals: true, timeWords: true, lyricsOnline: true },
     safeJSON(localStorage.getItem('fudprn.settings')));
   if (!Array.isArray(settings.keylock)) settings.keylock = [true, true];
   function saveSettings() { try { localStorage.setItem('fudprn.settings', JSON.stringify(settings)); } catch (e) { /* ignore */ } }
@@ -1462,14 +2171,18 @@ function tempo(x, sr) {
   const PRESETS = { acapella: [true, false, false, false], instrumental: [false, true, true, true], beat: [false, true, true, false], all: [true, true, true, true] };
   const CLEAN_STRENGTH = 2; // how hard "Clean vocals" turns down melody leaking into the vocals (JD's pick: "cleanest")
   const Split = { worker: null, ready: null, backend: '', gpuName: '', queue: [], status: new Map(), have: new Set(), clean: new Set(), running: false, job: null, jobId: 0,
-    initJob: null, idleTimer: 0, noGpu: false, okDownload: false, cancelled: false, ui: null, offer: null, retry: null, abort: null, done: 0, cleaned: 0, where: '' };
+    initJob: null, idleTimer: 0, noGpu: false, okDownload: false, cancelled: false, ui: null, offer: null, retry: null, abort: null, done: 0, cleaned: 0, timed: 0, where: '' };
+  // timed lyrics (step 6; the code is after song splitting)
+  const Lyr = { worker: null, ready: null, initJob: null, job: null, jobId: 0, plan: null, planKey: '', device: '', noGpu: false, okDownload: false,
+    pending: [], force: new Set(), info: new Map(), net: Promise.resolve(), netLast: 0, netUntil: 0, broken: '',
+    panelDeck: null, userScroll: 0, drag: null, editing: null, findFor: null, results: null };
 
   // ---------- small IndexedDB store
   const DB = (() => {
     let opening = null;
     const open = () => opening || (opening = new Promise((res, rej) => {
-      const q = indexedDB.open('fudprn-dj', 2);
-      q.onupgradeneeded = () => { ['kv', 'tracks', 'cues', 'parts', 'models'].forEach((s) => { if (!q.result.objectStoreNames.contains(s)) q.result.createObjectStore(s); }); };
+      const q = indexedDB.open('fudprn-dj', 3);
+      q.onupgradeneeded = () => { ['kv', 'tracks', 'cues', 'parts', 'models', 'lyrics'].forEach((s) => { if (!q.result.objectStoreNames.contains(s)) q.result.createObjectStore(s); }); };
       q.onblocked = () => toast('Close the app\'s other tabs so this one can update its storage.', 9000);
       q.onsuccess = () => res(q.result);
       q.onerror = () => rej(q.error);
@@ -2637,7 +3350,7 @@ function tempo(x, sr) {
       parts: { ready: false, loading: false, on: [true, true, true, true] } });
     updateTempo(d);
     d.loading = false;
-    { const k = String(key).split('|'); loadParts(d, item, +k[k.length - 2] || 0); }
+    { const k = String(key).split('|'), size = +k[k.length - 2] || 0; loadParts(d, item, size); loadLyrics(d, item, size); }
     $('title' + d.id).classList.remove('loading');
     const saved = await DB.get('cues', key);
     if (saved) { d.cue = saved.cue || 0; if (Array.isArray(saved.hot)) d.hot = saved.hot.slice(0, 8).concat(Array(8).fill(null)).slice(0, 8); }
@@ -2655,7 +3368,7 @@ function tempo(x, sr) {
       if (!saved || !saved.cue) { if (r.bpm && Math.abs(posNow(d)) < 0.001 && !d.playing) { d.cue = r.firstBeat; seek(d, d.cue); } }
       item.bpm = r.bpm; item.duration = r.duration;
       const cached = (await DB.get('tracks', key)) || {};
-      DB.set('tracks', key, Object.assign(cached, { title: item.title, artist: item.artist, bpm: r.bpm, firstBeat: r.firstBeat, duration: r.duration }));
+      DB.set('tracks', key, Object.assign(cached, { title: item.title, artist: item.artist, album: item.album || '', bpm: r.bpm, firstBeat: r.firstBeat, duration: r.duration }));
       renderList();
     }
     d.overviewDirty = true;
@@ -2708,7 +3421,10 @@ function tempo(x, sr) {
     updateTempo(d, true);
     ledsForDeck(d);
   }
-  function setKbDeck(d) { kbDeck = d; decks.forEach((x) => $('deck' + x.id).classList.toggle('kb', x === d)); }
+  function setKbDeck(d) {
+    kbDeck = d; decks.forEach((x) => $('deck' + x.id).classList.toggle('kb', x === d));
+    if (!$('lyrPanel').hidden && Lyr.panelDeck !== d) { Lyr.panelDeck = d; buildPanel(); } // the big lyrics view shows that deck
+  }
 
   // ---------- waveforms
   function fitCanvas(cv) {
@@ -2825,6 +3541,7 @@ function tempo(x, sr) {
       drawZoom(d);
       drawOverview(d);
       const p = posNow(d);
+      lyrFrame(d, p);
       $('elapsed' + d.id).textContent = fmt(p);
       $('remain' + d.id).textContent = '-' + fmt((d.duration || 0) - p);
       if (d.ch) {
@@ -3060,7 +3777,7 @@ function tempo(x, sr) {
   showFsTip();
 
   // ---------- library
-  const Lib = { items: [], view: [], sel: 0, dir: null, sort: 'title', asc: true, query: '', loadingTags: 0 };
+  const Lib = { items: [], view: [], sel: 0, dir: null, sort: 'title', asc: true, query: '', loadingTags: 0, side: null }; // side: .lrc files from the basic folder picker
   const ROW_H = 30;
   const listEl = $('list'), spacer = $('spacer');
 
@@ -3085,7 +3802,7 @@ function tempo(x, sr) {
   }
 
   async function scanDir(dir) {
-    Lib.dir = dir;
+    Lib.dir = dir; Lib.side = null;
     $('libStatus').textContent = 'Looking for songs…';
     const items = [];
     for await (const f of walk(dir, '')) {
@@ -3104,6 +3821,7 @@ function tempo(x, sr) {
     $('libStatus').textContent = items.length ? '' : 'No songs found in that folder.';
     readTagsInBackground();
     refreshHave();
+    refreshLyrInfo();
   }
 
   function refreshView() {
@@ -3146,11 +3864,12 @@ function tempo(x, sr) {
         pb.className = 'pbadge' + (ps ? (ps.st === 'error' ? ' err' : ' busy') : '');
         const raw = !ps && needsClean(it);
         pb.textContent = !ps ? (raw ? '✂ raw vocals' : '✂ parts') : ps.st === 'error' ? '✂ failed' : ps.st === 'queued' ? '✂ waiting'
-          : ps.st === 'splitting' || ps.st === 'cleaning' ? `✂ ${Math.round(ps.frac * 100)}%` : '✂ …';
+          : ps.st === 'splitting' || ps.st === 'cleaning' ? `✂ ${Math.round(ps.frac * 100)}%` : ps.st === 'words' ? `⏱ ${Math.round((ps.frac || 0) * 100)}%` : '✂ …';
         pb.title = !ps ? (raw ? "Split before Clean vocals: ✂ Split or Split all cleans the vocals (a few seconds, no AI)" : 'Split into vocals, drums, bass and melody')
-          : ps.st === 'error' ? 'Splitting failed: ' + (ps.msg || '') : ps.st === 'cleaning' ? 'Cleaning the vocals' : 'Splitting';
+          : ps.st === 'error' ? 'Splitting failed: ' + (ps.msg || '') : ps.st === 'cleaning' ? 'Cleaning the vocals' : ps.st === 'words' ? 'Timing the words' : 'Splitting';
         row.firstChild.append(pb);
       }
+      if ((Lyr.info.get(it.path) || {}).words) { const lb = document.createElement('span'); lb.className = 'lbadge'; lb.textContent = '♪'; lb.title = 'Lyrics with every word timed'; row.firstChild.append(lb); }
       row.title = it.path;
       frag.append(row);
     }
@@ -3196,7 +3915,7 @@ function tempo(x, sr) {
     const end = Math.min(b.length, 10 + size);
     if (flags & 0x40) { const ext = ver === 4 ? (((b[p] & 0x7F) << 21) | ((b[p + 1] & 0x7F) << 14) | ((b[p + 2] & 0x7F) << 7) | (b[p + 3] & 0x7F)) : ((b[p] << 24) | (b[p + 1] << 16) | (b[p + 2] << 8) | b[p + 3]) + 4; p += ext; }
     const out = {};
-    const want = ver === 2 ? { TT2: 'title', TP1: 'artist', TBP: 'bpm', TKE: 'key' } : { TIT2: 'title', TPE1: 'artist', TBPM: 'bpm', TKEY: 'key' };
+    const want = ver === 2 ? { TT2: 'title', TP1: 'artist', TAL: 'album', TBP: 'bpm', TKE: 'key' } : { TIT2: 'title', TPE1: 'artist', TALB: 'album', TBPM: 'bpm', TKEY: 'key' };
     while (p + (ver === 2 ? 6 : 10) <= end) {
       let id, fs, hdr;
       if (ver === 2) { id = String.fromCharCode(b[p], b[p + 1], b[p + 2]); fs = (b[p + 3] << 16) | (b[p + 4] << 8) | b[p + 5]; hdr = 6; }
@@ -3228,7 +3947,7 @@ function tempo(x, sr) {
           const s = td.decode(b.subarray(q, q + l)); q += l;
           const eq = s.indexOf('='); if (eq < 0) continue;
           const name = s.slice(0, eq).toUpperCase(), val = s.slice(eq + 1).trim();
-          if (name === 'TITLE') out.title = val; else if (name === 'ARTIST') out.artist = val;
+          if (name === 'TITLE') out.title = val; else if (name === 'ARTIST') out.artist = val; else if (name === 'ALBUM') out.album = val;
           else if (name === 'BPM' || name === 'TBPM') out.bpm = val; else if (name === 'INITIALKEY' || name === 'KEY') out.key = val;
         }
         return out;
@@ -3277,13 +3996,14 @@ function tempo(x, sr) {
           const file = it.file || await it.handle.getFile();
           const key = `${it.path}|${file.size}|${file.lastModified}`;
           const cached = await DB.get('tracks', key);
-          if (cached) Object.assign(it, { title: cached.title || it.title, artist: cached.artist != null ? cached.artist : it.artist, bpm: cached.bpm || it.bpm, duration: cached.duration || it.duration });
+          if (cached && 'album' in cached) Object.assign(it, { title: cached.title || it.title, artist: cached.artist != null ? cached.artist : it.artist, album: cached.album || '', bpm: cached.bpm || it.bpm, duration: cached.duration || it.duration });
           else {
             const t = await readTags(file);
             if (t.title) it.title = t.title;
             if (t.artist) it.artist = t.artist;
+            if (t.album) it.album = t.album;
             const bpm = parseFloat(t.bpm); if (bpm > 40 && bpm < 250) it.bpm = bpm;
-            DB.set('tracks', key, { title: it.title, artist: it.artist, bpm: it.bpm || null });
+            DB.set('tracks', key, Object.assign(cached || {}, { title: it.title, artist: it.artist, album: it.album || '', bpm: it.bpm || null }));
           }
           it.tagged = true;
         } catch (e) { /* unreadable file: keep the file name */ }
@@ -3311,6 +4031,8 @@ function tempo(x, sr) {
   }
   $('dirInput').addEventListener('change', (e) => {
     const files = [...e.target.files].filter((f) => AUDIO_RE.test(f.name) && (f.webkitRelativePath || '').split('/')[1] !== 'Stems');
+    Lib.dir = null; Lib.side = new Map();
+    [...e.target.files].forEach((f) => { if (/\.lrc$/i.test(f.name)) Lib.side.set((f.webkitRelativePath || f.name).toLowerCase(), f); });
     setItems(files.map((f) => makeItem(f.name, f.webkitRelativePath || f.name, { file: f })));
     $('btnRescan').hidden = true;
   });
@@ -3565,14 +4287,16 @@ function tempo(x, sr) {
   $('startOverlay').onclick = () => startAudio();
   document.addEventListener('pointerdown', () => startAudio(), { capture: true });
 
-  const typing = () => { const a = document.activeElement; return a && (a.tagName === 'INPUT' && /text|search|number/.test(a.type)); };
+  const typing = () => { const a = document.activeElement; return a && ((a.tagName === 'INPUT' && /text|search|number/.test(a.type)) || a.tagName === 'TEXTAREA'); };
   document.addEventListener('keydown', (e) => {
     startAudio();
     if (typing()) { if (e.key === 'Escape' || e.key === 'ArrowDown') { listEl.focus(); e.preventDefault(); } return; }
     if (Beat.active) { bmKey(e); return; }
     if (e.repeat && !['ArrowUp', 'ArrowDown'].includes(e.key)) return;
     const d = kbDeck;
-    if (e.key === 'Tab') { e.preventDefault(); setKbDeck(other(d)); }
+    if (e.key === 'Escape' && !$('lyrPanel').hidden) { e.preventDefault(); closeLyrics(); }
+    else if (e.code === 'KeyY') { if ($('lyrPanel').hidden) openLyrics(d); else closeLyrics(); }
+    else if (e.key === 'Tab') { e.preventDefault(); setKbDeck(other(d)); }
     else if (e.code === 'Space') { e.preventDefault(); playPress(d); }
     else if (e.code === 'KeyC') cueDown(d);
     else if (/^Digit[1-8]$/.test(e.code)) hotDown(d, +e.code.slice(5) - 1, e.shiftKey);
@@ -4652,13 +5376,13 @@ function tempo(x, sr) {
       } catch (e) { /* no Stems folder yet */ }
     }
     Split.have = have; Split.clean = clean;
-    renderList(); decks.forEach(paintParts);
+    renderList(); decks.forEach(paintParts); decks.forEach(paintLyrHead);
   }
 
   // ---- the queue
   async function splitSongs(items, fromClick) {
     if (fromClick) await askWrite(); // asks for permission to save into the music folder while the click still counts
-    items = items.filter((it) => it && !splitting(it) && (!Split.have.has(it.path) || needsClean(it)));
+    items = items.filter((it) => it && !splitting(it) && (!Split.have.has(it.path) || needsClean(it) || needsWords(it)));
     if (!items.length) return 0;
     const needModel = items.some((it) => !Split.have.has(it.path)); // cleaning alone needs no AI model
     if (needModel && !Split.ready && !Split.okDownload && !(await modelCached())) { offerModel(items); return 0; }
@@ -4676,19 +5400,21 @@ function tempo(x, sr) {
     if (Split.running) return;
     Split.running = true;
     clearTimeout(Split.idleTimer);
-    Split.done = 0; Split.cleaned = 0; Split.where = '';
+    Split.done = 0; Split.cleaned = 0; Split.timed = 0; Split.where = '';
+    clearTimeout(Lyr.idleTimer); Lyr.broken = ''; // (a speech AI that couldn't start gets another try)
     splitUI({ text: 'Getting ready to split…', frac: null, buttons: ['splitCancel'] }); // replaces any earlier "Done" message
     let stopped = false;
     while (Split.queue.length && !stopped) {
       const item = Split.queue[0];
       try {
-        if (Split.have.has(item.path)) { await runClean(item); Split.cleaned++; } // split before: only the vocals get cleaned
+        if (Split.have.has(item.path)) { if (needsClean(item)) { await runClean(item); Split.cleaned++; } } // split before: only the vocals get cleaned
         else {
           await ensureSplitter();
           if (Split.cancelled) { stopped = true; break; }
           await runSplit(item);
           Split.done++;
         }
+        if (needsWords(item) && !Split.cancelled) await wordsStep(item); // then the speech AI times the words
       } catch (e) {
         if (e.cancelled || Split.cancelled) { stopped = true; break; }
         if (e.where === 'run' && Split.backend === 'gpu') {
@@ -4724,11 +5450,14 @@ function tempo(x, sr) {
     Split.running = false; Split.cancelled = false;
     const where = Split.where === 'folder' ? ` The parts are in your “${Lib.dir.name}” folder, under Stems.` : Split.where === 'app' ? ' The parts are kept inside the app.' : '';
     const songs = (k) => `${k} song${k === 1 ? '' : 's'}`;
+    const offer = !stopped && Lyr.pending.length ? speechOfferText() : ''; // songs waiting for the speech AI's one-time download
+    const done = Split.done || Split.cleaned || Split.timed ? 'Done: ' + [Split.done ? `${songs(Split.done)} split into vocals, drums, bass and melody` : '', Split.cleaned ? `${songs(Split.cleaned)} with cleaner vocals` : '', Split.timed ? `${songs(Split.timed)} with every word timed` : ''].filter(Boolean).join(', ') + `.${Split.done || Split.cleaned ? where : ''}` : '';
     if (stopped) splitUI({ text: 'Splitting stopped.', frac: null, buttons: ['splitClose'] });
-    else if (Split.done || Split.cleaned) splitUI({ text: 'Done: ' + [Split.done ? `${songs(Split.done)} split into vocals, drums, bass and melody` : '', Split.cleaned ? `${songs(Split.cleaned)} with cleaner vocals` : ''].filter(Boolean).join(', ') + `.${where}`, frac: null, buttons: ['splitClose'] });
+    else if (done || offer) splitUI({ text: [done, offer].filter(Boolean).join(' '), frac: null, buttons: offer ? ['lyrGo', 'splitClose'] : ['splitClose'] });
     else splitUI(null);
     paintSplit();
     Split.idleTimer = setTimeout(() => { if (!Split.running) stopSplitter(); }, 90000); // give the memory back when idle
+    Lyr.idleTimer = setTimeout(() => { if (!Split.running) stopSpeech(); }, 90000);
   }
   const MAX_SPLIT_MIN = 20;
   async function runSplit(item) {
@@ -4797,6 +5526,8 @@ function tempo(x, sr) {
     Split.cancelled = true;
     if (Split.abort) Split.abort.abort();
     if (Split.worker) Split.worker.postMessage({ type: 'cancel' });
+    if (Lyr.worker) Lyr.worker.postMessage({ type: 'cancel' });
+    if (Lyr.initJob) stopSpeech(); // (a download in progress)
     Split.queue.splice(1).forEach((it) => Split.status.delete(it.path));
     splitUI({ text: 'Stopping…', frac: null });
   }
@@ -4812,8 +5543,8 @@ function tempo(x, sr) {
     $('splitProg').hidden = o.frac == null;
     $('splitFill').style.width = Math.round((o.frac || 0) * 1000) / 10 + '%';
     const btns = o.buttons || (Split.running ? ['splitCancel'] : []);
-    ['splitGo', 'splitFile', 'splitRetry', 'splitCancel', 'splitClose'].forEach((b) => { $(b).hidden = !btns.includes(b); });
-    $('splitClose').textContent = btns.includes('splitGo') || btns.includes('splitRetry') ? 'Not now' : 'OK';
+    ['splitGo', 'lyrGo', 'splitFile', 'splitRetry', 'splitCancel', 'splitClose'].forEach((b) => { $(b).hidden = !btns.includes(b); });
+    $('splitClose').textContent = btns.includes('splitGo') || btns.includes('lyrGo') || btns.includes('splitRetry') ? 'Not now' : 'OK';
   }
   const mins = (ms) => (ms < 60000 ? 'under a minute' : `about ${Math.round(ms / 60000)} min`);
   function paintSplit() {
@@ -4825,6 +5556,11 @@ function tempo(x, sr) {
       if (s.st === 'reading') text = `Reading “${j.title}”…${more}`;
       else if (s.st === 'cleaning') text = `Cleaning the vocals of “${j.title}”: ${Math.round(s.frac * 100)}%${more}`;
       else if (s.st === 'saving') text = `Saving the parts of “${j.title}”…${more}`;
+      else if (s.st === 'words') {
+        const on = Lyr.device === 'webgpu' ? ' on your graphics card' : Lyr.device === 'wasm' ? ' on the processor' : '';
+        const left = s.done && s.total ? (s.ms / s.done) * (s.total - s.done) : 0;
+        text = `Timing the words of “${j.title}”${on}: ${Math.round((s.frac || 0) * 100)}%${s.done ? ' · ' + mins(left) + ' left' : ''}${more}`;
+      }
       else {
         const left = s.done ? (s.ms / s.done) * (s.total - s.done) : 0;
         text = `Splitting “${j.title}” ${where}: ${Math.round(s.frac * 100)}%${s.done ? ' · ' + mins(left) + ' left' : ''}${more}`;
@@ -4834,9 +5570,10 @@ function tempo(x, sr) {
     }
     const chip = $('splitChip');
     chip.hidden = !Split.running;
-    if (Split.running && s) chip.textContent = `✂ ${s.st === 'splitting' ? Math.round(s.frac * 100) + '%' : '…'}${Split.queue.length > 1 ? ' +' + (Split.queue.length - 1) : ''}`;
+    if (Split.running && s) chip.textContent = `${s.st === 'words' ? '⏱' : '✂'} ${s.st === 'splitting' || s.st === 'words' ? Math.round((s.frac || 0) * 100) + '%' : '…'}${Split.queue.length > 1 ? ' +' + (Split.queue.length - 1) : ''}`;
     renderList();
     decks.forEach(paintParts);
+    decks.forEach(paintLyrHead);
   }
   function paintParts(d) {
     const p = partsOf(d), n = d.id, s = splitting(d.track);
@@ -4848,7 +5585,7 @@ function tempo(x, sr) {
     $('pClean' + n).hidden = !p.ready || !!s || !needsClean(d.track);
     const note = $('pNote' + n);
     note.textContent = !d.track ? '' : p.loading ? 'Opening the parts…'
-      : s ? (s.st === 'queued' ? 'Waiting…' : s.st === 'splitting' ? `Splitting… ${Math.round(s.frac * 100)}%` : s.st === 'cleaning' ? `Cleaning the vocals… ${Math.round(s.frac * 100)}%` : 'Splitting…')
+      : s ? (s.st === 'queued' ? 'Waiting…' : s.st === 'splitting' ? `Splitting… ${Math.round(s.frac * 100)}%` : s.st === 'cleaning' ? `Cleaning the vocals… ${Math.round(s.frac * 100)}%` : s.st === 'words' ? `Timing the words… ${Math.round((s.frac || 0) * 100)}%` : 'Splitting…')
       : p.ready ? (needsClean(d.track) ? 'Vocals not cleaned yet' : '') : 'Not split yet';
   }
 
@@ -4912,17 +5649,18 @@ function tempo(x, sr) {
   $('btnSplit').onclick = () => {
     const it = selected();
     if (!it) { toast('Choose your music folder, then pick a song to split.'); return; }
-    if (Split.have.has(it.path) && !needsClean(it)) { toast(`“${it.title}” is already split. Load it on a deck to use its parts.`); return; }
+    if (Split.have.has(it.path) && !needsClean(it) && !needsWords(it)) { toast(`“${it.title}” is already split. Load it on a deck to use its parts.`); return; }
     splitSongs([it], true);
   };
   $('btnSplitAll').onclick = async () => {
     // your own recordings (Mixes) and exported beats (Beats) are left out; ✂ Split still splits one if you pick it
-    const todo = Lib.items.filter((it) => !splitting(it) && (!Split.have.has(it.path) || needsClean(it)) && !/^([^/]+\/)?(Mixes|Beats)\//.test(it.path));
+    const todo = Lib.items.filter((it) => !splitting(it) && (!Split.have.has(it.path) || needsClean(it) || needsWords(it)) && !/^([^/]+\/)?(Mixes|Beats)\//.test(it.path));
     if (!todo.length) { toast(Lib.items.length ? 'Every song is split already.' : 'Choose your music folder first.'); return; }
-    const toClean = todo.filter((it) => Split.have.has(it.path)).length, toSplit = todo.length - toClean;
+    const toClean = todo.filter((it) => Split.have.has(it.path) && needsClean(it)).length, toTime = todo.filter((it) => Split.have.has(it.path) && !needsClean(it)).length;
+    const toSplit = todo.length - toClean - toTime;
     const n = await splitSongs(todo, true);
     const songs = (k) => `${k} song${k === 1 ? '' : 's'}`;
-    if (n) toast([toSplit ? `${songs(toSplit)} waiting to be split` : '', toClean ? `${songs(toClean)} to get cleaner vocals` : ''].filter(Boolean).join(', ') + '. You can keep DJing while it works.', 6000);
+    if (n) toast([toSplit ? `${songs(toSplit)} waiting to be split` : '', toClean ? `${songs(toClean)} to get cleaner vocals` : '', toTime ? `${songs(toTime)} to get their words timed` : ''].filter(Boolean).join(', ') + '. You can keep DJing while it works.', 6000);
   };
   $('splitGo').onclick = () => { Split.okDownload = true; const items = Split.offer || []; Split.offer = null; splitUI(null); splitSongs(items, false); };
   $('splitRetry').onclick = () => { const items = Split.retry || []; Split.retry = null; splitUI(null); splitSongs(items, false); };
@@ -4949,7 +5687,768 @@ function tempo(x, sr) {
     toast(settings.cleanVocals ? `Songs you split from now on get cleaner vocals.${old ? ` ${old} song${old === 1 ? ' was' : 's were'} split before: Split all or ✂ Split cleans ${old === 1 ? 'it' : 'them'} (no AI needed).` : ''}`
       : "Songs you split from now on keep the vocals as the AI made them. Songs already cleaned stay cleaned.", 7000);
   });
-  $('splitClose').onclick = () => { Split.offer = Split.retry = null; splitUI(null); };
+  $('splitClose').onclick = () => { Split.offer = Split.retry = null; Lyr.pending.length = 0; splitUI(null); };
+
+  // ---------- lyrics (step 6)
+  // Lyrics come from, best first: an .lrc file next to the song, lyrics kept inside the song file, LRCLIB (a free online
+  // lyrics library) and the speech AI, which listens to a split song's vocals and times every word. They show under each
+  // deck and in a big view (Y): click a word to jump there, drag across words to loop them.
+  const LYR = new Function($('src-lyrics').textContent + '\nreturn { parseLRC, toLRC, isOurs, lyricsFromID3, lyricsFromComments, lrcFromLyricsfile, speechRegions, cleanAIWords, linesFromWords, alignWords, lrcStamp };')();
+  const LRCLIB = (window.FUD_LRCLIB || 'https://lrclib.net').replace(/\/$/, ''); // (the tests point it elsewhere, or 'off')
+  const LRCLIB_CLIENT = 'Fud Prn DJ v0.6.0 (https://github.com/Mad-Samurai/fudprn)'; // LRCLIB asks apps to name themselves
+  const TJS_URL = window.FUD_TJS_URL || 'https://cdn.jsdelivr.net/npm/@huggingface/transformers@4.4.0/dist/transformers.min.js';
+  // The speech AI at fixed versions: large-v3 turbo on a graphics card, the smaller "small" model on the processor.
+  const WHISPER_TURBO = { id: 'onnx-community/whisper-large-v3-turbo_timestamped', rev: 'b3f77bf9a8c4d5ea3415827033d1ffea7955fd9a', name: 'Whisper large-v3 turbo' };
+  const WHISPER_SMALL = { id: 'onnx-community/whisper-small_timestamped', rev: '65caa70f294b46e1c33ff820aae6b16d048ab818', name: 'Whisper small' };
+  const SPEECH_PLANS = {
+    gpu16: Object.assign({ dtype: { encoder_model: 'q4f16', decoder_model_merged: 'q4f16' }, device: 'webgpu', mb: 540 }, WHISPER_TURBO),
+    gpu: Object.assign({ dtype: { encoder_model: 'q4', decoder_model_merged: 'q4' }, device: 'webgpu', mb: 725 }, WHISPER_TURBO),
+    cpu: Object.assign({ dtype: { encoder_model: 'q8', decoder_model_merged: 'q8' }, device: 'wasm', mb: 240 }, WHISPER_SMALL)
+  };
+  const lyrKey = (path, size) => `${path}|${size}`;
+  const lrcPathOf = (path) => path.replace(/\.[^./]+$/, '') + '.lrc';
+  const lrcMeta = (item, secs) => ({ ti: item.title, ar: item.artist, al: item.album, length: secs || item.duration || 0 });
+  const r2 = (x) => Math.round(x * 100) / 100;
+  const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+  const SOURCE_NAMES = { file: 'your .lrc file', tag: 'the song file', lrclib: 'LRCLIB', paste: 'lyrics you pasted', app: 'an .lrc file the app saved' };
+  function sourceText(src, edited) {
+    if (!src) return '';
+    const [base, ai] = src.split('+');
+    const s = base === 'ai' ? 'Heard by the speech AI' : ai ? `From ${SOURCE_NAMES[base] || base}, every word timed by the speech AI` : `From ${SOURCE_NAMES[base] || base}`;
+    return s + (edited ? ' · fixed by you' : '');
+  }
+
+  // ---- the stored record for a song (IndexedDB "lyrics", keyed by path and size)
+  //   lrc: the lyrics as LRC text (timed) · text: untimed lyrics · source: where they came from (see SOURCE_NAMES)
+  //   words: every word has a time · ai: what the speech AI heard, [word, start, end] · heard: when it listened
+  //   base: the lyrics the AI's words were matched to · side: the user's own .lrc file the lyrics came from
+  //   checked / notFound: the last online lookup
+  async function getRec(item, size) { return Object.assign({ song: item.path, size }, (await DB.get('lyrics', lyrKey(item.path, size))) || {}); }
+  async function putRec(rec) {
+    try { await DB.put('lyrics', lyrKey(rec.song, rec.size), rec); } catch (e) { toast("The browser couldn't keep the lyrics. Is the disk nearly full?", 6000); }
+    noteLyrInfo(rec);
+  }
+  function noteLyrInfo(rec) {
+    if (!rec || !rec.song) return;
+    Lyr.info.set(rec.song, { words: !!rec.words, heard: !!rec.heard || !!rec.noVoice || (!!rec.words && !/ai/.test(rec.source || '')) });
+  }
+  async function refreshLyrInfo() {
+    const m = new Map();
+    try { (await DB.all('lyrics')).forEach((r) => { if (r && r.song) m.set(r.song, { words: !!r.words, heard: !!r.heard || !!r.noVoice || (!!r.words && !/ai/.test(r.source || '')) }); }); } catch (e) { /* none */ }
+    Lyr.info = m;
+    renderList(); decks.forEach(paintLyrHead);
+  }
+  // A split song whose words the AI hasn't timed yet (and whose lyrics don't have word times from elsewhere).
+  function needsWords(item) {
+    if (!item || !Split.have.has(item.path)) return false;
+    if (Lyr.force.has(item.path)) return true;
+    const i = Lyr.info.get(item.path);
+    return !!settings.timeWords && !(i && i.heard);
+  }
+  function gotFromRec(rec) {
+    const txt = rec && (rec.lrc || rec.text);
+    if (!txt) return null;
+    const lyrics = LYR.parseLRC(txt);
+    return lyrics.lines.length ? { lyrics, source: rec.source || '', words: !!lyrics.words, edited: !!rec.edited, rec } : null;
+  }
+  // The lyrics the AI's words get matched to: the user's own file, or what an earlier match started from.
+  function baseOf(got, rec) {
+    if (got && got.source === 'file') return got;
+    if (rec && rec.base && (rec.base.lrc || rec.base.text)) { const lyrics = LYR.parseLRC(rec.base.lrc || rec.base.text); if (lyrics.lines.length) return { lyrics, source: rec.base.source, lrc: rec.base.lrc, text: rec.base.text }; }
+    if (got && got.lyrics && !/ai/.test(got.source)) return got;
+    return null;
+  }
+  // Times known lyrics with the AI's words. Matches under 35% (timed lyrics) or 50% (untimed) aren't used.
+  function rematch(lyrics, ai) {
+    if (!lyrics || !ai || !ai.length) return null;
+    const m = LYR.alignWords(lyrics, ai.map((x) => (Array.isArray(x) ? { w: x[0], t: x[1], end: x[2] } : x)));
+    if (!m.lyrics) return null;
+    return m.matched >= (lyrics.timed ? 0.35 : 0.5) ? m : Object.assign(m, { lyrics: null });
+  }
+
+  // ---- .lrc files next to songs
+  async function songFolder(item, home = Lib.dir) {
+    let dir = home;
+    for (const s of item.path.split('/').slice(0, -1)) dir = await dir.getDirectoryHandle(s);
+    return dir;
+  }
+  async function readSideLrc(item) {
+    const name = lrcPathOf(item.path).split('/').pop();
+    try {
+      let f = null;
+      if (item.handle && Lib.dir && Lib.dir.getDirectoryHandle) f = await (await (await songFolder(item)).getFileHandle(name)).getFile();
+      else if (Lib.side) f = Lib.side.get(lrcPathOf(item.path).toLowerCase()) || null;
+      if (!f || f.size > 2 * 1048576) return null;
+      const text = await f.text();
+      return { text, size: f.size, modified: f.lastModified, ours: LYR.isOurs(text) };
+    } catch (e) { return null; }
+  }
+  // Saves the app's lyrics as <song>.lrc next to the song, when the app may write there. The user's own .lrc files are
+  // never replaced without asking (replace: true comes from a button press that asked).
+  async function writeSideLrc(item, text, replace) {
+    if (!item.handle || !(await canWriteFolder(Lib.dir))) return 'no-access';
+    try {
+      const dir = await songFolder(item), name = lrcPathOf(item.path).split('/').pop();
+      let cur = null;
+      try { cur = await (await (await dir.getFileHandle(name)).getFile()).text(); } catch (e) { /* no file yet */ }
+      if (cur != null && !LYR.isOurs(cur) && !replace) return 'kept';
+      await writeFile(dir, name, new Blob([text], { type: 'text/plain;charset=utf-8' }));
+      return 'saved';
+    } catch (e) { return 'failed'; }
+  }
+
+  // ---- lyrics inside song files: MP3 (ID3 USLT and SYLT frames) and FLAC (Vorbis comments), read in small pieces
+  async function lyricsInFile(file) {
+    try {
+      const h = new Uint8Array(await file.slice(0, 10).arrayBuffer());
+      if (h[0] === 0x49 && h[1] === 0x44 && h[2] === 0x33) {
+        const size = ((h[6] & 0x7F) << 21) | ((h[7] & 0x7F) << 14) | ((h[8] & 0x7F) << 7) | (h[9] & 0x7F);
+        return LYR.lyricsFromID3(new Uint8Array(await file.slice(0, Math.min(10 + size, 32 * 1048576)).arrayBuffer()));
+      }
+      if (h[0] === 0x66 && h[1] === 0x4C && h[2] === 0x61 && h[3] === 0x43) {
+        let p = 4;
+        for (let k = 0; k < 64 && p + 4 <= file.size; k++) {
+          const b = new Uint8Array(await file.slice(p, p + 4).arrayBuffer());
+          const last = b[0] & 0x80, type = b[0] & 0x7F, len = (b[1] << 16) | (b[2] << 8) | b[3];
+          if (type === 4) return LYR.lyricsFromComments(new Uint8Array(await file.slice(p + 4, p + 4 + len).arrayBuffer()));
+          p += 4 + len;
+          if (last) break;
+        }
+      }
+    } catch (e) { /* unreadable */ }
+    return null;
+  }
+
+  // ---- LRCLIB: one request at a time, a little apart, as its rules ask
+  async function lrclib(path, params) {
+    if (LRCLIB === 'off') throw new Error('online lookups are off');
+    const run = Lyr.net.then(async () => {
+      const wait = Math.max(Lyr.netLast + 400, Lyr.netUntil) - Date.now();
+      if (wait > 0) await sleep(wait);
+      Lyr.netLast = Date.now();
+      const u = new URL(LRCLIB + path);
+      for (const [k, v] of Object.entries(params)) if (v != null && v !== '') u.searchParams.set(k, v);
+      const ctl = new AbortController(), timer = setTimeout(() => ctl.abort(), 15000);
+      let res;
+      try { res = await fetch(u.href, { headers: { 'Lrclib-Client': LRCLIB_CLIENT }, signal: ctl.signal }); }
+      catch (e) { throw new Error(ctl.signal.aborted ? 'LRCLIB took too long to answer' : "couldn't reach LRCLIB (is the internet connected?)"); }
+      finally { clearTimeout(timer); }
+      if (res.status === 429 || res.status === 503) {
+        const s = parseFloat(res.headers.get('Retry-After')) || 20; // (the browser may hide the header: wait 20 s then)
+        Lyr.netUntil = Date.now() + s * 1000 * (1 + Math.random() * 0.3);
+        throw Object.assign(new Error('LRCLIB is busy, try again in a minute'), { busy: true });
+      }
+      if (res.status === 404) return null;
+      if (!res.ok) throw new Error(`LRCLIB answered with error ${res.status}`);
+      return res.json();
+    });
+    Lyr.net = run.catch(() => {});
+    return run;
+  }
+  function fromLrclib(r) { // a record -> { lrc } | { text } | { instrumental }, the best it has
+    if (!r) return null;
+    if (r.instrumental && !r.plainLyrics && !r.syncedLyrics) return { instrumental: true };
+    if (r.hasWordSync && r.lyricsfile) { const lrc = LYR.lrcFromLyricsfile(r.lyricsfile); if (lrc) return { lrc }; }
+    if (r.syncedLyrics && r.syncedLyrics.trim()) return { lrc: r.syncedLyrics };
+    if (r.plainLyrics && r.plainLyrics.trim()) return { text: r.plainLyrics };
+    return null;
+  }
+  const lrclibRank = (r, secs) => (r.instrumental ? 1 : 0) + (r.plainLyrics ? 2 : 0) + (r.syncedLyrics ? 4 : 0) + (r.hasWordSync ? 8 : 0) - (secs && r.duration ? Math.abs(r.duration - secs) / 3 : 0);
+  const cleanTitle = (t) => String(t || '').replace(/\s*[([][^)\]]*[)\]]/g, ' ').replace(/\s+(ft\.?|feat\.?|featuring|prod\.?|produced by)\s.*$/i, '').replace(/\s+/g, ' ').trim();
+  // Looks a song up by title and artist, and keeps the best record within 3 s of its length (word times first, then
+  // line times). Songs without an artist (from tags or "Artist - Title" file names) aren't looked up automatically:
+  // a title alone matches too many other songs.
+  async function lookupOnline(item, secs) {
+    if (!item.title || !item.artist) return { skipped: true };
+    for (const t of [...new Set([item.title, cleanTitle(item.title)])].filter(Boolean)) {
+      const list = await lrclib('/api/search', { track_name: t, artist_name: item.artist });
+      const ok = (Array.isArray(list) ? list : []).filter((x) => x && fromLrclib(x) && !(secs && x.duration && Math.abs(x.duration - secs) > 3));
+      ok.sort((a, b) => lrclibRank(b, secs) - lrclibRank(a, secs));
+      if (ok.length) return { r: ok[0], got: fromLrclib(ok[0]) };
+    }
+    return { notFound: true };
+  }
+
+  // ---- everything known about a song's lyrics, best first: { lyrics, source, words, rec, side } or null
+  async function findLyrics(item, file, opt = {}) {
+    const rec = await getRec(item, file.size), side = await readSideLrc(item);
+    const say = opt.stage || (() => {});
+    let got = null;
+    if (side && !side.ours) {
+      const same = rec.side && rec.side.size === side.size && rec.side.modified === side.modified;
+      if (same && rec.lrc) got = gotFromRec(rec);
+      else {
+        const lyrics = LYR.parseLRC(side.text);
+        if (lyrics.lines.length) {
+          got = { lyrics, source: 'file', words: !!lyrics.words, lrc: side.text };
+          const m = rec.ai && rec.ai.length ? rematch(lyrics, rec.ai) : null; // the AI listened before: time this file's words now
+          Object.assign(rec, { side: { size: side.size, modified: side.modified }, base: { lrc: lyrics.timed ? side.text : null, text: lyrics.timed ? null : side.text, source: 'file' }, edited: false });
+          if (m && m.lyrics) { Object.assign(rec, { lrc: LYR.toLRC(m.lyrics, lrcMeta(item, opt.secs)), text: null, source: 'file+ai', words: true, matched: m.matched }); got = gotFromRec(rec); }
+          else Object.assign(rec, { lrc: lyrics.timed ? side.text : null, text: lyrics.timed ? null : side.text, source: 'file', words: !!lyrics.words });
+          await putRec(rec);
+        }
+      }
+    }
+    if (!got && (rec.lrc || rec.text)) got = gotFromRec(rec);
+    if (!got && side && side.ours) { const lyrics = LYR.parseLRC(side.text); if (lyrics.lines.length) got = { lyrics, source: 'app', words: !!lyrics.words }; }
+    if (!got) {
+      const t = await lyricsInFile(file);
+      if (t) { const lyrics = LYR.parseLRC(t.lrc || t.text); if (lyrics.lines.length) got = { lyrics, source: 'tag', words: !!lyrics.words, lrc: t.lrc, text: t.text }; }
+    }
+    const fresh = rec.checked && Date.now() - Date.parse(rec.checked) < 14 * 864e5;
+    if ((!got || !got.lyrics.timed) && opt.online !== false && settings.lyricsOnline && !fresh && !(rec.lrclibId && !got)) {
+      say('Looking up lyrics online…');
+      try {
+        const o = await lookupOnline(item, opt.secs);
+        if (!o.skipped) {
+          rec.checked = new Date().toISOString();
+          if (o.got && o.got.instrumental) Object.assign(rec, { instrumental: true, notFound: false, lrclibId: o.r.id });
+          else if (o.got && (!got || o.got.lrc)) {
+            const lyrics = LYR.parseLRC(o.got.lrc || o.got.text);
+            if (lyrics.lines.length) {
+              Object.assign(rec, { lrc: o.got.lrc || null, text: o.got.lrc ? null : o.got.text, source: 'lrclib', words: !!lyrics.words, lrclibId: o.r.id, notFound: false, base: null, edited: false, made: new Date().toISOString() });
+              if (rec.ai && rec.ai.length) { const m = rematch(lyrics, rec.ai); if (m && m.lyrics) Object.assign(rec, { lrc: LYR.toLRC(m.lyrics, lrcMeta(item, opt.secs)), text: null, source: 'lrclib+ai', words: true, matched: m.matched, base: { lrc: o.got.lrc || null, text: o.got.lrc ? null : o.got.text, source: 'lrclib' } }); }
+              got = gotFromRec(rec);
+              if (rec.lrc) writeSideLrc(item, LYR.toLRC(got.lyrics, lrcMeta(item, opt.secs)));
+            }
+          } else rec.notFound = !got;
+          await putRec(rec);
+        }
+      } catch (e) { if (opt.loud) throw e; }
+    }
+    if (got) { got.rec = rec; got.side = side; }
+    return got || { none: true, rec, side, instrumental: !!rec.instrumental };
+  }
+
+  // ---- on the decks
+  async function loadLyrics(d, item, size) {
+    const id = d.loadId;
+    d.lyr = { item, size, key: lyrKey(item.path, size), state: 'loading', msg: 'Looking for lyrics…', lyrics: null, lines: [], flat: [], timed: false, li: -2, wk: -2, now: -2, loopSig: null };
+    paintLyrHead(d); paintStripLines(d); if (Lyr.panelDeck === d) buildPanel();
+    let got = null;
+    try {
+      const file = item.file || await item.handle.getFile();
+      got = await findLyrics(item, file, { secs: d.duration, stage: (msg) => { if (d.loadId === id && d.lyr) { d.lyr.msg = msg; paintLyrHead(d); } } });
+    } catch (e) { got = null; }
+    if (d.loadId !== id) return;
+    setDeckLyrics(d, got);
+  }
+  function setDeckLyrics(d, got) {
+    const L = d.lyr;
+    if (!L) return;
+    const ok = !!(got && got.lyrics && got.lyrics.lines.length);
+    Object.assign(L, { state: ok ? 'ok' : 'none', got, lyrics: ok ? got.lyrics : null, source: ok ? got.source : '', edited: !!(got && got.edited),
+      instrumental: !!(got && got.instrumental), li: -2, wk: -2, now: -2, loopSig: null, msg: '' });
+    L.lines = ok ? L.lyrics.lines.filter((l) => l.text.trim() && l.words.length) : [];
+    L.timed = ok && L.lyrics.timed;
+    L.flat = [];
+    L.lines.forEach((l, li) => l.words.forEach((w) => { w.li = li; w.k = L.flat.length; L.flat.push(w); }));
+    paintLyrHead(d); paintStripLines(d);
+    if (Lyr.panelDeck === d) buildPanel();
+  }
+  // Shows new lyrics on every deck that has this song.
+  function lyricsChanged(item, rec) { decks.forEach((d) => { if (d.lyr && d.track === item && d.lyr.size === rec.size) setDeckLyrics(d, gotFromRec(rec)); }); renderList(); }
+
+  function wordAt(L, p) { // the last word that has started by p, or -1
+    let lo = 0, hi = L.flat.length - 1, ans = -1;
+    while (lo <= hi) { const mid = (lo + hi) >> 1; if (L.flat[mid].t <= p + 0.02) { ans = mid; lo = mid + 1; } else hi = mid - 1; }
+    return ans;
+  }
+  function lyrFrame(d, p) {
+    const L = d.lyr;
+    if (!L || !L.timed || !L.flat.length) return;
+    const k = wordAt(L, p), w = k >= 0 ? L.flat[k] : null;
+    const li = w ? w.li : -1, now = w && p < w.end + 0.04 ? k : -1;
+    const panel = Lyr.panelDeck === d && !$('lyrPanel').hidden;
+    if (li !== L.li) { L.li = li; paintStripLines(d); if (panel) panelLine(d); }
+    if (k !== L.wk || now !== L.now) { L.wk = k; L.now = now; paintWords($('lyrLines' + d.id), L); if (panel) paintWords($('lpLines'), L); }
+    const sig = d.loop.on && d.loop.out != null ? `${d.loop.in}:${d.loop.out}` : '';
+    if (sig !== L.loopSig) { L.loopSig = sig; paintLoopWords(d); }
+  }
+  const wordSpan = (w) => `<span class="lw" data-k="${w.k}">${escapeHTML(w.w)}</span>`;
+  function paintStripLines(d) {
+    const L = d.lyr, box = $('lyrLines' + d.id);
+    if (!L || L.state !== 'ok') {
+      box.innerHTML = `<div class="ll dim">${!L ? '' : L.state === 'loading' ? '…' : L.instrumental ? 'An instrumental: no words.' : 'No lyrics for this song yet.'}</div>`;
+      return;
+    }
+    if (!L.timed) { box.innerHTML = L.lines.slice(0, 3).map((l) => `<div class="ll">${escapeHTML(l.text)}</div>`).join(''); return; }
+    const row = (li, cls) => (li >= 0 && li < L.lines.length ? `<div class="ll ${cls}">${L.lines[li].words.map(wordSpan).join(' ')}</div>` : `<div class="ll ${cls}">${cls === 'cur' && li < 0 ? '♪' : '&nbsp;'}</div>`);
+    box.innerHTML = row(L.li - 1, 'dim') + row(L.li, 'cur') + row(L.li + 1, 'dim');
+    paintWords(box, L); paintLoopWords(d);
+  }
+  // sung words, and the word being sung, on the current line
+  function paintWords(box, L) {
+    const cur = box.querySelector('.cur');
+    box.querySelectorAll('.lw.now, .lw.past').forEach((e) => { if (!cur || !cur.contains(e)) e.classList.remove('now', 'past'); });
+    if (!cur) return;
+    let at = null;
+    cur.querySelectorAll('.lw').forEach((e) => {
+      const k = +e.dataset.k;
+      e.classList.toggle('now', k === L.now);
+      e.classList.toggle('past', k < L.wk || (k === L.wk && L.now !== k));
+      if (k === L.wk) at = e;
+    });
+    // a line too long for the strip slides along, keeping the word being sung in view
+    if (cur.classList.contains('ll')) cur.scrollLeft = at && cur.scrollWidth > cur.clientWidth ? Math.max(0, at.offsetLeft - cur.clientWidth * 0.3) : 0;
+  }
+  function paintLoopWords(d) {
+    const L = d.lyr;
+    if (!L) return;
+    const on = d.loop.on && d.loop.out != null, a = d.loop.in, b = d.loop.out;
+    const boxes = [$('lyrLines' + d.id)].concat(Lyr.panelDeck === d ? [$('lpLines')] : []);
+    for (const box of boxes) box.querySelectorAll('.lw').forEach((e) => { const w = L.flat[+e.dataset.k]; const mid = w ? (w.t + w.end) / 2 : -1; e.classList.toggle('inloop', on && mid >= a && mid <= b); });
+    if (Lyr.panelDeck === d) paintPanelLoop();
+  }
+  function paintLyrHead(d) {
+    const L = d.lyr, n = d.id, s = d.track && Split.status.get(d.track.path);
+    let msg = '';
+    if (!d.track) msg = '';
+    else if (s && s.st === 'words') msg = `Timing the words… ${Math.round((s.frac || 0) * 100)}%`;
+    else if (!L || L.state === 'loading') msg = (L && L.msg) || 'Looking for lyrics…';
+    else if (L.state === 'ok') msg = sourceText(L.source, L.edited) + (L.timed ? (L.lyrics.words ? '' : ' · line times') : ' · no times yet');
+    else msg = L.instrumental ? 'An instrumental' : 'No lyrics found';
+    $('lyrMsg' + n).textContent = msg;
+    $('lyrMsg' + n).title = msg;
+    const canTime = !!d.track && Split.have.has(d.track.path) && !s && !!L && L.state !== 'loading' && !(L.state === 'ok' && L.lyrics.words);
+    $('lyrWords' + n).hidden = !canTime;
+    $('lyrBig' + n).disabled = !d.track;
+    if (Lyr.panelDeck === d && !$('lyrPanel').hidden) paintPanelHead();
+  }
+
+  // ---- click a word to jump there; drag across words to loop them
+  function jumpToWord(d, k) {
+    const w = d.lyr && d.lyr.flat[k];
+    if (!w || !d.track) return;
+    if (d.loop.on && (w.t < d.loop.in || w.t >= d.loop.out)) { d.loop.on = false; d.loopBeats = null; sendLoop(d); } // jumping out of a loop leaves it
+    seek(d, Math.max(0, w.t - 0.01));
+  }
+  function setWordLoop(d, k0, k1) {
+    const L = d.lyr;
+    if (!L || !d.track) return;
+    const a = L.flat[Math.min(k0, k1)], b = L.flat[Math.max(k0, k1)];
+    if (!a || !b) return;
+    const tin = Math.max(0, a.t - 0.01), tout = Math.min(d.duration, Math.max(b.end, tin + 0.1));
+    d.loop = { on: true, in: tin, out: tout }; d.loopBeats = null;
+    L.loopWords = [a.k, b.k];
+    sendLoop(d);
+    seek(d, tin);
+    toast(`Looping “${L.flat.slice(a.k, b.k + 1).map((w) => w.w).join(' ').slice(0, 60)}” (${(tout - tin).toFixed(2)} s). RELOOP or L exits.`, 3500);
+  }
+  function wordPointer(box, deckOf) {
+    box.addEventListener('pointerdown', (e) => {
+      const el = e.target.closest('.lw');
+      if (!el || e.button !== 0 || Lyr.editing) return;
+      const d = deckOf();
+      if (!d || !d.lyr || !d.lyr.timed) return;
+      e.preventDefault();
+      const drag = { d, box, from: +el.dataset.k, to: +el.dataset.k, moved: false };
+      Lyr.drag = drag;
+      const mark = () => {
+        const lo = Math.min(drag.from, drag.to), hi = Math.max(drag.from, drag.to);
+        box.querySelectorAll('.lw').forEach((x) => { const k = +x.dataset.k; x.classList.toggle('drag', drag.moved && k >= lo && k <= hi); });
+      };
+      const move = (ev) => {
+        const hit = document.elementFromPoint(ev.clientX, ev.clientY), w = hit && hit.closest ? hit.closest('.lw') : null;
+        if (!w || !box.contains(w)) return;
+        const k = +w.dataset.k;
+        if (k !== drag.from) drag.moved = true;
+        if (k !== drag.to || drag.moved) { drag.to = k; mark(); }
+      };
+      const up = () => {
+        document.removeEventListener('pointermove', move); document.removeEventListener('pointerup', up); document.removeEventListener('pointercancel', up);
+        Lyr.drag = null;
+        box.querySelectorAll('.lw.drag').forEach((x) => x.classList.remove('drag'));
+        if (drag.moved) setWordLoop(d, drag.from, drag.to); else jumpToWord(d, drag.from);
+      };
+      document.addEventListener('pointermove', move); document.addEventListener('pointerup', up); document.addEventListener('pointercancel', up);
+    });
+  }
+  decks.forEach((d) => {
+    wordPointer($('lyrLines' + d.id), () => d);
+    $('lyrBig' + d.id).onclick = () => openLyrics(d);
+    $('lyrWords' + d.id).onclick = () => requestWords(d.track);
+  });
+
+  // ---- the big view
+  function openLyrics(d) {
+    d = d || kbDeck;
+    setKbDeck(d);
+    Lyr.panelDeck = d;
+    $('lyrPanel').hidden = false;
+    buildPanel();
+  }
+  function closeLyrics() { $('lyrPanel').hidden = true; Lyr.editing = null; }
+  function paintPanelHead() {
+    const d = Lyr.panelDeck, L = d && d.lyr;
+    document.querySelectorAll('#lpTabs button').forEach((b) => b.classList.toggle('on', d && +b.dataset.deck === d.id));
+    $('lpTitle').textContent = d && d.track ? d.track.title + (d.track.artist ? ' · ' + d.track.artist : '') : `Deck ${d ? d.id : ''}: no song loaded`;
+    $('lpSrc').textContent = d && d.track ? $('lyrMsg' + d.id).textContent : '';
+    const s = d && d.track && Split.status.get(d.track.path);
+    const heard = d && d.track && (Lyr.info.get(d.track.path) || {}).heard;
+    $('lpWords').hidden = !(d && d.track) || !!s;
+    $('lpWords').textContent = !(d && d.track && Split.have.has(d.track.path)) ? '⏱ Time words…' : heard ? '⏱ Time words again' : '⏱ Time words';
+    $('lpWords').title = d && d.track && Split.have.has(d.track.path) ? 'Let the speech AI listen to the vocals and time every word' : 'Split this song first (✂ Split on its deck); then the speech AI can time every word';
+    $('lpFind').disabled = !(d && d.track);
+    $('lpSave').hidden = !(L && L.state === 'ok' && L.timed && d.track.handle);
+  }
+  function buildPanel() {
+    const d = Lyr.panelDeck;
+    if (!d || $('lyrPanel').hidden) return;
+    paintPanelHead();
+    const L = d.lyr, box = $('lpLines');
+    Lyr.editing = null;
+    if (!d.track) box.innerHTML = '<div class="lpempty">Load a song on this deck.</div>';
+    else if (!L || L.state === 'loading') box.innerHTML = `<div class="lpempty">${escapeHTML((L && L.msg) || 'Looking for lyrics…')}</div>`;
+    else if (L.state !== 'ok') box.innerHTML = `<div class="lpempty">${L.instrumental ? 'LRCLIB lists this song as an instrumental.' : 'No lyrics found for this song.'} Press <b>Find lyrics…</b> to search LRCLIB or paste them${Split.have.has(d.track.path) ? ', or <b>⏱ Time words</b> to let the speech AI write down what it hears' : ''}.</div>`;
+    else if (!L.timed) box.innerHTML = '<div class="lpnote">These lyrics have no times yet' + (Split.have.has(d.track.path) ? ': press ⏱ Time words and the speech AI times them.' : ': split the song (✂ Split on its deck), then the speech AI can time them.') + '</div>' + L.lines.map((l) => `<div class="lpl plain">${escapeHTML(l.text)}</div>`).join('');
+    else box.innerHTML = L.lines.map((l, li) => `<div class="lpl" data-li="${li}"><span class="lpt">${fmt(l.t).replace(/\.\d$/, '')}</span>${l.words.map(wordSpan).join(' ')}</div>`).join('');
+    if (L) { L.li = -2; L.wk = -2; L.now = -2; L.loopSig = null; }
+    paintPanelLoop();
+  }
+  function panelLine(d) {
+    const box = $('lpLines'), L = d.lyr;
+    box.querySelectorAll('.lpl.cur').forEach((e) => e.classList.remove('cur'));
+    const el = L.li >= 0 ? box.querySelector(`.lpl[data-li="${L.li}"]`) : null;
+    if (!el) return;
+    el.classList.add('cur');
+    if (performance.now() - Lyr.userScroll > 3000 && !Lyr.drag && !Lyr.editing) {
+      const r = el.getBoundingClientRect(), b = box.getBoundingClientRect();
+      box.scrollTo({ top: box.scrollTop + (r.top - b.top) - b.height / 2 + r.height / 2, behavior: 'smooth' });
+    }
+  }
+  function paintPanelLoop() {
+    const d = Lyr.panelDeck, bar = $('lpLoop');
+    const on = !!(d && d.track && d.loop.on && d.loop.out != null);
+    bar.hidden = !on;
+    if (!on) return;
+    const L = d.lyr, a = d.loop.in, b = d.loop.out;
+    const words = L && L.timed ? L.flat.filter((w) => (w.t + w.end) / 2 >= a && (w.t + w.end) / 2 <= b).map((w) => w.w) : [];
+    $('lpLoopText').textContent = (words.length ? `“${words.join(' ').slice(0, 70)}${words.join(' ').length > 70 ? '…' : ''}” · ` : '') + `${fmt(a)} – ${fmt(b)} · ${(b - a).toFixed(2)} s`;
+    $('lpSnap').disabled = !d.bpm;
+  }
+  function nudgeLoop(which, dir, big) {
+    const d = Lyr.panelDeck;
+    if (!d || !d.loop.on || d.loop.out == null) return;
+    const step = (big ? 0.05 : 0.01) * dir;
+    if (which === 'in') d.loop.in = clamp(d.loop.in + step, 0, d.loop.out - 0.05);
+    else d.loop.out = clamp(d.loop.out + step, d.loop.in + 0.05, d.duration);
+    d.loopBeats = null;
+    sendLoop(d);
+    paintLoopWords(d);
+  }
+  function snapLoop() { // starts the loop on the nearest beat, and makes it a whole number of beats (¼ to 32, doubling)
+    const d = Lyr.panelDeck;
+    if (!d || !d.bpm || !d.loop.on) return;
+    const beat = 60 / d.bpm;
+    const tin = Math.max(0, d.firstBeat + Math.round((d.loop.in - d.firstBeat) / beat) * beat);
+    const beats = (d.loop.out - d.loop.in) / beat;
+    const len = BEAT_LOOPS.reduce((best, x) => (Math.abs(Math.log(x / beats)) < Math.abs(Math.log(best / beats)) ? x : best), 1);
+    d.loop = { on: true, in: tin, out: Math.min(d.duration, tin + len * beat) }; d.loopBeats = len;
+    sendLoop(d);
+    paintLoopWords(d);
+    toast(`Loop lined up with the beats: ${len < 1 ? '1/' + Math.round(1 / len) : len} beat${len === 1 ? '' : 's'}.`, 2500);
+  }
+  wordPointer($('lpLines'), () => Lyr.panelDeck);
+  ['wheel', 'touchmove'].forEach((t) => $('lpLines').addEventListener(t, () => { Lyr.userScroll = performance.now(); }, { passive: true }));
+  $('lpLines').addEventListener('dblclick', (e) => { const el = e.target.closest('.lw'); if (el) editWord(el); });
+  document.querySelectorAll('#lpTabs button').forEach((b) => { b.onclick = () => openLyrics(decks[+b.dataset.deck - 1]); });
+  $('lpClose').onclick = closeLyrics;
+  $('lpInL').onclick = (e) => nudgeLoop('in', -1, e.shiftKey); $('lpInR').onclick = (e) => nudgeLoop('in', 1, e.shiftKey);
+  $('lpOutL').onclick = (e) => nudgeLoop('out', -1, e.shiftKey); $('lpOutR').onclick = (e) => nudgeLoop('out', 1, e.shiftKey);
+  $('lpSnap').onclick = snapLoop;
+  $('lpExit').onclick = () => { const d = Lyr.panelDeck; if (d && d.loop.on) reloop(d); paintPanelLoop(); };
+  $('lpWords').onclick = () => { const d = Lyr.panelDeck; if (d && d.track) requestWords(d.track); };
+
+  // ---- fixing a word: double-click it, type, Enter (an empty word is removed; several words share its time)
+  function editWord(el) {
+    const d = Lyr.panelDeck, L = d && d.lyr, k = +el.dataset.k, w = L && L.flat[k];
+    if (!w || Lyr.editing) return;
+    const inp = document.createElement('input');
+    inp.type = 'text'; inp.className = 'lwedit'; inp.value = w.w; inp.style.width = Math.max(4, w.w.length + 2) + 'ch';
+    el.replaceWith(inp);
+    Lyr.editing = { d, k, inp };
+    inp.focus(); inp.select();
+    let done = false;
+    const finish = (save) => {
+      if (done) return;
+      done = true; Lyr.editing = null;
+      if (save && inp.value.trim() !== w.w) commitWordEdit(d, k, inp.value); else buildPanel();
+    };
+    inp.addEventListener('keydown', (e) => { e.stopPropagation(); if (e.key === 'Enter') finish(true); else if (e.key === 'Escape') finish(false); });
+    inp.addEventListener('blur', () => finish(true));
+  }
+  async function commitWordEdit(d, k, text) {
+    const L = d.lyr, w = L.flat[k];
+    if (!w) return;
+    const line = L.lines[w.li], idx = line.words.indexOf(w), parts = text.trim().split(/\s+/).filter(Boolean);
+    if (!parts.length) line.words.splice(idx, 1);
+    else {
+      const step = Math.max(0.05, w.end - w.t) / parts.length;
+      line.words.splice(idx, 1, ...parts.map((p, j) => ({ w: p, t: w.t + j * step, end: w.t + (j + 1) * step, est: w.est })));
+    }
+    line.text = line.words.map((x) => x.w).join(' ');
+    if (!line.words.length) L.lyrics.lines.splice(L.lyrics.lines.indexOf(line), 1);
+    const rec = await getRec(d.track, L.size);
+    Object.assign(rec, { lrc: LYR.toLRC(L.lyrics, lrcMeta(d.track, d.duration)), text: null, source: L.source || rec.source || 'paste', words: !!L.lyrics.words, edited: true, made: new Date().toISOString() });
+    await putRec(rec);
+    if (!rec.side) writeSideLrc(d.track, rec.lrc);
+    lyricsChanged(d.track, rec);
+  }
+
+  // ---- finding lyrics by hand: search LRCLIB, or paste them
+  function openFind() {
+    const d = Lyr.panelDeck;
+    if (!d || !d.track) return;
+    Lyr.findFor = { d, item: d.track, size: d.lyr ? d.lyr.size : null };
+    $('lpFindBox').hidden = !$('lpFindBox').hidden;
+    $('lpQT').value = cleanTitle(d.track.title) || d.track.title || '';
+    $('lpQA').value = d.track.artist || '';
+    $('lpResults').innerHTML = ''; $('lpFindMsg').textContent = ''; $('lpPasteBox').hidden = true;
+    if (!$('lpFindBox').hidden) $('lpQT').focus();
+  }
+  async function searchLrclib() {
+    const f = Lyr.findFor, t = $('lpQT').value.trim(), a = $('lpQA').value.trim();
+    if (!f || (!t && !a)) { $('lpFindMsg').textContent = 'Type a title (and an artist, if you know it).'; return; }
+    $('lpFindMsg').textContent = 'Searching LRCLIB…';
+    $('lpResults').innerHTML = '';
+    let list;
+    try { list = await lrclib('/api/search', t ? { track_name: t, artist_name: a } : { q: a }); }
+    catch (e) { $('lpFindMsg').textContent = `Couldn't search: ${e.message}.`; return; }
+    const secs = f.d.track === f.item ? f.d.duration : f.item.duration;
+    const rows = (Array.isArray(list) ? list : []).filter((r) => r && fromLrclib(r)).sort((x, y) => lrclibRank(y, secs) - lrclibRank(x, secs)).slice(0, 15);
+    Lyr.results = rows;
+    $('lpFindMsg').textContent = rows.length ? `${rows.length} found. The song on the deck is ${fmtLong(secs || 0)} long; pick the one that fits.` : 'Nothing found. Try fewer words, or paste the lyrics.';
+    $('lpResults').innerHTML = rows.map((r, i) => {
+      const kind = r.instrumental && !r.plainLyrics ? 'instrumental' : r.hasWordSync ? 'every word timed' : r.syncedLyrics ? 'line times' : 'no times';
+      const off = secs && r.duration ? Math.abs(r.duration - secs) : null;
+      return `<button class="lpres" data-i="${i}"><b>${escapeHTML(r.trackName || r.name || '')}</b> · ${escapeHTML(r.artistName || '')}${r.albumName ? ` · <span class="muted">${escapeHTML(r.albumName)}</span>` : ''}
+        <span class="lpdur${off != null && off > 3 ? ' far' : ''}">${fmtLong(r.duration || 0)}</span><span class="lpkind">${kind}</span></button>`;
+    }).join('');
+  }
+  async function useLyrics(f, base) { // base: { lrc } or { text }, with source and an LRCLIB id
+    const item = f.item, size = f.size;
+    if (size == null) return;
+    const rec = await getRec(item, size);
+    const lyrics = LYR.parseLRC(base.lrc || base.text);
+    if (!lyrics.lines.length) { toast('Those lyrics are empty.'); return; }
+    Object.assign(rec, { lrc: lyrics.timed ? base.lrc : null, text: lyrics.timed ? null : base.text, source: base.source, words: !!lyrics.words, edited: false, side: null, matched: null,
+      base: { lrc: lyrics.timed ? base.lrc : null, text: lyrics.timed ? null : base.text, source: base.source }, lrclibId: base.id || null, notFound: false, made: new Date().toISOString() });
+    let note = '';
+    if (rec.ai && rec.ai.length) { // the AI listened before: time these words now, no need to listen again
+      const m = rematch(lyrics, rec.ai);
+      if (m && m.lyrics) { Object.assign(rec, { lrc: LYR.toLRC(m.lyrics, lrcMeta(item, f.d.duration)), text: null, source: base.source + '+ai', words: true, matched: m.matched }); note = ` Every word timed from what the speech AI heard (${Math.round(m.matched * 100)}% of the words matched).`; }
+      else if (m) note = ` Only ${Math.round(m.matched * 100)}% of the words match what the speech AI heard, so they weren't timed from it. Are they the right lyrics?`;
+    } else if (!rec.words && Split.have.has(item.path)) note = ' Press ⏱ Time words to time every word.';
+    await putRec(rec);
+    if (rec.lrc) writeSideLrc(item, rec.lrc);
+    lyricsChanged(item, rec);
+    $('lpFindBox').hidden = true;
+    toast('Lyrics saved.' + note, note ? 7000 : 3000);
+  }
+  $('lpFind').onclick = openFind;
+  $('lpSearch').onclick = searchLrclib;
+  [$('lpQT'), $('lpQA')].forEach((x) => x.addEventListener('keydown', (e) => { e.stopPropagation(); if (e.key === 'Enter') searchLrclib(); else if (e.key === 'Escape') $('lpFindBox').hidden = true; }));
+  $('lpResults').addEventListener('click', (e) => {
+    const b = e.target.closest('.lpres'), r = b && Lyr.results && Lyr.results[+b.dataset.i];
+    if (!r || !Lyr.findFor) return;
+    const got = fromLrclib(r);
+    if (got && got.instrumental) { toast('LRCLIB lists that one as an instrumental: no words to show.'); return; }
+    if (got) useLyrics(Lyr.findFor, Object.assign({ source: 'lrclib', id: r.id }, got));
+  });
+  $('lpPasteOpen').onclick = () => { $('lpPasteBox').hidden = false; $('lpPaste').focus(); };
+  $('lpPasteCancel').onclick = () => { $('lpPasteBox').hidden = true; };
+  $('lpPaste').addEventListener('keydown', (e) => { e.stopPropagation(); if (e.key === 'Escape') $('lpPasteBox').hidden = true; });
+  $('lpPasteUse').onclick = () => {
+    const t = $('lpPaste').value.replace(/\r/g, '').trim();
+    if (!t || !Lyr.findFor) return;
+    const timed = /^\s*\[\d+:\d/m.test(t); // pasted LRC keeps its times
+    useLyrics(Lyr.findFor, timed ? { lrc: t, source: 'paste' } : { text: t, source: 'paste' });
+    $('lpPaste').value = '';
+  };
+  $('lpSave').onclick = async () => {
+    const d = Lyr.panelDeck, L = d && d.lyr;
+    if (!L || L.state !== 'ok' || !d.track.handle) return;
+    if (!(await askWrite())) { toast('The app may only save into your music folder if you allow it.'); return; }
+    const text = LYR.toLRC(L.lyrics, lrcMeta(d.track, d.duration));
+    let r = await writeSideLrc(d.track, text);
+    if (r === 'kept' && confirm('There is already an .lrc file of yours next to this song. Replace it with these lyrics (with their word times)?')) r = await writeSideLrc(d.track, text, true);
+    toast(r === 'saved' ? `Saved ${lrcPathOf(d.track.path).split('/').pop()} next to the song.` : r === 'kept' ? 'Your .lrc file was kept as it is.' : "Couldn't save the .lrc file.", 5000);
+  };
+  $('lyrOnline').checked = !!settings.lyricsOnline;
+  $('lyrOnline').addEventListener('change', (e) => { settings.lyricsOnline = e.target.checked; saveSettings(); });
+  $('timeWords').checked = !!settings.timeWords;
+  $('timeWords').addEventListener('change', (e) => {
+    settings.timeWords = e.target.checked; saveSettings();
+    const old = Lib.items.filter(needsWords).length;
+    toast(settings.timeWords ? `Songs you split from now on get every word timed by the speech AI.${old ? ` ${old} song${old === 1 ? ' was' : 's were'} split before: Split all times ${old === 1 ? 'its' : 'their'} words too.` : ''}` : 'Songs you split from now on keep the lyrics as found (from files or online).', 7000);
+    decks.forEach(paintLyrHead);
+  });
+
+  // ---- the speech AI: which model fits this computer, the one-time download, the worker
+  async function choosePlan() {
+    if (Lyr.plan) return Lyr.plan;
+    let key = 'cpu';
+    if (!Lyr.noGpu && navigator.gpu) {
+      try { const ad = await navigator.gpu.requestAdapter({ powerPreference: 'high-performance' }); if (ad) key = ad.features.has('shader-f16') ? 'gpu16' : 'gpu'; } catch (e) { /* no graphics card */ }
+    }
+    Lyr.planKey = key; Lyr.plan = SPEECH_PLANS[key];
+    return Lyr.plan;
+  }
+  async function speechOK() { // the model is in the browser already, or the user said yes to downloading it
+    if (window.FUD_SPEECH_MOCK && !window.FUD_SPEECH_MOCK.ask) return true;
+    await choosePlan();
+    return Lyr.okDownload || !!(await DB.get('kv', 'speech:' + Lyr.planKey));
+  }
+  // (shown when the split queue ends, with Download and Not now)
+  function speechOfferText() {
+    const p = Lyr.plan || SPEECH_PLANS.cpu, n = Lyr.pending.length;
+    return `Timing the words uses a speech AI (${p.name} by OpenAI). It's a one-time ${p.mb} MB download from Hugging Face, kept in this browser for next time${n > 1 ? `; ${n} songs are waiting` : ''}. (Untick Time words to skip it.)`;
+  }
+  function getSpeechWorker() {
+    if (Lyr.worker) return Lyr.worker;
+    const w = new Worker(URL.createObjectURL(new Blob([$('src-lyrics-worker').textContent], { type: 'text/javascript' })));
+    w.onmessage = onLyrMsg;
+    w.onerror = (e) => {
+      e.preventDefault();
+      const err = Object.assign(new Error(e.message || 'the speech AI stopped'), { where: 'engine' });
+      if (Lyr.initJob) Lyr.initJob.reject(err);
+      if (Lyr.job) Lyr.job.reject(err);
+    };
+    Lyr.worker = w;
+    return w;
+  }
+  function onLyrMsg(e) {
+    const m = e.data, j = Lyr.job;
+    if (m.type === 'ready') { if (Lyr.initJob) Lyr.initJob.resolve(m); return; }
+    if (m.type === 'load') { if (Lyr.initJob) Lyr.initJob.load(m); return; }
+    if (m.type === 'error' && m.id == null) { if (Lyr.initJob) Lyr.initJob.reject(Object.assign(new Error(m.message), { where: m.where || 'model' })); return; }
+    if (!j || m.id !== j.id) return;
+    if (m.type === 'progress') j.progress(m);
+    else if (m.type === 'words') j.resolve(m);
+    else if (m.type === 'error') j.reject(Object.assign(new Error(m.message), { where: m.where || 'run', cancelled: !!m.cancelled }));
+  }
+  function stopSpeech() {
+    if (Lyr.worker) Lyr.worker.terminate();
+    Lyr.worker = null; Lyr.ready = null;
+    if (Lyr.initJob) { Lyr.initJob.reject(Object.assign(new Error('cancelled'), { cancelled: true })); Lyr.initJob = null; }
+  }
+  async function ensureSpeech() {
+    if (Lyr.ready) return Lyr.ready;
+    Lyr.ready = (async () => {
+      const plan = await choosePlan(), key = Lyr.planKey;
+      const cached = !!(await DB.get('kv', 'speech:' + key)), MB = (x) => Math.round(x / 1048576);
+      splitUI({ text: cached || window.FUD_SPEECH_MOCK ? 'Starting the speech AI…' : `Downloading the speech AI (${plan.name}, about ${plan.mb} MB, one time only)…`, frac: cached ? null : 0, buttons: ['splitCancel'] });
+      const w = getSpeechWorker();
+      const ready = await new Promise((resolve, reject) => {
+        Lyr.initJob = { resolve, reject, load: (m) => { if (m.total > 1048576 && m.got < m.total) splitUI({ text: `Downloading the speech AI: ${MB(m.got)} of ${MB(m.total)} MB (one time only)`, frac: m.got / m.total, buttons: ['splitCancel'] }); } };
+        w.postMessage({ type: 'init', tjsUrl: TJS_URL, ortBase: window.FUD_TJS_ORT || '', hfHost: window.FUD_HF_HOST || '', plan, mock: window.FUD_SPEECH_MOCK || null });
+      }).finally(() => { Lyr.initJob = null; });
+      if (!window.FUD_SPEECH_MOCK) DB.set('kv', 'speech:' + key, { at: new Date().toISOString(), model: plan.id, device: ready.device });
+      if (navigator.storage && navigator.storage.persist) navigator.storage.persist().catch(() => {});
+      Lyr.device = ready.device;
+      return ready;
+    })();
+    try { return await Lyr.ready; } catch (e) { stopSpeech(); throw e; }
+  }
+  // The vocals part as one channel at 16 kHz, the way the speech AI wants it.
+  async function vocals16k(file) {
+    const buf = await new OfflineAudioContext(1, 1, 16000).decodeAudioData(await file.arrayBuffer());
+    const a = buf.getChannelData(0), b = buf.numberOfChannels > 1 ? buf.getChannelData(1) : a, out = new Float32Array(a.length);
+    for (let i = 0; i < a.length; i++) out[i] = (a[i] + b[i]) * 0.5;
+    return { pcm: out, secs: buf.duration };
+  }
+  // Times every word of a split song: the AI listens to the vocals; its words time known lyrics, or become the lyrics.
+  // Returns 'timed', 'had' (word times known already), 'none' (no voice) or 'waiting' (the download needs a yes).
+  async function runWords(item) {
+    Split.status.set(item.path, { st: 'words', frac: 0 });
+    paintSplit();
+    try {
+      let file, loc;
+      try { file = item.file || await item.handle.getFile(); loc = await locateParts(item, file.size); } catch (e) { loc = null; }
+      if (!loc) throw new Error("its parts weren't found");
+      let v;
+      try { v = await vocals16k(loc.files.vocals); } catch (e) { throw new Error('its vocals could not be read'); }
+      const forced = Lyr.force.has(item.path);
+      const known = await findLyrics(item, file, { secs: v.secs });
+      const rec = known.rec;
+      if (!forced && !known.none && known.words && !/ai/.test(known.source)) { rec.heard = rec.heard || null; noteLyrInfo(Object.assign({}, rec, { words: true })); return 'had'; }
+      const sr = LYR.speechRegions(v.pcm, 16000);
+      if (!sr.regions.length) {
+        Object.assign(rec, { noVoice: true, heard: new Date().toISOString() });
+        await putRec(rec);
+        if (forced) toast(`The vocals of “${item.title}” are silent: no words to time.`, 5000);
+        return 'none';
+      }
+      if (!(await speechOK())) { if (!Lyr.pending.includes(item)) Lyr.pending.push(item); return 'waiting'; } // asked when the queue ends
+      await ensureSpeech();
+      if (Split.cancelled) throw Object.assign(new Error('cancelled'), { cancelled: true });
+      Split.status.set(item.path, { st: 'words', frac: 0 });
+      paintSplit();
+      const w = Lyr.worker, id = ++Lyr.jobId, total = sr.regions.reduce((s, r) => s + r[1] - r[0], 0);
+      const res = await new Promise((resolve, reject) => {
+        Lyr.job = { id, item, resolve, reject, progress: (m) => { Split.status.set(item.path, { st: 'words', frac: m.frac, done: m.done, total: m.total, ms: m.ms }); paintSplit(); } };
+        w.postMessage({ type: 'words', id, pcm: v.pcm, regions: sr.regions, total, mask: sr.mask, frame: sr.frame }, [v.pcm.buffer, sr.mask.buffer]);
+      }).finally(() => { Lyr.job = null; });
+      const ai = LYR.cleanAIWords(res.chunks, sr.voiced);
+      Object.assign(rec, { ai: ai.map((x) => [x.w, r2(x.t), r2(x.end)]), heard: new Date().toISOString(), heardBy: Lyr.plan ? Lyr.plan.name : 'stand-in', noVoice: false });
+      const base = baseOf(known.none ? null : known, rec);
+      let out = null, matched = null;
+      if (base) { const m = rematch(base.lyrics, ai); if (m) matched = m.matched; if (m && m.lyrics) out = { lyrics: m.lyrics, source: base.source + '+ai' }; }
+      if (!out && !(base && base.lyrics.timed) && ai.length) out = { lyrics: LYR.linesFromWords(ai), source: 'ai' };
+      if (out) {
+        Object.assign(rec, { lrc: LYR.toLRC(out.lyrics, lrcMeta(item, v.secs)), text: null, source: out.source, words: true, matched, edited: false, made: new Date().toISOString(),
+          base: base ? { lrc: base.lyrics.timed ? (base.lrc || LYR.toLRC(base.lyrics, lrcMeta(item, v.secs))) : null, text: base.lyrics.timed ? null : (base.text || base.lyrics.lines.map((l) => l.text).join('\n')), source: base.source } : null });
+      } else if (base) rec.matched = matched;
+      await putRec(rec);
+      if (out && !(known.side && !known.side.ours)) writeSideLrc(item, rec.lrc);
+      lyricsChanged(item, rec);
+      if (forced && !out) toast(base ? `The speech AI heard “${item.title}”, but only ${Math.round((matched || 0) * 100)}% of its words match the lyrics, so the lyrics keep their own times.` : `The speech AI heard no words in “${item.title}”.`, 7000);
+      return out ? 'timed' : 'none';
+    } finally {
+      Lyr.force.delete(item.path);
+      if ((Split.status.get(item.path) || {}).st === 'words') Split.status.delete(item.path);
+      paintSplit();
+    }
+  }
+  // Step of the split queue: errors here don't stop the queue (the parts are fine), except cancelling.
+  async function wordsStep(item) {
+    if (Lyr.broken) return;
+    try { if ((await runWords(item)) === 'timed') Split.timed++; }
+    catch (e) {
+      if (e.cancelled || Split.cancelled) throw Object.assign(e, { cancelled: true });
+      if (e.where === 'gpu' && !Lyr.noGpu) { // the graphics card stopped (a driver reset, or out of memory): try once more,
+        stopSpeech();                         // then the processor takes over, with a smaller model (asked about first)
+        Lyr.gpuFails = (Lyr.gpuFails || 0) + 1;
+        if (Lyr.gpuFails >= 2) {
+          Lyr.noGpu = true; Lyr.plan = null; Lyr.okDownload = false;
+          toast('The graphics card had trouble with the speech AI, so the processor takes over. That is slower.', 8000);
+        }
+        return wordsStep(item);
+      }
+      if (e.where === 'engine' || e.where === 'model' || e.where === 'gpu') {
+        Lyr.broken = e.message; stopSpeech();
+        toast(`The speech AI couldn't start (${e.message}), so words aren't timed for now. Lyrics from files and LRCLIB still show.`, 9000);
+        return;
+      }
+      toast(`Couldn't time the words of “${item.title}”: ${e.message}`, 7000);
+    }
+  }
+  function requestWords(item) {
+    if (!item) return;
+    if (!Split.have.has(item.path)) { toast(`Split “${item.title}” first (✂ Split on its deck). Then the speech AI can time every word.`, 6000); return; }
+    if (Split.status.get(item.path)) { toast('That song is busy already.'); return; }
+    Lyr.force.add(item.path); Lyr.broken = '';
+    splitSongs([item], true);
+  }
+  $('lyrGo').onclick = () => {
+    Lyr.okDownload = true;
+    const items = Lyr.pending.slice();
+    Lyr.pending.length = 0;
+    splitUI(null);
+    items.forEach((it) => Lyr.force.add(it.path));
+    splitSongs(items, false);
+  };
 
   // For tests and debugging in the browser console.
   window.__app = { A, decks, deck1, deck2, Lib, M, Rec, settings, startAudio, loadTrack, installBuffer, onMidi, buildChannel, makeOutputs, wireMerger, srcURL,
@@ -4959,7 +6458,9 @@ function tempo(x, sr) {
     bmUndo, bmRedo, bmSetBars, bmSetKit, bmSetKey, bmSelectLane, bmSelectTrack, bmKeyDown, bmKeyUp, bmScaleNote, bmSave, bmOpen, bmNew, bmCopyBar,
     bmChainDelay, bmNearest, bmStepAt,
     Split, splitSongs, pumpSplit, cancelSplit, ensureSplitter, stopSplitter, refreshHave, findParts, locateParts, loadParts, setParts, togglePart, soloPart, partsOf, partsPad, decode44k, PRESETS, PARTS,
-    needsClean, runClean, CLEAN_STRENGTH };
+    needsClean, runClean, CLEAN_STRENGTH,
+    seek, Lyr, LYR, SPEECH_PLANS, loadLyrics, findLyrics, lookupOnline, runWords, needsWords, requestWords, setWordLoop, jumpToWord, openLyrics, closeLyrics,
+    lyrKey, lrcPathOf, readSideLrc, writeSideLrc, lyricsInFile, refreshLyrInfo, useLyrics, choosePlan, stopSpeech, snapLoop, nudgeLoop };
 })();
 </script>
 </body>

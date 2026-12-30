@@ -1,6 +1,7 @@
 // Fakes shared by the browser tests: a pretend DDJ-FLX4 over Web MIDI, a pretend file system, a Brave-like browser,
 // and a WAV reader for checking files the app writes.
 const FAKES = () => {
+  window.FUD_LRCLIB = window.FUD_LRCLIB || 'off'; // no online lyrics lookups in the tests unless a test sets up its own LRCLIB
   const input = { id: 'in1', name: 'DDJ-FLX4', onmidimessage: null };
   const output = { id: 'out1', name: 'DDJ-FLX4', sent: [], send(d) { this.sent.push(Array.from(d)); } };
   const make = (sysex) => ({ inputs: new Map([['in1', input]]), outputs: new Map([['out1', output]]), onstatechange: null, sysexEnabled: !!sysex });
