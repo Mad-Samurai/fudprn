@@ -112,11 +112,13 @@ const server = http.createServer((req, res) => {
   }), [store, key]);
   const lastLed = (page, st, note) => page.evaluate(([s, n]) => { const m = window.__fake.output.sent.filter((x) => x[0] === s && x[1] === n); return m.length ? m[m.length - 1][2] : null; }, [st, note]);
   // Decodes a song and its saved parts at 44.1 kHz and compares each part with its expected share of the song.
-  // (the parts are read from the pretend music folder, Music/Stems/<song>/)
-  const compareParts = (page, song) => page.evaluate(async ({ song, b }) => {
+  // (the parts are read from the pretend music folder, Music/Stems/<song>/). The stand-in model makes vocals = the song and
+  // melody = half of it; Clean vocals (on unless switched off) moves half of those vocals into the melody.
+  const CLEANED = { vocals: 0.5, drums: 0.5, bass: 0.5, melody: 1 }, RAW = { vocals: 1, drums: 0.5, bass: 0.5, melody: 0.5 };
+  const compareParts = (page, song, want = CLEANED) => page.evaluate(async ({ song, b, want }) => {
     const dec = async (bytes) => new OfflineAudioContext(2, 1, 44100).decodeAudioData(bytes);
     const orig = await dec(await (await fetch(`${b}/songs/${encodeURIComponent(song + '.wav')}`)).arrayBuffer());
-    const want = { vocals: 1, drums: 0.5, bass: 0.5, melody: 0.5 }, res = {};
+    const res = {};
     for (const part of Object.keys(want)) {
       const f = window.__files[`Music/Stems/${song}/${part}.flac`];
       if (!f) { res[part] = null; continue; }
@@ -126,10 +128,10 @@ const server = http.createServer((req, res) => {
         const x = orig.getChannelData(c), y = buf.getChannelData(c);
         for (let i = 4096; i < x.length - 4096; i++) { e = Math.max(e, Math.abs(y[i] - want[part] * x[i])); s2 += y[i] * y[i]; o2 += x[i] * x[i]; }
       }
-      res[part] = { len: buf.length, songLen: orig.length, sr: buf.sampleRate, maxErr: +e.toFixed(5), level: +Math.sqrt(s2 / o2).toFixed(4) };
+      res[part] = { len: buf.length, songLen: orig.length, sr: buf.sampleRate, maxErr: +e.toFixed(5), level: +Math.sqrt(s2 / o2).toFixed(4), want: want[part] };
     }
     return res;
-  }, { song, b: base });
+  }, { song, b: base, want });
 
   // ======================================================================================= Chrome: folder with file saving
   console.log('-- Chrome, music folder the app can save into');
@@ -169,13 +171,13 @@ const server = http.createServer((req, res) => {
   const stemFiles = await page.evaluate(() => Object.keys(window.__files).filter((k) => k.startsWith('Music/Stems/')).sort());
   check('four FLAC parts and parts.json saved in Music/Stems/Split Me/', JSON.stringify(stemFiles) === JSON.stringify(['bass', 'drums', 'melody', 'parts.json', 'vocals'].map((x) => `Music/Stems/Split Me/${x}${x.includes('.') ? '' : '.flac'}`).sort()), stemFiles);
   const info = await page.evaluate(() => { const f = window.__files['Music/Stems/Split Me/parts.json']; return JSON.parse(new TextDecoder().decode(f.bytes.slice(0, f.size))); });
-  check('parts.json names the song, its size and the model', info.song === 'Split Me.wav' && info.size === SONGS['Split Me.wav'].length && /HTDemucs/.test(info.model) && info.parts.length === 4, info);
+  check('parts.json names the song, its size and the model, and that the vocals were cleaned', info.song === 'Split Me.wav' && info.size === SONGS['Split Me.wav'].length && /HTDemucs/.test(info.model) && info.parts.length === 4 && info.vocalCleanup === 2, info);
   check('the split bar says where the parts went', /Done: 1 song split/.test(await text(page, 'splitText')) && /“Music” folder, under Stems/.test(await text(page, 'splitText')), await text(page, 'splitText'));
   check('library row shows the song has parts', await page.evaluate(() => [...document.querySelectorAll('.row')].some((r) => /Split Me/.test(r.textContent) && /✂ parts/.test(r.textContent))));
   const cmp = await compareParts(page, 'Split Me');
   console.log('  info parts vs song', JSON.stringify(cmp));
   check('each part is the full length at 44.1 kHz', Object.values(cmp).every((r) => r && r.len === r.songLen && r.sr === 44100), cmp);
-  check('each part has its expected share of the song (the stand-in model: vocals 1, others 0.5)', Object.values(cmp).every((r) => r.maxErr < 3e-3) && near(cmp.vocals.level, 1, 0.01) && near(cmp.drums.level, 0.5, 0.01), cmp);
+  check('each part has its expected share of the song (stand-in model, vocals cleaned: vocals 0.5, melody 1, drums and bass 0.5)', Object.values(cmp).every((r) => r.maxErr < 4e-3 && near(r.level, r.want, 0.01)), cmp);
 
   // ---- rescanning leaves the Stems folder out of the library
   await page.click('#btnRescan');
@@ -229,8 +231,8 @@ const server = http.createServer((req, res) => {
     return { all, inst: inst / all, drums: drums / all, voc: voc / all, none: none / all, back: back / all };
   });
   console.log('  info deck 1 loudness with parts', JSON.stringify(lv));
-  check('playing: instrumental = drums + bass + melody (1.5 x the song with the stand-in parts)', lv.all > 0.05 && near(lv.inst, 1.5, 0.08), lv);
-  check('playing: drums only = 0.5 x, vocals only = 1 x, nothing = silence, all = the song', near(lv.drums, 0.5, 0.04) && near(lv.voc, 1, 0.05) && lv.none < 0.01 && near(lv.back, 1, 0.05), lv);
+  check('playing: instrumental = drums + bass + melody (2 x the song with the stand-in parts)', lv.all > 0.05 && near(lv.inst, 2, 0.1), lv);
+  check('playing: drums only = 0.5 x, vocals only = 0.5 x, nothing = silence, all = the song', near(lv.drums, 0.5, 0.04) && near(lv.voc, 0.5, 0.04) && lv.none < 0.01 && near(lv.back, 1, 0.05), lv);
 
   // ---- the player's maths, rendered offline: parts mix sample-exact, changes fade without clicks, key lock works with parts
   const off = await page.evaluate(async () => {
@@ -326,6 +328,7 @@ const server = http.createServer((req, res) => {
   check('Brave: split works and says the parts are kept inside the app', /kept inside the app/.test(await text(page, 'splitText')), await text(page, 'splitText'));
   const keys = await page.evaluate(() => new Promise((r) => { const q = indexedDB.open('fudprn-dj'); q.onsuccess = () => { const g = q.result.transaction('parts').objectStore('parts').getAllKeys(); g.onsuccess = () => r(g.result); }; }));
   check('Brave: parts stored under the song and its size', keys.length === 1 && keys[0] === `${bravePath}|${SONGS['Split Me.wav'].length}`, keys);
+  check('Brave: the kept parts say the vocals were cleaned', ((await idb(page, 'parts', keys[0])) || {}).vocalCleanup === 2, await idb(page, 'parts', keys[0]));
   check('Brave: no files written', (await page.evaluate(() => Object.keys(window.__files).length)) === 0);
   await page.reload();
   await page.waitForTimeout(500);
@@ -344,6 +347,52 @@ const server = http.createServer((req, res) => {
   }, bravePath);
   check('Brave: all four parts are there', JSON.stringify(brCmp) === '["bass","drums","melody","vocals"]', brCmp);
   check('no errors in the Brave run', errs.length === 0, errs);
+  await ctx.close();
+
+  // ======================================================================================= Clean vocals off, then on
+  console.log('-- Split with Clean vocals off, then clean the vocals later (no AI)');
+  ({ ctx, page, errs } = await open({}));
+  await openFolder(page);
+  await page.waitForFunction(() => window.__app.Lib.items.length === 3, null, { timeout: 15000 });
+  await page.mouse.click(700, 140);
+  await page.waitForFunction(() => window.__app.A.ctx && window.__app.A.ctx.state === 'running', null, { timeout: 5000 });
+  check('Clean vocals is on to start with', await page.evaluate(() => document.getElementById('cleanVocals').checked && window.__app.settings.cleanVocals === true));
+  await page.click('#cleanVocals');
+  check('switching it off is remembered', await page.evaluate(() => !window.__app.settings.cleanVocals && JSON.parse(localStorage.getItem('fudprn.settings')).cleanVocals === false));
+  await selectSong(page, /Third/);
+  await page.click('#btnSplit');
+  await page.waitForFunction(() => !document.getElementById('splitGo').hidden, null, { timeout: 5000 });
+  await page.click('#splitGo');
+  await page.waitForFunction(() => window.__app.Split.have.has('Third.wav') && !window.__app.Split.running, null, { timeout: 120000 });
+  const rawInfo = await page.evaluate(() => { const f = window.__files['Music/Stems/Third/parts.json']; return JSON.parse(new TextDecoder().decode(f.bytes.slice(0, f.size))); });
+  const rawCmp = await compareParts(page, 'Third', RAW);
+  check('off: the vocals stay as the AI made them (vocals 1, melody 0.5)', rawInfo.vocalCleanup === 0 && Object.values(rawCmp).every((r) => r.maxErr < 3e-3 && near(r.level, r.want, 0.01)), { rawInfo, rawCmp });
+  check('off: the song shows plain ✂ parts', /✂ parts/.test(await page.evaluate(() => [...document.querySelectorAll('.row')].find((r) => /Third/.test(r.textContent)).textContent)));
+  await fire(page, 0x96, 0x46, 0x7F); await fire(page, 0x96, 0x46, 0x00);
+  await page.waitForFunction(() => window.__app.deck1.parts && window.__app.deck1.parts.ready, null, { timeout: 20000 });
+  await page.click('#cleanVocals');
+  check('on again: it says the earlier split can be cleaned', /1 song was split before/.test(await text(page, 'toast')), await text(page, 'toast'));
+  check('on again: the library marks the song ✂ raw vocals', /✂ raw vocals/.test(await page.evaluate(() => [...document.querySelectorAll('.row')].find((r) => /Third/.test(r.textContent)).textContent)));
+  check('on again: deck 1 offers Clean vocals', await page.evaluate(() => !document.getElementById('pClean1').hidden && /not cleaned/.test(document.getElementById('pNote1').textContent)));
+  const modelGets = served.filter((u) => u === '/model/htdemucs_embedded.onnx').length;
+  await page.evaluate(() => window.__app.stopSplitter()); // cleaning must not need the AI model
+  let sawCleaning = false;
+  const w3 = setInterval(async () => { try { if (/Cleaning the vocals/.test(await page.evaluate(() => document.getElementById('splitText').textContent + document.getElementById('pNote1').textContent))) sawCleaning = true; } catch (e) { /* busy */ } }, 100);
+  await page.click('#pClean1');
+  await page.waitForFunction(() => window.__app.Split.clean.has('Third.wav') && !window.__app.Split.running, null, { timeout: 60000 });
+  clearInterval(w3);
+  check('Clean vocals on the deck cleans the song, without the AI model', !(await page.evaluate(() => window.__app.Split.ready)) && served.filter((u) => u === '/model/htdemucs_embedded.onnx').length === modelGets, { ready: await page.evaluate(() => !!window.__app.Split.ready) });
+  check('it shows progress while cleaning', sawCleaning);
+  const cleanInfo = await page.evaluate(() => { const f = window.__files['Music/Stems/Third/parts.json']; return JSON.parse(new TextDecoder().decode(f.bytes.slice(0, f.size))); });
+  const cleanCmp = await compareParts(page, 'Third', CLEANED);
+  check('the saved parts now have cleaner vocals (vocals 0.5, melody 1) and parts.json says so', cleanInfo.vocalCleanup === 2 && !!cleanInfo.cleaned && cleanInfo.song === 'Third.wav' && Object.values(cleanCmp).every((r) => r.maxErr < 4e-3 && near(r.level, r.want, 0.01)), { cleanInfo, cleanCmp });
+  check('the deck picks up the cleaned parts, and the button goes away', await page.evaluate(() => window.__app.deck1.parts.ready && document.getElementById('pClean1').hidden && document.getElementById('pNote1').textContent === ''));
+  check('the bar says it was cleaned', /1 song with cleaner vocals/.test(await text(page, 'splitText')), await text(page, 'splitText'));
+  await page.evaluate(() => { window.__app.Split.have.clear(); window.__app.Split.clean.clear(); });
+  await page.click('#btnRescan');
+  await page.waitForFunction(() => window.__app.Split.have.has('Third.wav'), null, { timeout: 15000 });
+  check('a rescan reads from parts.json that the vocals are cleaned', await page.evaluate(() => window.__app.Split.clean.has('Third.wav') && !window.__app.needsClean(window.__app.Lib.items.find((i) => i.path === 'Third.wav'))));
+  check('no errors in the Clean vocals run', errs.length === 0, errs);
   await ctx.close();
 
   // ======================================================================================= a damaged download
@@ -409,7 +458,7 @@ const server = http.createServer((req, res) => {
       clearInterval(w2);
       check('graphics card: splits on it, and says so', (await p2.evaluate(() => window.__app.Split.backend)) === 'gpu' && /graphics card/.test(bar), bar);
       const g = await compareParts(p2, 'Split Me');
-      check('graphics card: the parts come out the same', Object.values(g).every((r) => r && r.maxErr < 3e-3 && r.len === r.songLen), g);
+      check('graphics card: the parts come out the same', Object.values(g).every((r) => r && r.maxErr < 4e-3 && near(r.level, r.want, 0.01) && r.len === r.songLen), g);
       check('no errors in the graphics-card run', e2.length === 0, e2);
     }
     await c2.close();

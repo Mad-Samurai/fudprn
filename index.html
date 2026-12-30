@@ -143,6 +143,8 @@
   .part.on.p3 { background: #6be675; border-color: #6be675; }
   .pset.on { background: #2e2546; border-color: #a77bff; color: #e6dcff; }
   .pnote { font-size: 12px; color: var(--muted); }
+  .cleanchip { display: inline-flex; align-items: center; gap: 5px; cursor: pointer; }
+  .cleanchip input { margin: 0; accent-color: #a77bff; }
   #libStatus { font-size: 12.5px; color: var(--muted); margin-top: 6px; min-height: 18px; }
 
   #startOverlay { position: fixed; inset: 0; background: rgba(8, 9, 12, .78); display: flex; align-items: center; justify-content: center; z-index: 20; cursor: pointer; }
@@ -293,6 +295,7 @@
       <span class="chip" id="libCount">0 songs</span>
       <button id="btnSplit" title="Split the selected song into vocals, drums, bass and melody">✂ Split</button>
       <button id="btnSplitAll" title="Split every song that isn't split yet, one after another">Split all</button>
+      <label class="chip cleanchip" title="When splitting, turn down melody that leaks into the vocals; what's taken out goes back into the melody part. Songs split before get cleaned by ✂ Split or Split all, in a few seconds, without the AI."><input type="checkbox" id="cleanVocals"> Clean vocals</label>
     </div>
     <div id="splitBar" hidden><span id="splitText"></span><span class="pbar" id="splitProg"><i id="splitFill"></i></span>
       <button id="splitGo" class="primary" hidden>Download and split</button><button id="splitFile" hidden>Choose the model file…</button>
@@ -928,11 +931,162 @@ class FlacEncoder {
 }
 const toS16 = (x) => { const v = Math.round(x * 32768); return v > 32767 ? 32767 : v < -32768 ? -32768 : v; };
 
+// ---- cleaner vocals: where the melody part is much louder than the vocal part at some moment and pitch, what the vocal
+// part has there is most likely melody leaking through, so it is turned down (a soft time-frequency gate, like a Wiener
+// filter). The removed sound is added to the melody part, so the four parts still add up to the song. It runs as a
+// stream, so a whole song never has to sit in memory: push() takes the next samples, finish() the end of the song.
+// Gain per channel, frame and frequency: |V|^2 / (|V|^2 + (strength * |M|)^2), smoothed over 3 frames, then 3 bins.
+const CLEAN = { NF: 4096, HOP: 1024, STRENGTH: 2 };
+class VocalCleaner {
+  constructor(n, strength = CLEAN.STRENGTH) {
+    const NF = CLEAN.NF, HOP = CLEAN.HOP, B = NF / 2 + 1;
+    this.n = n; this.b2 = strength * strength; this.pad = NF / 2; this.B = B;
+    this.K = 1 + Math.floor((n + NF) / HOP); // frames: the song padded with silence, half a frame in front, more behind
+    this.cap = 1 << 18;
+    this.buf = [0, 1, 2, 3].map(() => new Float32Array(this.cap)); // vocals L, R and melody L, R not cleaned yet
+    this.inBase = 0; this.inLen = 0; this.all = false;
+    this.k = 0; this.lastDone = false;
+    this.m = [0, 1, 2].map(() => new Float32Array(2 * B)); // gains of the last three frames, before smoothing
+    this.S = [0, 1].map(() => new Float64Array(4 * B));  // vocals spectra of the last two frames: L re, L im, R re, R im
+    this.h = new Float32Array(2 * B); this.f = new Float32Array(2 * B);
+    this.acc = [new Float64Array(NF), new Float64Array(NF)]; this.accBase = -this.pad;
+    this.re = new Float64Array(NF); this.im = new Float64Array(NF); this.re2 = new Float64Array(NF); this.im2 = new Float64Array(NF);
+    const w = fftTables(NF).win;
+    this.w2 = new Float64Array(HOP); // sum of the squared windows over the 4 frames that cover a sample, by its phase
+    for (let ph = 0; ph < HOP; ph++) { let t = 0; for (let q = ph; q < NF; q += HOP) t += w[q] * w[q]; this.w2[ph] = t; }
+    this.out = null;
+  }
+  wsAt(a) { // the same sum near the start of the song, where fewer frames cover a sample
+    const NF = CLEAN.NF, HOP = CLEAN.HOP, x = a + this.pad;
+    if (x >= NF) return this.w2[x % HOP];
+    const w = fftTables(NF).win; let t = 0;
+    for (let j = 0; j * HOP <= x; j++) { const q = x - j * HOP; if (q < NF) t += w[q] * w[q]; }
+    return t;
+  }
+  frameIn(c0, k, re, im) { // frame k of channels c0 (left) and c0+1 (right), windowed, into re and im
+    const NF = CLEAN.NF, s0 = k * CLEAN.HOP - this.pad, w = fftTables(NF).win, L = this.buf[c0], R = this.buf[c0 + 1];
+    for (let i = 0; i < NF; i++) {
+      const a = s0 + i;
+      if (a < 0 || a >= this.n) { re[i] = 0; im[i] = 0; } else { const o = a - this.inBase; re[i] = L[o] * w[i]; im[i] = R[o] * w[i]; }
+    }
+    fftInPlace(re, im, NF, -1);
+  }
+  analyze(k) {
+    const NF = CLEAN.NF, B = this.B, re = this.re, im = this.im, re2 = this.re2, im2 = this.im2, S = this.S[k & 1], m = this.m[k % 3], b2 = this.b2;
+    this.frameIn(0, k, re, im); this.frameIn(2, k, re2, im2);
+    for (let b = 0; b < B; b++) {
+      const kk = b === 0 ? 0 : NF - b;
+      // split each pair of real spectra (left in the real part, right in the imaginary part)
+      let zr = re[b], zi = im[b], cr = re[kk], ci = -im[kk];
+      const vlr = 0.5 * (zr + cr), vli = 0.5 * (zi + ci), vrr = 0.5 * (zi - ci), vri = -0.5 * (zr - cr);
+      S[b] = vlr; S[B + b] = vli; S[2 * B + b] = vrr; S[3 * B + b] = vri;
+      zr = re2[b]; zi = im2[b]; cr = re2[kk]; ci = -im2[kk];
+      const mlr = 0.5 * (zr + cr), mli = 0.5 * (zi + ci), mrr = 0.5 * (zi - ci), mri = -0.5 * (zr - cr);
+      const pvl = vlr * vlr + vli * vli, pvr = vrr * vrr + vri * vri;
+      m[b] = (pvl + 1e-12) / (pvl + b2 * (mlr * mlr + mli * mli) + 1e-12); // silence on both sides: leave alone
+      m[B + b] = (pvr + 1e-12) / (pvr + b2 * (mrr * mrr + mri * mri) + 1e-12);
+    }
+  }
+  finalize(j) {
+    const NF = CLEAN.NF, HOP = CLEAN.HOP, B = this.B, h = this.h, f = this.f, mj = this.m[j % 3];
+    if (j >= 1 && j <= this.K - 2) { const a = this.m[(j + 2) % 3], c = this.m[(j + 1) % 3]; for (let i = 0; i < 2 * B; i++) h[i] = (a[i] + mj[i] + c[i]) / 3; }
+    else h.set(mj);
+    for (let c = 0; c < 2; c++) {
+      const o = c * B; f[o] = h[o]; f[o + B - 1] = h[o + B - 1];
+      for (let b = 1; b < B - 1; b++) f[o + b] = (h[o + b - 1] + h[o + b] + h[o + b + 1]) / 3;
+    }
+    const S = this.S[j & 1], re = this.re, im = this.im;
+    for (let b = 0; b < B; b++) {
+      const gl = f[b], gr = f[B + b], xr = gl * S[b], xi = gl * S[B + b], yr = gr * S[2 * B + b], yi = gr * S[3 * B + b];
+      re[b] = xr - yi; im[b] = xi + yr;
+      if (b > 0 && b < B - 1) { re[NF - b] = xr + yi; im[NF - b] = -xi + yr; }
+    }
+    re[0] = f[0] * S[0]; im[0] = f[B] * S[2 * B]; // only the real parts of the lowest and highest bins count
+    re[NF / 2] = f[B - 1] * S[B - 1]; im[NF / 2] = f[2 * B - 1] * S[3 * B - 1];
+    fftInPlace(re, im, NF, 1);
+    const w = fftTables(NF).win, aL = this.acc[0], aR = this.acc[1], sc = 1 / NF;
+    for (let i = 0; i < NF; i++) { aL[i] += re[i] * sc * w[i]; aR[i] += im[i] * sc * w[i]; }
+    // samples before the next frame's start are finished
+    const from = this.accBase, to = from + HOP;
+    this.emit(from, to);
+    aL.copyWithin(0, HOP); aR.copyWithin(0, HOP); aL.fill(0, NF - HOP); aR.fill(0, NF - HOP);
+    this.accBase = to;
+    if (this.accBase - this.inBase > this.cap / 2) { // drop input that is no longer needed
+      const drop = this.accBase - this.inBase;
+      for (const x of this.buf) x.copyWithin(0, drop, this.inLen);
+      this.inBase += drop; this.inLen -= drop;
+    }
+  }
+  emit(from, to) {
+    const a0 = Math.max(0, from), a1 = Math.min(this.n, to);
+    if (a1 <= a0) return;
+    const out = this.out, aL = this.acc[0], aR = this.acc[1], [vl, vr, ml, mr] = this.buf;
+    for (let a = a0; a < a1; a++) {
+      const ws = this.wsAt(a), i = a - this.accBase, o = a - this.inBase;
+      const cl = aL[i] / ws, cr = aR[i] / ws;
+      out.vL.push(cl); out.vR.push(cr);
+      out.mL.push(ml[o] + vl[o] - cl); out.mR.push(mr[o] + vr[o] - cr);
+    }
+  }
+  run() {
+    const NF = CLEAN.NF, HOP = CLEAN.HOP;
+    while (this.k < this.K) {
+      const need = Math.min(this.n, this.k * HOP - this.pad + NF);
+      if (!this.all && need > this.inBase + this.inLen) break;
+      this.analyze(this.k);
+      if (this.k >= 1) this.finalize(this.k - 1);
+      this.k++;
+    }
+    if (this.all && this.k === this.K && !this.lastDone) { this.finalize(this.K - 1); this.lastDone = true; }
+  }
+  take() {
+    const o = this.out, r = { vL: Float32Array.from(o.vL), vR: Float32Array.from(o.vR), mL: Float32Array.from(o.mL), mR: Float32Array.from(o.mR) };
+    this.out = null;
+    return r;
+  }
+  // Adds the next vocals and melody samples; gives back the samples that are finished (cleaned vocals, melody with what was removed).
+  push(vL, vR, mL, mR) {
+    let len = vL.length;
+    if (this.inLen + len > this.cap) { // grow the input buffers
+      while (this.inLen + len > this.cap) this.cap *= 2;
+      this.buf = this.buf.map((x) => { const y = new Float32Array(this.cap); y.set(x.subarray(0, this.inLen)); return y; });
+    }
+    [vL, vR, mL, mR].forEach((x, c) => this.buf[c].set(x, this.inLen));
+    this.inLen += len;
+    this.out = { vL: [], vR: [], mL: [], mR: [] };
+    this.run();
+    return this.take();
+  }
+  finish() { this.all = true; this.out = { vL: [], vR: [], mL: [], mR: [] }; this.run(); return this.take(); }
+}
+// Cleans parts that were split earlier: streams the vocals and melody through the cleaner and writes them as FLAC again.
+async function cleanParts(vL, vR, mL, mR, strength, onProgress, isCancelled) {
+  const n = Math.min(vL.length, mL.length), cl = new VocalCleaner(n, strength), ev = new FlacEncoder(SPLIT.SR, n), em = new FlacEncoder(SPLIT.SR, n);
+  const put = (r) => { pushS16(ev, r.vL, r.vR); pushS16(em, r.mL, r.mR); };
+  const step = 1 << 19;
+  for (let a = 0; a < n; a += step) {
+    await new Promise((r) => setTimeout(r, 0)); // let a Cancel in
+    if (isCancelled && isCancelled()) throw new Error('cancelled');
+    const b = Math.min(n, a + step);
+    put(cl.push(vL.subarray(a, b), vR.subarray(a, b), mL.subarray(a, b), mR.subarray(a, b)));
+    if (onProgress) onProgress(b / n);
+  }
+  put(cl.finish());
+  return { vocals: ev.finish(), other: em.finish() };
+}
+function pushS16(enc, L, R) {
+  const n = L.length, qL = new Int16Array(n), qR = new Int16Array(n);
+  for (let i = 0; i < n; i++) { qL[i] = toS16(L[i]); qR[i] = toS16(R[i]); }
+  enc.push(qL, qR);
+}
+
 // ---- the split: windows of 7.8 s that overlap by a quarter, blended with linear fades
 // run(L, R, runModel, onProgress) -> { drums, bass, other, vocals } as FLAC ArrayBuffers.
 // runModel(wave, spec) -> Promise<{ time: Float32Array [4][2][T], freq: Float32Array [4][4][BINS][FRAMES] | null }>
-async function splitSong(L, R, runModel, onProgress, isCancelled) {
+async function splitSong(L, R, runModel, onProgress, isCancelled, clean) {
   const { T, OVERLAP, TRACKS, SR } = SPLIT, n = L.length, stride = Math.floor(T * (1 - OVERLAP));
+  const cleaner = clean ? new VocalCleaner(n, clean) : null; // cleans the vocals as they come out (see VocalCleaner)
+  const fm = cleaner ? [0, 1, 2, 3].map(() => new Float32Array(stride)) : null; // melody L, R and vocals L, R of a step
   const segs = Math.max(1, Math.ceil(n / stride));
   const enc = TRACKS.map(() => new FlacEncoder(SR, n));
   const acc = TRACKS.map(() => [new Float32Array(T), new Float32Array(T)]), wsum = new Float32Array(T);
@@ -959,15 +1113,25 @@ async function splitSong(L, R, runModel, onProgress, isCancelled) {
     const end = Math.min(start + stride, n), k = end - base;
     for (let t = 0; t < 4; t++) {
       const [aL, aR] = acc[t];
-      for (let i = 0; i < k; i++) { const ws = wsum[i]; oL[i] = toS16(ws > 0 ? aL[i] / ws : 0); oR[i] = toS16(ws > 0 ? aR[i] / ws : 0); }
-      enc[t].push(oL.subarray(0, k), oR.subarray(0, k));
+      if (cleaner && t >= 2) { // melody and vocals go through the cleaner first
+        const xL = fm[2 * (t - 2)], xR = fm[2 * (t - 2) + 1];
+        for (let i = 0; i < k; i++) { const ws = wsum[i]; xL[i] = ws > 0 ? aL[i] / ws : 0; xR[i] = ws > 0 ? aR[i] / ws : 0; }
+      } else {
+        for (let i = 0; i < k; i++) { const ws = wsum[i]; oL[i] = toS16(ws > 0 ? aL[i] / ws : 0); oR[i] = toS16(ws > 0 ? aR[i] / ws : 0); }
+        enc[t].push(oL.subarray(0, k), oR.subarray(0, k));
+      }
       aL.copyWithin(0, k); aR.copyWithin(0, k); aL.fill(0, T - k); aR.fill(0, T - k);
+    }
+    if (cleaner) {
+      const r = cleaner.push(fm[2].subarray(0, k), fm[3].subarray(0, k), fm[0].subarray(0, k), fm[1].subarray(0, k));
+      pushS16(enc[3], r.vL, r.vR); pushS16(enc[2], r.mL, r.mR);
     }
     wsum.copyWithin(0, k); wsum.fill(0, T - k);
     base = end;
     done++;
     if (onProgress) onProgress(done / segs, done, segs);
   }
+  if (cleaner) { const r = cleaner.finish(); pushS16(enc[3], r.vL, r.vR); pushS16(enc[2], r.mL, r.mR); }
   const res = {};
   TRACKS.forEach((name, t) => { res[name] = enc[t].finish(); });
   return res;
@@ -1034,10 +1198,18 @@ self.onmessage = async (e) => {
     const t0 = Date.now();
     try {
       const parts = await splitSong(m.L, m.R, runModel,
-        (frac, done, total) => post({ type: 'progress', id: m.id, frac, done, total, ms: Date.now() - t0 }), () => cancelled);
+        (frac, done, total) => post({ type: 'progress', id: m.id, frac, done, total, ms: Date.now() - t0 }), () => cancelled, m.clean || 0);
       post({ type: 'done', id: m.id, parts, ms: Date.now() - t0 }, Object.values(parts));
     } catch (err) {
       post({ type: 'error', id: m.id, where: 'run', cancelled: cancelled, message: String((err && err.message) || err) });
+    }
+  } else if (m.type === 'clean') { // parts split earlier: no AI needed
+    cancelled = false;
+    try {
+      const parts = await cleanParts(m.vL, m.vR, m.mL, m.mR, m.strength || CLEAN.STRENGTH, (frac) => post({ type: 'progress', id: m.id, frac }), () => cancelled);
+      post({ type: 'cleaned', id: m.id, parts }, Object.values(parts));
+    } catch (err) {
+      post({ type: 'error', id: m.id, where: 'clean', cancelled: cancelled, message: String((err && err.message) || err) });
     }
   }
 };
@@ -1253,6 +1425,7 @@ function tempo(x, sr) {
           <button class="pset" id="pInst${n}" title="Everything but the vocals (KEYBOARD pad 6)" disabled>Instrumental</button>
           <button class="pset" id="pAll${n}" title="The whole song (KEYBOARD pad 8)" disabled>All</button>
           <button id="pSplit${n}" title="Split this song into vocals, drums, bass and melody" hidden>✂ Split</button>
+          <button id="pClean${n}" title="Turn down melody that leaks into this song's vocals (a few seconds, no AI)" hidden>Clean vocals</button>
           <span class="pnote" id="pNote${n}"></span>
         </div>
       </div>
@@ -1273,7 +1446,7 @@ function tempo(x, sr) {
   $('deck2').innerHTML = deckHTML(2);
 
   // ---------- settings
-  const settings = Object.assign({ outputId: 'default', tempoRange: 0.10, tempoFlip: false, vinyl: true, hpMix: 0.25, masterVol: 0.9, keylock: [true, true] },
+  const settings = Object.assign({ outputId: 'default', tempoRange: 0.10, tempoFlip: false, vinyl: true, hpMix: 0.25, masterVol: 0.9, keylock: [true, true], cleanVocals: true },
     safeJSON(localStorage.getItem('fudprn.settings')));
   if (!Array.isArray(settings.keylock)) settings.keylock = [true, true];
   function saveSettings() { try { localStorage.setItem('fudprn.settings', JSON.stringify(settings)); } catch (e) { /* ignore */ } }
@@ -1287,8 +1460,9 @@ function tempo(x, sr) {
   const PARTS = ['vocals', 'drums', 'bass', 'melody'];
   const PART_OF = { vocals: 'vocals', drums: 'drums', bass: 'bass', other: 'melody' }; // the model calls melody "other"
   const PRESETS = { acapella: [true, false, false, false], instrumental: [false, true, true, true], beat: [false, true, true, false], all: [true, true, true, true] };
-  const Split = { worker: null, ready: null, backend: '', gpuName: '', queue: [], status: new Map(), have: new Set(), running: false, job: null, jobId: 0,
-    idleTimer: 0, noGpu: false, okDownload: false, cancelled: false, ui: null, offer: null, retry: null, abort: null, done: 0, where: '' };
+  const CLEAN_STRENGTH = 2; // how hard "Clean vocals" turns down melody leaking into the vocals (JD's pick: "cleanest")
+  const Split = { worker: null, ready: null, backend: '', gpuName: '', queue: [], status: new Map(), have: new Set(), clean: new Set(), running: false, job: null, jobId: 0,
+    initJob: null, idleTimer: 0, noGpu: false, okDownload: false, cancelled: false, ui: null, offer: null, retry: null, abort: null, done: 0, cleaned: 0, where: '' };
 
   // ---------- small IndexedDB store
   const DB = (() => {
@@ -1315,6 +1489,7 @@ function tempo(x, sr) {
       set: (s, k, v) => run(s, 'readwrite', (st) => st.put(v, k)).catch(() => undefined),
       put: (s, k, v) => run(s, 'readwrite', (st) => st.put(v, k)), // like set, but tells you when it fails
       keys: (s) => run(s, 'readonly', (st) => st.getAllKeys()).catch(() => []),
+      all: (s) => run(s, 'readonly', (st) => st.getAll()).catch(() => []),
       del: (s, k) => run(s, 'readwrite', (st) => st.delete(k)).catch(() => undefined)
     };
   })();
@@ -2969,8 +3144,11 @@ function tempo(x, sr) {
       if (ps || Split.have.has(it.path)) {
         const pb = document.createElement('span');
         pb.className = 'pbadge' + (ps ? (ps.st === 'error' ? ' err' : ' busy') : '');
-        pb.textContent = !ps ? '✂ parts' : ps.st === 'error' ? '✂ failed' : ps.st === 'queued' ? '✂ waiting' : ps.st === 'splitting' ? `✂ ${Math.round(ps.frac * 100)}%` : '✂ …';
-        pb.title = !ps ? 'Split into vocals, drums, bass and melody' : ps.st === 'error' ? 'Splitting failed: ' + (ps.msg || '') : 'Splitting';
+        const raw = !ps && needsClean(it);
+        pb.textContent = !ps ? (raw ? '✂ raw vocals' : '✂ parts') : ps.st === 'error' ? '✂ failed' : ps.st === 'queued' ? '✂ waiting'
+          : ps.st === 'splitting' || ps.st === 'cleaning' ? `✂ ${Math.round(ps.frac * 100)}%` : '✂ …';
+        pb.title = !ps ? (raw ? "Split before Clean vocals: ✂ Split or Split all cleans the vocals (a few seconds, no AI)" : 'Split into vocals, drums, bass and melody')
+          : ps.st === 'error' ? 'Splitting failed: ' + (ps.msg || '') : ps.st === 'cleaning' ? 'Cleaning the vocals' : 'Splitting';
         row.firstChild.append(pb);
       }
       row.title = it.path;
@@ -3115,7 +3293,7 @@ function tempo(x, sr) {
     };
     await Promise.all([workerFn(), workerFn(), workerFn()]);
     if (run !== tagRun) return;
-    $('libStatus').textContent = total ? `${total} songs ready.` : '';
+    $('libStatus').textContent = total ? `${total} song${total === 1 ? '' : 's'} ready.` : '';
     refreshView();
   }
 
@@ -3364,6 +3542,7 @@ function tempo(x, sr) {
     $('pInst' + s).onclick = () => setParts(d, PRESETS.instrumental);
     $('pAll' + s).onclick = () => setParts(d, PRESETS.all);
     $('pSplit' + s).onclick = () => { if (d.track) splitSongs([d.track], true); };
+    $('pClean' + s).onclick = () => { if (d.track) splitSongs([d.track], true); };
   }
   decks.forEach(wireDeck);
   $('vinyl').checked = settings.vinyl;
@@ -4291,6 +4470,8 @@ function tempo(x, sr) {
   const partKey = (path, size) => `${path}|${size}`;
   const sameParts = (a, b) => a.every((v, k) => !!v === !!b[k]);
   const splitting = (item) => { const s = item && Split.status.get(item.path); return s && s.st !== 'error' ? s : null; };
+  // split before vocal cleaning was switched on (or before it existed): cleaning them needs no AI, just a few seconds
+  function needsClean(item) { return !!(item && settings.cleanVocals && Split.have.has(item.path) && !Split.clean.has(item.path)); }
 
   // ---- the model: downloaded once and kept in the browser (IndexedDB)
   async function modelCached() {
@@ -4343,25 +4524,35 @@ function tempo(x, sr) {
           : { text: `Downloading the song-splitting AI: ${Math.round(got / MB)} of ${Math.round(total / MB)} MB (one time only)`, frac: got / total, buttons: ['splitCancel'] }));
       }
       splitUI({ text: 'Starting the song splitter…', frac: null, buttons: ['splitCancel'] });
-      const w = new Worker(URL.createObjectURL(new Blob([$('src-split').textContent], { type: 'text/javascript' })));
-      const ab = await blob.arrayBuffer();
+      const w = getWorker(), ab = await blob.arrayBuffer();
       const ready = await new Promise((res, rej) => {
-        w.onmessage = (e) => { if (e.data.type === 'ready') res(e.data); else if (e.data.type === 'error') rej(splitterError(e.data)); };
-        w.onerror = (e) => { e.preventDefault(); rej(Object.assign(new Error(e.message || 'the splitter could not start'), { where: 'engine' })); };
+        Split.initJob = { resolve: res, reject: rej };
         w.postMessage({ type: 'init', model: ab, ortBase: SPLIT_ORT_BASE, noGpu: Split.noGpu }, [ab]);
-      }).catch((e) => { w.terminate(); throw e; });
-      Split.worker = w; Split.backend = ready.backend; Split.gpuName = ready.gpuName || '';
-      w.onmessage = onSplitMsg;
-      w.onerror = (e) => { e.preventDefault(); const j = Split.job; if (j) j.reject(Object.assign(new Error(e.message || 'the splitter stopped'), { where: 'run' })); };
+      }).finally(() => { Split.initJob = null; });
+      Split.backend = ready.backend; Split.gpuName = ready.gpuName || '';
       return ready;
     })();
-    try { return await Split.ready; } catch (e) { Split.ready = null; throw e; }
+    try { return await Split.ready; } catch (e) { stopSplitter(); throw e; }
+  }
+  function getWorker() {
+    if (Split.worker) return Split.worker;
+    const w = new Worker(URL.createObjectURL(new Blob([$('src-split').textContent], { type: 'text/javascript' })));
+    w.onmessage = onSplitMsg;
+    w.onerror = (e) => {
+      e.preventDefault();
+      if (Split.initJob) Split.initJob.reject(Object.assign(new Error(e.message || 'the splitter could not start'), { where: 'engine' }));
+      if (Split.job) Split.job.reject(Object.assign(new Error(e.message || 'the splitter stopped'), { where: Split.job.kind === 'clean' ? 'clean' : 'run' }));
+    };
+    Split.worker = w;
+    return w;
   }
   function onSplitMsg(e) {
     const m = e.data, j = Split.job;
+    if (m.type === 'ready') { if (Split.initJob) Split.initJob.resolve(m); return; }
+    if (m.type === 'error' && (m.where === 'ort' || m.where === 'model')) { if (Split.initJob) Split.initJob.reject(splitterError(m)); return; }
     if (!j || m.id !== j.id) return;
     if (m.type === 'progress') j.progress(m);
-    else if (m.type === 'done') j.resolve(m);
+    else if (m.type === 'done' || m.type === 'cleaned') j.resolve(m);
     else if (m.type === 'error') j.reject(splitterError(Object.assign({ where: 'run' }, m)));
   }
   function stopSplitter() {
@@ -4410,11 +4601,11 @@ function tempo(x, sr) {
     const h = await dir.getFileHandle(name, { create: true }), w = await h.createWritable();
     try { await w.write(blob); await w.close(); } catch (e) { try { await w.abort(); } catch (e2) { /* ignore */ } throw e; }
   }
-  async function saveParts(item, file, parts, home) {
+  async function saveParts(item, file, parts, home, clean) {
     const blobs = {};
     for (const [track, ab] of Object.entries(parts)) blobs[PART_OF[track]] = new Blob([ab], { type: 'audio/flac' });
     const info = { app: 'Füd Prn DJ', song: item.path, size: file.size, modified: file.lastModified, made: new Date().toISOString(),
-      model: 'HTDemucs (Demucs v4) by Meta AI, MIT licence', rate: 44100, parts: PARTS.map((p) => p + '.flac') };
+      model: 'HTDemucs (Demucs v4) by Meta AI, MIT licence', rate: 44100, parts: PARTS.map((p) => p + '.flac'), vocalCleanup: clean || 0 };
     if (item.handle && await canWriteFolder(home)) {
       try {
         const dir = await stemsDir(item, true, home);
@@ -4426,7 +4617,7 @@ function tempo(x, sr) {
     await DB.put('parts', partKey(item.path, file.size), Object.assign({ files: blobs }, info));
     return 'app';
   }
-  async function findParts(item, size) {
+  async function locateParts(item, size) {
     if (Lib.dir && Lib.dir.getDirectoryHandle && item.handle) {
       try {
         const dir = await stemsDir(item, false);
@@ -4434,13 +4625,14 @@ function tempo(x, sr) {
         if (!info.size || !size || info.size === size) {
           const files = {};
           for (const p of PARTS) files[p] = await (await dir.getFileHandle(p + '.flac')).getFile();
-          return files;
+          return { files, where: 'folder', dir, info };
         }
       } catch (e) { /* not split yet */ }
     }
     const rec = await DB.get('parts', partKey(item.path, size));
-    return rec && rec.files ? rec.files : null;
+    return rec && rec.files ? { files: rec.files, where: 'app', rec, info: rec } : null;
   }
+  async function findParts(item, size) { const l = await locateParts(item, size); return l ? l.files : null; }
   async function* walkPartsInfo(dir) {
     for await (const [name, h] of dir.entries()) {
       if (h.kind === 'directory') yield* walkPartsInfo(h);
@@ -4449,26 +4641,27 @@ function tempo(x, sr) {
   }
   // Which songs already have parts (for the badges in the library).
   async function refreshHave() {
-    const have = new Set();
-    try { (await DB.keys('parts')).forEach((k) => { k = String(k); have.add(k.slice(0, k.lastIndexOf('|'))); }); } catch (e) { /* none */ }
+    const have = new Set(), clean = new Set();
+    try { (await DB.all('parts')).forEach((r) => { if (r && r.song) { have.add(r.song); if (r.vocalCleanup) clean.add(r.song); } }); } catch (e) { /* none */ }
     if (Lib.dir && Lib.dir.getDirectoryHandle) {
       try {
         const st = await Lib.dir.getDirectoryHandle('Stems');
         for await (const h of walkPartsInfo(st)) {
-          try { const info = safeJSON(await (await h.getFile()).text()); if (info.song) have.add(info.song); } catch (e) { /* skip */ }
+          try { const info = safeJSON(await (await h.getFile()).text()); if (info.song) { have.add(info.song); if (info.vocalCleanup) clean.add(info.song); } } catch (e) { /* skip */ }
         }
       } catch (e) { /* no Stems folder yet */ }
     }
-    Split.have = have;
-    renderList();
+    Split.have = have; Split.clean = clean;
+    renderList(); decks.forEach(paintParts);
   }
 
   // ---- the queue
   async function splitSongs(items, fromClick) {
     if (fromClick) await askWrite(); // asks for permission to save into the music folder while the click still counts
-    items = items.filter((it) => it && !Split.have.has(it.path) && !splitting(it));
+    items = items.filter((it) => it && !splitting(it) && (!Split.have.has(it.path) || needsClean(it)));
     if (!items.length) return 0;
-    if (!Split.ready && !Split.okDownload && !(await modelCached())) { offerModel(items); return 0; }
+    const needModel = items.some((it) => !Split.have.has(it.path)); // cleaning alone needs no AI model
+    if (needModel && !Split.ready && !Split.okDownload && !(await modelCached())) { offerModel(items); return 0; }
     for (const it of items) { Split.queue.push(it); Split.status.set(it.path, { st: 'queued', frac: 0 }); }
     paintSplit();
     pumpSplit();
@@ -4483,16 +4676,19 @@ function tempo(x, sr) {
     if (Split.running) return;
     Split.running = true;
     clearTimeout(Split.idleTimer);
-    Split.done = 0; Split.where = '';
+    Split.done = 0; Split.cleaned = 0; Split.where = '';
     splitUI({ text: 'Getting ready to split…', frac: null, buttons: ['splitCancel'] }); // replaces any earlier "Done" message
     let stopped = false;
     while (Split.queue.length && !stopped) {
       const item = Split.queue[0];
       try {
-        await ensureSplitter();
-        if (Split.cancelled) { stopped = true; break; }
-        await runSplit(item);
-        Split.done++;
+        if (Split.have.has(item.path)) { await runClean(item); Split.cleaned++; } // split before: only the vocals get cleaned
+        else {
+          await ensureSplitter();
+          if (Split.cancelled) { stopped = true; break; }
+          await runSplit(item);
+          Split.done++;
+        }
       } catch (e) {
         if (e.cancelled || Split.cancelled) { stopped = true; break; }
         if (e.where === 'run' && Split.backend === 'gpu') {
@@ -4527,8 +4723,9 @@ function tempo(x, sr) {
     if (stopped) { Split.queue.forEach((it) => Split.status.delete(it.path)); Split.queue.length = 0; }
     Split.running = false; Split.cancelled = false;
     const where = Split.where === 'folder' ? ` The parts are in your “${Lib.dir.name}” folder, under Stems.` : Split.where === 'app' ? ' The parts are kept inside the app.' : '';
+    const songs = (k) => `${k} song${k === 1 ? '' : 's'}`;
     if (stopped) splitUI({ text: 'Splitting stopped.', frac: null, buttons: ['splitClose'] });
-    else if (Split.done) splitUI({ text: `Done: ${Split.done} song${Split.done === 1 ? '' : 's'} split into vocals, drums, bass and melody.${where}`, frac: null, buttons: ['splitClose'] });
+    else if (Split.done || Split.cleaned) splitUI({ text: 'Done: ' + [Split.done ? `${songs(Split.done)} split into vocals, drums, bass and melody` : '', Split.cleaned ? `${songs(Split.cleaned)} with cleaner vocals` : ''].filter(Boolean).join(', ') + `.${where}`, frac: null, buttons: ['splitClose'] });
     else splitUI(null);
     paintSplit();
     Split.idleTimer = setTimeout(() => { if (!Split.running) stopSplitter(); }, 90000); // give the memory back when idle
@@ -4546,15 +4743,51 @@ function tempo(x, sr) {
     if (Split.cancelled) throw Object.assign(new Error('cancelled'), { cancelled: true });
     Split.status.set(item.path, { st: 'splitting', frac: 0, secs: song.secs });
     paintSplit();
-    const id = ++Split.jobId;
+    const id = ++Split.jobId, clean = settings.cleanVocals ? CLEAN_STRENGTH : 0;
     const res = await new Promise((resolve, reject) => {
-      Split.job = { id, item, resolve, reject, progress: (m) => { Split.status.set(item.path, { st: 'splitting', frac: m.frac, done: m.done, total: m.total, ms: m.ms }); paintSplit(); } };
-      Split.worker.postMessage({ type: 'split', id, L: song.L, R: song.R }, [song.L.buffer, song.R.buffer]);
+      Split.job = { id, item, kind: 'split', resolve, reject, progress: (m) => { Split.status.set(item.path, { st: 'splitting', frac: m.frac, done: m.done, total: m.total, ms: m.ms }); paintSplit(); } };
+      Split.worker.postMessage({ type: 'split', id, L: song.L, R: song.R, clean }, [song.L.buffer, song.R.buffer]);
     }).finally(() => { Split.job = null; });
     Split.status.set(item.path, { st: 'saving', frac: 1 });
     paintSplit();
-    Split.where = await saveParts(item, file, res.parts, home);
+    Split.where = await saveParts(item, file, res.parts, home, clean);
     Split.have.add(item.path);
+    if (clean) Split.clean.add(item.path); else Split.clean.delete(item.path);
+    Split.status.delete(item.path);
+    paintSplit();
+    decks.forEach((d) => { if (d.track === item) loadParts(d, item, file.size); });
+  }
+  // Cleans the vocals of a song split before: reads its vocals and melody, cleans them in the worker, saves them back.
+  async function runClean(item) {
+    Split.status.set(item.path, { st: 'cleaning', frac: 0 });
+    paintSplit();
+    let file, loc;
+    try { file = item.file || await item.handle.getFile(); loc = await locateParts(item, file.size); } catch (e) { loc = null; }
+    if (!loc) throw new Error("its parts weren't found");
+    const dec = async (f) => new OfflineAudioContext(2, 1, 44100).decodeAudioData(await f.arrayBuffer());
+    let v, m;
+    try { v = await dec(loc.files.vocals); m = await dec(loc.files.melody); } catch (e) { throw new Error('its parts could not be read'); }
+    const ch = (b, c) => b.getChannelData(Math.min(c, b.numberOfChannels - 1)).slice();
+    const vL = ch(v, 0), vR = ch(v, 1), mL = ch(m, 0), mR = ch(m, 1);
+    if (Split.cancelled) throw Object.assign(new Error('cancelled'), { cancelled: true });
+    const w = getWorker(), id = ++Split.jobId;
+    const res = await new Promise((resolve, reject) => {
+      Split.job = { id, item, kind: 'clean', resolve, reject, progress: (x) => { Split.status.set(item.path, { st: 'cleaning', frac: x.frac }); paintSplit(); } };
+      w.postMessage({ type: 'clean', id, vL, vR, mL, mR, strength: CLEAN_STRENGTH }, [vL.buffer, vR.buffer, mL.buffer, mR.buffer]);
+    }).finally(() => { Split.job = null; });
+    const blobs = { vocals: new Blob([res.parts.vocals], { type: 'audio/flac' }), melody: new Blob([res.parts.other], { type: 'audio/flac' }) };
+    const extra = { vocalCleanup: CLEAN_STRENGTH, cleaned: new Date().toISOString() };
+    if (loc.where === 'folder') {
+      if (!(await canWriteFolder(Lib.dir))) throw new Error('the app may not save into your music folder (press ✂ Split again and allow it)');
+      await writeFile(loc.dir, 'vocals.flac', blobs.vocals);
+      await writeFile(loc.dir, 'melody.flac', blobs.melody);
+      await writeFile(loc.dir, 'parts.json', new Blob([JSON.stringify(Object.assign({}, loc.info, extra), null, 2)], { type: 'application/json' }));
+      Split.where = 'folder';
+    } else {
+      await DB.put('parts', partKey(item.path, file.size), Object.assign({}, loc.rec, extra, { files: Object.assign({}, loc.rec.files, blobs) }));
+      Split.where = 'app';
+    }
+    Split.clean.add(item.path);
     Split.status.delete(item.path);
     paintSplit();
     decks.forEach((d) => { if (d.track === item) loadParts(d, item, file.size); });
@@ -4590,6 +4823,7 @@ function tempo(x, sr) {
       const more = Split.queue.length > 1 ? ` · ${Split.queue.length - 1} more waiting` : '';
       let text;
       if (s.st === 'reading') text = `Reading “${j.title}”…${more}`;
+      else if (s.st === 'cleaning') text = `Cleaning the vocals of “${j.title}”: ${Math.round(s.frac * 100)}%${more}`;
       else if (s.st === 'saving') text = `Saving the parts of “${j.title}”…${more}`;
       else {
         const left = s.done ? (s.ms / s.done) * (s.total - s.done) : 0;
@@ -4611,8 +4845,11 @@ function tempo(x, sr) {
       const b = $(id + n); b.disabled = !p.ready; b.classList.toggle('on', p.ready && sameParts(p.on, set));
     });
     $('pSplit' + n).hidden = !d.track || p.ready || p.loading || !!s;
+    $('pClean' + n).hidden = !p.ready || !!s || !needsClean(d.track);
     const note = $('pNote' + n);
-    note.textContent = !d.track ? '' : p.loading ? 'Opening the parts…' : s ? (s.st === 'queued' ? 'Waiting to split…' : s.st === 'splitting' ? `Splitting… ${Math.round(s.frac * 100)}%` : 'Splitting…') : p.ready ? '' : 'Not split yet';
+    note.textContent = !d.track ? '' : p.loading ? 'Opening the parts…'
+      : s ? (s.st === 'queued' ? 'Waiting…' : s.st === 'splitting' ? `Splitting… ${Math.round(s.frac * 100)}%` : s.st === 'cleaning' ? `Cleaning the vocals… ${Math.round(s.frac * 100)}%` : 'Splitting…')
+      : p.ready ? (needsClean(d.track) ? 'Vocals not cleaned yet' : '') : 'Not split yet';
   }
 
   // ---- parts on the decks
@@ -4675,15 +4912,17 @@ function tempo(x, sr) {
   $('btnSplit').onclick = () => {
     const it = selected();
     if (!it) { toast('Choose your music folder, then pick a song to split.'); return; }
-    if (Split.have.has(it.path)) { toast(`“${it.title}” is already split. Load it on a deck to use its parts.`); return; }
+    if (Split.have.has(it.path) && !needsClean(it)) { toast(`“${it.title}” is already split. Load it on a deck to use its parts.`); return; }
     splitSongs([it], true);
   };
   $('btnSplitAll').onclick = async () => {
     // your own recordings (Mixes) and exported beats (Beats) are left out; ✂ Split still splits one if you pick it
-    const todo = Lib.items.filter((it) => !Split.have.has(it.path) && !splitting(it) && !/^([^/]+\/)?(Mixes|Beats)\//.test(it.path));
+    const todo = Lib.items.filter((it) => !splitting(it) && (!Split.have.has(it.path) || needsClean(it)) && !/^([^/]+\/)?(Mixes|Beats)\//.test(it.path));
     if (!todo.length) { toast(Lib.items.length ? 'Every song is split already.' : 'Choose your music folder first.'); return; }
+    const toClean = todo.filter((it) => Split.have.has(it.path)).length, toSplit = todo.length - toClean;
     const n = await splitSongs(todo, true);
-    if (n) toast(`${n} song${n === 1 ? '' : 's'} waiting to be split. You can keep DJing while it works.`, 6000);
+    const songs = (k) => `${k} song${k === 1 ? '' : 's'}`;
+    if (n) toast([toSplit ? `${songs(toSplit)} waiting to be split` : '', toClean ? `${songs(toClean)} to get cleaner vocals` : ''].filter(Boolean).join(', ') + '. You can keep DJing while it works.', 6000);
   };
   $('splitGo').onclick = () => { Split.okDownload = true; const items = Split.offer || []; Split.offer = null; splitUI(null); splitSongs(items, false); };
   $('splitRetry').onclick = () => { const items = Split.retry || []; Split.retry = null; splitUI(null); splitSongs(items, false); };
@@ -4702,6 +4941,14 @@ function tempo(x, sr) {
     if (items.length) splitSongs(items, false); else toast('Model file saved. Press ✂ Split to split a song.');
   });
   $('splitCancel').onclick = cancelSplit;
+  $('cleanVocals').checked = !!settings.cleanVocals;
+  $('cleanVocals').addEventListener('change', (e) => {
+    settings.cleanVocals = e.target.checked; saveSettings();
+    renderList(); decks.forEach(paintParts);
+    const old = Lib.items.filter(needsClean).length;
+    toast(settings.cleanVocals ? `Songs you split from now on get cleaner vocals.${old ? ` ${old} song${old === 1 ? ' was' : 's were'} split before: Split all or ✂ Split cleans ${old === 1 ? 'it' : 'them'} (no AI needed).` : ''}`
+      : "Songs you split from now on keep the vocals as the AI made them. Songs already cleaned stay cleaned.", 7000);
+  });
   $('splitClose').onclick = () => { Split.offer = Split.retry = null; splitUI(null); };
 
   // For tests and debugging in the browser console.
@@ -4711,7 +4958,8 @@ function tempo(x, sr) {
     Beat, SND, bmPlay, bmStop, bmShow, bmRenderLoop, bmSetData, bmFix, bmStarter, bmBlank, bmPadStep, bmHit, bmExport, bmHeardAt, bmTime,
     bmUndo, bmRedo, bmSetBars, bmSetKit, bmSetKey, bmSelectLane, bmSelectTrack, bmKeyDown, bmKeyUp, bmScaleNote, bmSave, bmOpen, bmNew, bmCopyBar,
     bmChainDelay, bmNearest, bmStepAt,
-    Split, splitSongs, pumpSplit, cancelSplit, ensureSplitter, stopSplitter, refreshHave, findParts, loadParts, setParts, togglePart, soloPart, partsOf, partsPad, decode44k, PRESETS, PARTS };
+    Split, splitSongs, pumpSplit, cancelSplit, ensureSplitter, stopSplitter, refreshHave, findParts, locateParts, loadParts, setParts, togglePart, soloPart, partsOf, partsPad, decode44k, PRESETS, PARTS,
+    needsClean, runClean, CLEAN_STRENGTH };
 })();
 </script>
 </body>

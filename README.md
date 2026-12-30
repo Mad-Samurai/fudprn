@@ -12,7 +12,7 @@ It's built step by step for the **Pioneer DJ DDJ-FLX4** controller on Windows. F
 | 2 | Song library and one deck | Done |
 | 3 | Two decks, mixer, sync, key lock and recording | Done, tried on a DDJ-FLX4 |
 | 4 | Beat maker on the 16 pads | Done, tried on a DDJ-FLX4 |
-| 5 | Song splitting into vocals, drums, bass and melody | Done, ready to try |
+| 5 | Song splitting into vocals, drums, bass and melody | Done, tried on a DDJ-FLX4 |
 | 6 | Timed lyrics: jump to a line or word, and set loops by lyrics | Next |
 | 7 | Match score for picking songs and mashups | Planned |
 | 8 | DJ score with live hints and a report after each mix | Planned |
@@ -57,6 +57,7 @@ Press **✂ Split** in the library to split the selected song into four parts: v
 - On a deck, the **PARTS** row switches parts on and off: Vocals, Drums, Bass and Melody, plus **Acapella** (vocals only), **Instrumental** (everything but the vocals) and **All**. Shift-click a part to hear only that part. A song that isn't split yet has a **✂ Split** button there.
 - On the FLX4, press **SHIFT + HOT CUE** for KEYBOARD mode. Pads 1–4 switch vocals, drums, bass and melody on and off (SHIFT + pad plays only that part), pad 5 is acapella, 6 instrumental, 7 drums and bass, and 8 all. The pads light for the parts that are on, and blink while the deck's song is being split.
 - Switching a part fades over about 20 ms, so it doesn't click. It works with key lock, loops and scratching. With all parts on, the deck plays the original song.
+- **Clean vocals** (in the library bar, on to start with) turns down melody that leaks into the vocals. At each moment and pitch where the melody part is much louder than the vocals, what the vocals have there is turned down, and whatever comes out goes into the melody part, so the four parts still add up to the song. Songs split before it was on show **✂ raw vocals** in the library: ✂ Split, Split all or the deck's **Clean vocals** button cleans them in a few seconds, without the AI. Switching it off only changes songs you split afterwards.
 
 [`labs/controller_lab.html`](labs/controller_lab.html) checks a controller before you use the app. It names every control you touch, runs a light show and tests the speaker and headphone outputs.
 
