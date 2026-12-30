@@ -137,7 +137,7 @@ const server = http.createServer((req, res) => {
   console.log('-- Chrome, music folder the app can save into');
   let { ctx, page, errs } = await open({});
   check('page loaded without errors', errs.length === 0, errs);
-  check('header says step 5', /step 5/.test(await page.textContent('h1')), await page.textContent('h1'));
+  check('header says step 6', /step 6/.test(await page.textContent('h1')), await page.textContent('h1'));
   check('both decks have a PARTS row, switched off until a song is split', await page.evaluate(() => [1, 2].every((n) => document.getElementById(`part${n}_0`).disabled && document.getElementById(`pAll${n}`).disabled)));
   await openFolder(page, true);
   await page.waitForFunction(() => window.__app.Lib.items.length === 4, null, { timeout: 15000 });
@@ -162,6 +162,7 @@ const server = http.createServer((req, res) => {
   const t0 = Date.now();
   await page.click('#splitGo');
   await page.waitForFunction(() => window.__app.Split.have.has('Split Me.wav'), null, { timeout: 180000 });
+  await page.waitForFunction(() => !window.__app.Split.running, null, { timeout: 60000 }); // (then it looks at timing the words)
   clearInterval(watch);
   console.log(`  info first split (download, start-up and a 20 s song) took ${((Date.now() - t0) / 1000).toFixed(1)} s`);
   check('split shows progress: header chip, row percentage and the split bar', seen.chip && seen.pct && /Splitting “Split Me”.*%/.test(seen.bar), seen);
@@ -173,6 +174,8 @@ const server = http.createServer((req, res) => {
   const info = await page.evaluate(() => { const f = window.__files['Music/Stems/Split Me/parts.json']; return JSON.parse(new TextDecoder().decode(f.bytes.slice(0, f.size))); });
   check('parts.json names the song, its size and the model, and that the vocals were cleaned', info.song === 'Split Me.wav' && info.size === SONGS['Split Me.wav'].length && /HTDemucs/.test(info.model) && info.parts.length === 4 && info.vocalCleanup === 2, info);
   check('the split bar says where the parts went', /Done: 1 song split/.test(await text(page, 'splitText')) && /“Music” folder, under Stems/.test(await text(page, 'splitText')), await text(page, 'splitText'));
+  check('then asks before the speech AI download that times the words (step 6), with Not now', /speech AI.*one-time \d+ MB download/.test(await text(page, 'splitText')) && !(await hidden(page, 'lyrGo')) && /Not now/.test(await text(page, 'splitClose')), await text(page, 'splitText'));
+  await page.click('#splitClose');
   check('library row shows the song has parts', await page.evaluate(() => [...document.querySelectorAll('.row')].some((r) => /Split Me/.test(r.textContent) && /✂ parts/.test(r.textContent))));
   const cmp = await compareParts(page, 'Split Me');
   console.log('  info parts vs song', JSON.stringify(cmp));
@@ -325,6 +328,7 @@ const server = http.createServer((req, res) => {
   await page.click('#splitGo');
   const bravePath = (await lib(page)).find((p) => /Split Me/.test(p));
   await page.waitForFunction((p) => window.__app.Split.have.has(p), bravePath, { timeout: 120000 });
+  await page.waitForFunction(() => !window.__app.Split.running, null, { timeout: 60000 });
   check('Brave: split works and says the parts are kept inside the app', /kept inside the app/.test(await text(page, 'splitText')), await text(page, 'splitText'));
   const keys = await page.evaluate(() => new Promise((r) => { const q = indexedDB.open('fudprn-dj'); q.onsuccess = () => { const g = q.result.transaction('parts').objectStore('parts').getAllKeys(); g.onsuccess = () => r(g.result); }; }));
   check('Brave: parts stored under the song and its size', keys.length === 1 && keys[0] === `${bravePath}|${SONGS['Split Me.wav'].length}`, keys);

@@ -272,13 +272,13 @@ const { FAKES, BRAVE, parseWav } = require('./fakes');
   await fire(0x90, 0x0B, 0x7F); await sleep(50);
   if (!(await st(1)).playing) { await fire(0x90, 0x0B, 0x7F); }
   check('messages float at the bottom of the window, so they show wherever you have scrolled', await page.evaluate(() => getComputedStyle(document.getElementById('toast')).position === 'fixed'));
-  await page.click('#btnRec'); await sleep(200);
+  await page.click('#btnRec'); const recT0 = Date.now(); await sleep(200);
   check('REC starts recording', (await page.textContent('#btnRec')).includes('STOP') && /Recording/.test(await page.textContent('#recStatus')), await page.textContent('#recStatus'));
   check('a red REC light with the time shows in the header', await page.isVisible('#recChip') && /● REC \d+:\d\d/.test(await page.textContent('#recChip')), await page.textContent('#recChip'));
   await sleep(1500);
   if (shots) { await page.locator('#btnRec').scrollIntoViewIfNeeded(); await page.screenshot({ path: path.join(shots, 'rec_on.png') }); }
   check('status shows the time, size and where it is saving', /Recording \d+:\d\d · \d+\.\d MB → Mix /.test(await page.textContent('#recStatus')) && /finished when you press STOP/.test(await page.textContent('#recStatus')), await page.textContent('#recStatus'));
-  await page.click('#btnRec');
+  await page.click('#btnRec'); const recSecs = (Date.now() - recT0) / 1000; // (about 1.7 s; longer when the screenshot is slow)
   await page.waitForFunction(() => window.__app.Rec.last, null, { timeout: 5000 });
   const wav = await page.evaluate(() => {
     const k = Object.keys(window.__files).find((p) => p.startsWith('picked/'));
@@ -290,7 +290,7 @@ const { FAKES, BRAVE, parseWav } = require('./fakes');
   console.log('  info recording', JSON.stringify(wav));
   check('recording is a valid 16-bit stereo WAV at the sound card rate', wav.closed && wav.riff === 'RIFF' && wav.wave === 'WAVE' && wav.fmt === 'fmt ' && wav.data === 'data' && wav.pcm === 1 && wav.ch === 2 && wav.bits === 16 && wav.sr === sr, wav);
   check('recording header sizes match the file', wav.dataSize === wav.size - 44 && wav.riffSize === wav.size - 8, wav);
-  check('recording is about 1.7 s long', near(wav.dataSize / (sr * 4), 1.7, 0.35), wav.dataSize / (sr * 4));
+  check('recording is as long as REC was on (about 1.7 s)', near(wav.dataSize / (sr * 4), recSecs, 0.35), { wav: wav.dataSize / (sr * 4), rec: recSecs });
   check('recording has the music in it', wav.rms > 0.01, wav.rms);
   check('status shows the saved file', /Saved/.test(await page.textContent('#recStatus')));
   // Recording into the music folder: Mixes/<name>.wav, a second take in the same minute gets its own name
