@@ -14,7 +14,7 @@ It's built step by step for the **Pioneer DJ DDJ-FLX4** controller on Windows. F
 | 4 | Beat maker on the 16 pads | Done, tried on a DDJ-FLX4 |
 | 5 | Song splitting into vocals, drums, bass and melody | Done, tried on a DDJ-FLX4 |
 | 6 | Timed lyrics: jump to a line or word, and set loops by lyrics | Done, tried on the PC |
-| 7 | Match score for picking songs and mashups | Planned |
+| 7 | Match score for picking songs and mashups | Done |
 | 8 | DJ score with live hints and a report after each mix | Planned |
 
 Details are in [docs/ROADMAP.md](docs/ROADMAP.md).
@@ -70,6 +70,15 @@ Each deck shows its song's lyrics under its buttons: the line before, the line b
 - **Double-click a word** in the big view to fix it (an empty word is removed; several words share its time), or **double-click a line's time** to fix the whole line: the words you keep keep their times, and new words take the place of the ones they replace. When a whole song's words are off, **Find lyrics… → Paste lyrics** is quicker: the AI's earlier listen times the pasted words right away.
 - Lyrics the app finds or makes are kept in the browser and saved as an `.lrc` file next to the song when the app may save into your music folder (after you allow it for splitting, or with **Save .lrc**). Those files hold the word times too. Your own .lrc files are never changed, unless Save .lrc asks and you say yes.
 
+### Match score
+
+The app measures each song's tempo, key, energy (1 to 10) and sections, and, for split songs, which bars have vocals. No AI listens; it's plain measuring. A song is measured when it loads on a deck, and the rest of your songs when you press **Analyze all** in the library: a few seconds a song, in the background, with a Stop button. Your recordings (Mixes) and exported beats (Beats) are left out. The results are kept in the app, so each song is measured once.
+
+- The library shows each song's **Key** as a Camelot code, the key wheel DJs use: the same code, a number next to it (8A and 9A) or the other letter (8A and 8B) mix well. A **?** means the app isn't sure of the key. **Energy** is 1 (calm) to 10 (peak time). **Match** scores from 0 to 100 how well a song mixes after the one that's playing (or on the deck the keyboard is on). Click a column to sort by it. A key in a song's tags (from rekordbox, Mixed In Key or a store) is used instead of the measured one.
+- The **Match** panel next to the library lists the best songs to play next, each with a **Load** button for the other deck. Its **Mashups** tab finds pairs where one song's vocals go over another's beat: tempos within 8% of each other and keys that agree. **Load both** puts the vocals on deck 1 and the beat on deck 2, synced and lined up. Songs that aren't split yet have a **✂ Split** button instead.
+- With a song on each deck, the **pair card** shows their score and why (tempo, key, energy, vocals over vocals), and a blend plan. The plan says when to start the next song, when to swap the bass and how long the blend takes, on 8-bar phrases. The next song starts at the playing song's outro, or right after its last words when its vocals are known. **Cue it** puts the next song on its first bar and turns on its SYNC. **⇄** plans the mix the other way round.
+- The plan shows on the waveforms: **▶ IN**, **BASS ⇄** and **OUT** on the playing deck, and **▶ START**, **BASS ⇄** and **FULL** on the other. While the playing deck plays, a countdown under the waveforms says what's next: "Start deck 2 in 4 bars", then 4, 3, 2, 1, GO, then "Swap the bass in 4 bars" and "Fade out deck 1". It also reminds you to turn the next song's LOW down first and to press SYNC.
+
 [`labs/controller_lab.html`](labs/controller_lab.html) checks a controller before you use the app. It names every control you touch, runs a light show and tests the speaker and headphone outputs.
 
 ## What works so far
@@ -86,6 +95,7 @@ Each deck shows its song's lyrics under its buttons: the line before, the line b
 - Sampler pads on the decks: the beat maker's drum rows 1–8 on the left deck and soundboard pads R1–R8 on the right.
 - Song splitting into vocals, drums, bass and melody with the HTDemucs AI model, on the graphics card when there is one. Parts are saved as FLAC files next to your music and switched on and off from the decks, the screen or the FLX4's pads.
 - Timed lyrics from .lrc files, song tags, LRCLIB and the Whisper speech AI, shown under the decks and in a big view. Click a word to jump there, drag across words to loop them, and fix words by hand.
+- A match score from measured tempo, key, energy, sections and vocals, with no AI: Key, Energy and Match columns, a next-song list, a mashup finder, and blend plans drawn on the waveforms with a countdown while you mix.
 
 ## Controllers
 
@@ -93,7 +103,7 @@ Only the DDJ-FLX4 so far. Its MIDI map is in [`controllers/ddj-flx4.json`](contr
 
 ## Tests
 
-The tests run the pages in headless Chrome with a simulated FLX4 and generated test songs. They need Node.js, Python 3 with numpy, and ffmpeg. The song-splitting tests use a tiny stand-in for the AI model with the same inputs and outputs ([`tests/mock-model.js`](tests/mock-model.js)), and run ONNX Runtime Web from `node_modules`, so they don't download anything. The lyrics tests use a stand-in LRCLIB server and a stand-in speech AI that "hears" given words, with made-up lyrics.
+The tests run the pages in headless Chrome with a simulated FLX4 and generated test songs. They need Node.js, Python 3 with numpy, and ffmpeg. The song-splitting tests use a tiny stand-in for the AI model with the same inputs and outputs ([`tests/mock-model.js`](tests/mock-model.js)), and run ONNX Runtime Web from `node_modules`, so they don't download anything. The lyrics tests use a stand-in LRCLIB server and a stand-in speech AI that "hears" given words, with made-up lyrics. The match tests use made-up songs with known tempos, keys, sections and vocals.
 
 ```
 npm install
@@ -122,3 +132,5 @@ Timed lyrics use:
 - [transformers.js](https://github.com/huggingface/transformers.js) by Hugging Face (Apache-2.0), which runs Whisper in the browser with ONNX Runtime Web.
 
 The app doesn't come with any lyrics.
+
+The match score finds keys by comparing a song's notes with David Temperley's key profiles (from the Kostka-Payne corpus), and measures loudness the way ITU-R BS.1770 does.

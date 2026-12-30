@@ -137,7 +137,7 @@ const server = http.createServer((req, res) => {
   console.log('-- Chrome, music folder the app can save into');
   let { ctx, page, errs } = await open({});
   check('page loaded without errors', errs.length === 0, errs);
-  check('header says step 6', /step 6/.test(await page.textContent('h1')), await page.textContent('h1'));
+  check('header says step 7', /step 7/.test(await page.textContent('h1')), await page.textContent('h1'));
   check('both decks have a PARTS row, switched off until a song is split', await page.evaluate(() => [1, 2].every((n) => document.getElementById(`part${n}_0`).disabled && document.getElementById(`pAll${n}`).disabled)));
   await openFolder(page, true);
   await page.waitForFunction(() => window.__app.Lib.items.length === 4, null, { timeout: 15000 });
