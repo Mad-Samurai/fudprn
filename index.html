@@ -189,6 +189,7 @@
   #lpLoopText { flex: 1; min-width: 200px; }
   #lpLoop button { padding: 3px 8px; }
   .lwedit { font: inherit; background: var(--field); color: var(--text); border: 1px solid var(--accent); border-radius: 6px; padding: 0 4px; }
+  .lwedit.lineedit { width: calc(100% - 64px); }
 
   #startOverlay { position: fixed; inset: 0; background: rgba(8, 9, 12, .78); display: flex; align-items: center; justify-content: center; z-index: 20; cursor: pointer; }
   #startOverlay div { background: var(--panel2); border: 1px solid var(--line); border-radius: 14px; padding: 22px 26px; text-align: center; max-width: 420px; }
@@ -465,7 +466,7 @@
     <button id="lpExit">Exit loop</button>
   </div>
   <div id="lpLines"></div>
-  <div class="help" style="margin-top:0">Click a word to jump there. Drag across words to loop them. Double-click a word to fix it. <kbd>Tab</kbd> switches decks; <kbd>Y</kbd> or <kbd>Esc</kbd> closes this view. The decks and the FLX4 keep working.</div>
+  <div class="help" style="margin-top:0">Click a word to jump there. Drag across words to loop them. Double-click a word to fix it, or a line's time to fix the whole line. <kbd>Tab</kbd> switches decks; <kbd>Y</kbd> or <kbd>Esc</kbd> closes this view. The decks and the FLX4 keep working.</div>
 </div>
 
 <input type="file" id="dirInput" webkitdirectory multiple hidden>
@@ -1780,6 +1781,29 @@ function alignWords(known, ai) {
     out[li].t = ws[0].t; out[li].end = ws[ws.length - 1].end;
   }
   return { lyrics: { lines: out, timed: true, words: true }, matched: matched / n, offset };
+}
+// Fixing a line by hand: the new words keep the times of the old words they match, and the rest share the time
+// between those (from the old line's start to its end), so "a range real" fixed to "arrangement" takes their place.
+function retimeLine(oldWords, text) {
+  const parts = String(text || '').trim().split(/\s+/).filter(Boolean);
+  if (!parts.length) return [];
+  const old = (oldWords || []).filter((w) => w && w.t != null && isFinite(w.t));
+  if (!old.length) return parts.map((w) => ({ w, t: null, end: null, est: true }));
+  const t0 = old[0].t, t1 = Math.max(old[old.length - 1].end != null ? old[old.length - 1].end : old[old.length - 1].t, t0 + 0.05);
+  const m = alignWords({ lines: [{ t: t0, end: t1, text: parts.join(' '), words: [] }], timed: true }, old.map((w) => ({ w: w.w, t: w.t, end: w.end != null ? w.end : w.t + 0.2 })));
+  const ws = m.lyrics ? m.lyrics.lines[0].words.map((w) => Object.assign({}, w)) : parts.map((w) => ({ w, t: t0, end: t0, est: true }));
+  for (let i = 0; i < ws.length;) {
+    if (!ws[i].est) { i++; continue; }
+    let j = i;
+    while (j < ws.length && ws[j].est) j++;
+    const a = i > 0 ? ws[i - 1].end : t0, b = j < ws.length ? ws[j].t : t1;
+    const lo = Math.min(a, b), hi = Math.max(a, b, lo + 0.05 * (j - i));
+    const chars = ws.slice(i, j).reduce((sum, w) => sum + w.w.length + 1, 0);
+    let t = lo;
+    for (let k = i; k < j; k++) { const d = (hi - lo) * (ws[k].w.length + 1) / chars; ws[k].t = t; ws[k].end = t + d; t += d; }
+    i = j;
+  }
+  return ws.map((w) => ({ w: w.w, t: w.t, end: w.end, est: !!w.est }));
 }
 // Everything the page needs to show a lyrics object, as one tidy copy (text only, no extra fields).
 function cloneLyrics(l) { return JSON.parse(JSON.stringify(l)); }
@@ -5693,7 +5717,7 @@ function tempo(x, sr) {
   // Lyrics come from, best first: an .lrc file next to the song, lyrics kept inside the song file, LRCLIB (a free online
   // lyrics library) and the speech AI, which listens to a split song's vocals and times every word. They show under each
   // deck and in a big view (Y): click a word to jump there, drag across words to loop them.
-  const LYR = new Function($('src-lyrics').textContent + '\nreturn { parseLRC, toLRC, isOurs, lyricsFromID3, lyricsFromComments, lrcFromLyricsfile, speechRegions, cleanAIWords, linesFromWords, alignWords, lrcStamp };')();
+  const LYR = new Function($('src-lyrics').textContent + '\nreturn { parseLRC, toLRC, isOurs, lyricsFromID3, lyricsFromComments, lrcFromLyricsfile, speechRegions, cleanAIWords, linesFromWords, alignWords, retimeLine, lrcStamp };')();
   const LRCLIB = (window.FUD_LRCLIB || 'https://lrclib.net').replace(/\/$/, ''); // (the tests point it elsewhere, or 'off')
   const LRCLIB_CLIENT = 'Fud Prn DJ v0.6.0 (https://github.com/Mad-Samurai/fudprn)'; // LRCLIB asks apps to name themselves
   const TJS_URL = window.FUD_TJS_URL || 'https://cdn.jsdelivr.net/npm/@huggingface/transformers@4.4.0/dist/transformers.min.js';
@@ -6102,7 +6126,7 @@ function tempo(x, sr) {
     else if (!L || L.state === 'loading') box.innerHTML = `<div class="lpempty">${escapeHTML((L && L.msg) || 'Looking for lyrics…')}</div>`;
     else if (L.state !== 'ok') box.innerHTML = `<div class="lpempty">${L.instrumental ? 'LRCLIB lists this song as an instrumental.' : 'No lyrics found for this song.'} Press <b>Find lyrics…</b> to search LRCLIB or paste them${Split.have.has(d.track.path) ? ', or <b>⏱ Time words</b> to let the speech AI write down what it hears' : ''}.</div>`;
     else if (!L.timed) box.innerHTML = '<div class="lpnote">These lyrics have no times yet' + (Split.have.has(d.track.path) ? ': press ⏱ Time words and the speech AI times them.' : ': split the song (✂ Split on its deck), then the speech AI can time them.') + '</div>' + L.lines.map((l) => `<div class="lpl plain">${escapeHTML(l.text)}</div>`).join('');
-    else box.innerHTML = L.lines.map((l, li) => `<div class="lpl" data-li="${li}"><span class="lpt">${fmt(l.t).replace(/\.\d$/, '')}</span>${l.words.map(wordSpan).join(' ')}</div>`).join('');
+    else box.innerHTML = L.lines.map((l, li) => `<div class="lpl" data-li="${li}"><span class="lpt" title="Double-click to fix this whole line">${fmt(l.t).replace(/\.\d$/, '')}</span>${l.words.map(wordSpan).join(' ')}</div>`).join('');
     if (L) { L.li = -2; L.wk = -2; L.now = -2; L.loopSig = null; }
     paintPanelLoop();
   }
@@ -6151,7 +6175,10 @@ function tempo(x, sr) {
   }
   wordPointer($('lpLines'), () => Lyr.panelDeck);
   ['wheel', 'touchmove'].forEach((t) => $('lpLines').addEventListener(t, () => { Lyr.userScroll = performance.now(); }, { passive: true }));
-  $('lpLines').addEventListener('dblclick', (e) => { const el = e.target.closest('.lw'); if (el) editWord(el); });
+  $('lpLines').addEventListener('dblclick', (e) => {
+    const el = e.target.closest('.lw'), t = e.target.closest('.lpt');
+    if (el) editWord(el); else if (t) editLine(+t.parentElement.dataset.li);
+  });
   document.querySelectorAll('#lpTabs button').forEach((b) => { b.onclick = () => openLyrics(decks[+b.dataset.deck - 1]); });
   $('lpClose').onclick = closeLyrics;
   $('lpInL').onclick = (e) => nudgeLoop('in', -1, e.shiftKey); $('lpInR').onclick = (e) => nudgeLoop('in', 1, e.shiftKey);
@@ -6189,6 +6216,40 @@ function tempo(x, sr) {
     }
     line.text = line.words.map((x) => x.w).join(' ');
     if (!line.words.length) L.lyrics.lines.splice(L.lyrics.lines.indexOf(line), 1);
+    await saveEdited(d);
+  }
+  // ---- fixing a whole line: double-click its time; the words keep the times of the words they replace
+  function editLine(li) {
+    const d = Lyr.panelDeck, L = d && d.lyr, line = L && L.lines[li];
+    if (!line || Lyr.editing) return;
+    const row = $('lpLines').querySelector(`.lpl[data-li="${li}"]`);
+    if (!row) return;
+    const inp = document.createElement('input');
+    inp.type = 'text'; inp.className = 'lwedit lineedit'; inp.value = line.text;
+    row.querySelectorAll('.lw').forEach((x) => x.remove());
+    row.childNodes.forEach((n) => { if (n.nodeType === 3) n.textContent = ''; });
+    row.append(inp);
+    Lyr.editing = { d, li, inp };
+    inp.focus();
+    let done = false;
+    const finish = (save) => {
+      if (done) return;
+      done = true; Lyr.editing = null;
+      if (save && inp.value.trim() !== line.text) commitLineEdit(d, li, inp.value); else buildPanel();
+    };
+    inp.addEventListener('keydown', (e) => { e.stopPropagation(); if (e.key === 'Enter') finish(true); else if (e.key === 'Escape') finish(false); });
+    inp.addEventListener('blur', () => finish(true));
+  }
+  async function commitLineEdit(d, li, text) {
+    const L = d.lyr, line = L.lines[li];
+    if (!line) return;
+    const ws = LYR.retimeLine(line.words, text);
+    if (!ws.length) L.lyrics.lines.splice(L.lyrics.lines.indexOf(line), 1);
+    else Object.assign(line, { words: ws, text: ws.map((w) => w.w).join(' '), t: ws[0].t, end: ws[ws.length - 1].end });
+    await saveEdited(d);
+  }
+  async function saveEdited(d) {
+    const L = d.lyr;
     const rec = await getRec(d.track, L.size);
     Object.assign(rec, { lrc: LYR.toLRC(L.lyrics, lrcMeta(d.track, d.duration)), text: null, source: L.source || rec.source || 'paste', words: !!L.lyrics.words, edited: true, made: new Date().toISOString() });
     await putRec(rec);

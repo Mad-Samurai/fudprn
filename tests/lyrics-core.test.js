@@ -10,7 +10,7 @@ const check = (name, cond, extra) => {
 };
 const html = fs.readFileSync(process.argv[2] || 'index.html', 'utf8');
 const src = html.match(/<script type="text\/plain" id="src-lyrics">([\s\S]*?)<\/script>/)[1];
-const L = new Function(src + '\nreturn { lrcTime, lrcStamp, parseLRC, toLRC, isOurs, lyricsFromID3, lyricsFromVorbis, parseYAML, lrcFromLyricsfile, speechRegions, cleanAIWords, linesFromWords, alignWords, normWord };')();
+const L = new Function(src + '\nreturn { lrcTime, lrcStamp, parseLRC, toLRC, isOurs, lyricsFromID3, lyricsFromVorbis, parseYAML, lrcFromLyricsfile, speechRegions, cleanAIWords, linesFromWords, alignWords, retimeLine, normWord };')();
 const near = (a, b, t = 0.011) => Math.abs(a - b) <= t;
 
 // ---------- LRC
@@ -171,6 +171,17 @@ check('lines from AI words break at pauses, first word capitalised', lines.lines
   const r2 = L.alignWords(k2, h2).lyrics, w2 = r2.lines.flatMap((l) => l.words);
   check('matching: missed words at a line\'s end follow the line, not the pause', w2[2].t < 11.5 && w2[3].t < 12 && w2[4].t > 29 && w2[4].t < 30.4, w2.map((w) => [w.w, +w.t.toFixed(2)]));
   check('matching: every word stays in time order', w2.every((w, k) => k === 0 || w.t >= w2[k - 1].t));
+}
+{
+  // fixing a line: "a range real" was one word, "arrangement"
+  const old = [['if', 117.0], ['you', 117.3], ["talkin'", 117.5], ['money,', 117.9], ['I', 118.4], ['can', 118.6], ['make', 118.9], ['a', 119.2], ['range', 119.4], ['real', 119.8]].map(([w, t]) => ({ w, t, end: t + 0.2 }));
+  const ws = L.retimeLine(old, "If you talkin' money, I can make arrangement");
+  const arr = ws[ws.length - 1];
+  check('fixing a line: matched words keep their times', ws.length === 8 && ws[0].t === 117.0 && ws[6].t === 118.9 && !ws[6].est, ws);
+  check('fixing a line: a new word takes the place of the words it replaces', arr.w === 'arrangement' && near(arr.t, 119.1, 0.001) && near(arr.end, 120.0, 0.001) && arr.est, arr);
+  const mid = L.retimeLine(old, "If you talking money I can make a range real");
+  check('fixing a line: a changed word in the middle stays between its neighbours', mid.length === 10 && mid[2].t >= old[1].end - 1e-9 && mid[2].end <= old[3].t + 1e-9, mid.slice(1, 4));
+  check('fixing a line: clearing it removes it', L.retimeLine(old, '   ').length === 0);
 }
 check('normalising words: case, accents and punctuation', L.normWord("Café,") === 'cafe' && L.normWord("Don't") === 'dont');
 

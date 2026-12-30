@@ -343,6 +343,15 @@ const server = http.createServer((req, res) => {
   const L5 = await deckLyr(page, 1);
   check('pasted lyrics are timed at once from what the AI heard earlier (no new listen)', L5.source === 'paste+ai' && L5.words && L5.lines[1] === 'Nobody knows my name tonight' && near(L5.flat.find((w) => w[0] === 'knows')[1], 5.9, 0.01), L5);
   check('a word the AI didn\'t hear gets a time right after the line\'s last heard word', (() => { const t = L5.flat.find((w) => w[0] === 'tonight'); return t && t[1] >= 7.3 && t[1] < 8; })(), L5.flat.slice(-2));
+  // fixing a whole line: double-click its time, type, Enter
+  await page.dblclick('#lpLines .lpl[data-li="1"] .lpt');
+  await page.waitForSelector('#lpLines input.lineedit');
+  check('double-clicking a line\'s time opens the whole line for fixing', (await page.inputValue('#lpLines input.lineedit')) === 'Nobody knows my name tonight');
+  await page.fill('#lpLines input.lineedit', 'Nobody knows my real name tonight');
+  await page.keyboard.press('Enter');
+  await page.waitForFunction(() => window.__app.deck1.lyr.lines[1] && / real /.test(window.__app.deck1.lyr.lines[1].text) && /fixed by you/.test(document.getElementById('lyrMsg1').textContent), null, { timeout: 5000 });
+  const L6 = await deckLyr(page, 1), w6 = (x) => L6.flat.find((w) => w[0] === x);
+  check('a fixed line: kept words keep their times, the new word fits between its neighbours', near(w6('knows')[1], 5.9, 0.01) && near(w6('name')[1], 7.0, 0.01) && w6('real')[1] >= w6('my')[2] - 1e-6 && w6('real')[2] <= w6('name')[1] + 1e-6, L6.flat.slice(5));
   await page.keyboard.press('Escape');
 
   // ---- 9. switching online lookups off

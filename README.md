@@ -13,7 +13,7 @@ It's built step by step for the **Pioneer DJ DDJ-FLX4** controller on Windows. F
 | 3 | Two decks, mixer, sync, key lock and recording | Done, tried on a DDJ-FLX4 |
 | 4 | Beat maker on the 16 pads | Done, tried on a DDJ-FLX4 |
 | 5 | Song splitting into vocals, drums, bass and melody | Done, tried on a DDJ-FLX4 |
-| 6 | Timed lyrics: jump to a line or word, and set loops by lyrics | Done, not tried on the PC yet |
+| 6 | Timed lyrics: jump to a line or word, and set loops by lyrics | Done, tried on the PC |
 | 7 | Match score for picking songs and mashups | Planned |
 | 8 | DJ score with live hints and a report after each mix | Planned |
 
@@ -67,7 +67,7 @@ Each deck shows its song's lyrics under its buttons: the line before, the line b
 - With **Time words** on (in the library bar, on to start with), every song you split also gets its words timed: a speech AI (Whisper by OpenAI) listens to the song's vocals part and gives each word the moment it's sung. It times the lyrics the app found, or, when there are none, writes down what it hears, a new line at each pause. Songs split before get their words timed by Split all, or by **⏱ Time words** on the deck or in the big view.
 - The first time, the app asks before it downloads the speech AI from Hugging Face. With a graphics card it uses Whisper large-v3 turbo (about 540 MB, or 725 MB on graphics cards without 16-bit maths); on the processor it uses the smaller Whisper small (240 MB), which is slower. The browser keeps it, so it downloads only once. The engine (transformers.js) loads from the internet.
 - The AI listens for English words, only where the vocals have a voice, and it keeps what it heard. Lyrics you find or paste later are timed from that right away, without listening again.
-- **Double-click a word** in the big view to fix it. An empty word is removed; several words share its time.
+- **Double-click a word** in the big view to fix it (an empty word is removed; several words share its time), or **double-click a line's time** to fix the whole line: the words you keep keep their times, and new words take the place of the ones they replace. When a whole song's words are off, **Find lyrics… → Paste lyrics** is quicker: the AI's earlier listen times the pasted words right away.
 - Lyrics the app finds or makes are kept in the browser and saved as an `.lrc` file next to the song when the app may save into your music folder (after you allow it for splitting, or with **Save .lrc**). Those files hold the word times too. Your own .lrc files are never changed, unless Save .lrc asks and you say yes.
 
 [`labs/controller_lab.html`](labs/controller_lab.html) checks a controller before you use the app. It names every control you touch, runs a light show and tests the speaker and headphone outputs.
