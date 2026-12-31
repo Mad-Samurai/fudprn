@@ -240,6 +240,18 @@ const server = http.createServer((req, res) => {
   await page.evaluate(() => { const d = window.__app.deck1; d.mix.fader = 0; });
   await page.waitForTimeout(250);
   check('deck 1 faded out: "Done. Deck 2 is your main song."', /Done\. Deck 2 is your main song\./.test((await cue(page)).text), await cue(page));
+  // a part of the screen update that runs into a problem doesn't stop the rest, or REC
+  await page.evaluate(() => { window.FUD_FRAME_FAIL = 'waveforms'; });
+  const t0 = await page.evaluate(() => document.getElementById('elapsed2').textContent);
+  await page.click('#btnRec');
+  await page.waitForTimeout(1400);
+  const st = await page.evaluate(() => ({ t: document.getElementById('elapsed2').textContent, rec: document.getElementById('recStatus').textContent, chip: document.getElementById('recChip').textContent, toast: document.getElementById('toast').textContent, cue: document.getElementById('mixCue').textContent }));
+  check('a problem in one part of the screen is reported once, and the rest keeps going (times, countdown, REC)', /Part of the screen \(waveforms\) ran into a problem: a test problem/.test(st.toast) && st.t !== t0 && /Recording 0:01/.test(st.rec) && /REC 0:01/.test(st.chip) && /Done\./.test(st.cue), st);
+  await page.click('#btnRec');
+  await page.waitForFunction(() => /Saved/.test(document.getElementById('recStatus').textContent), null, { timeout: 8000 });
+  check('…and the mix saves', /Saved 0:0[12] → Music\/Mixes\/Mix /.test(await text(page, 'recStatus')), await text(page, 'recStatus'));
+  await page.evaluate(() => { window.FUD_FRAME_FAIL = null; });
+  errs.splice(0, errs.length, ...errs.filter((e) => !/a test problem/.test(e))); // (the problem the test made)
   await page.evaluate(() => { const app = window.__app; document.getElementById('play1').click(); document.getElementById('play2').click(); app.deck1.mix.fader = 1; });
   await page.waitForTimeout(250);
   check('the countdown goes away when deck 1 stops', (await cue(page)).hidden);

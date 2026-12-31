@@ -2688,7 +2688,7 @@ function songShape(x, sr, t, vocals) {
       <div class="lyrlines" id="lyrLines${n}"></div>
     </div>
     <div class="help">Pads: <b>HOT CUE</b> sets and plays cue points (SHIFT + pad deletes), <b>BEAT LOOP</b> loops, <b>BEAT JUMP</b> jumps, <b>SAMPLER</b> plays ${n === 1 ? 'drum rows 1–8 from the beat maker' : 'soundboard pads R1–R8 from the beat maker'}.
-      <b>KEYBOARD</b> (SHIFT + HOT CUE) switches the parts of a split song: pads 1–4 vocals, drums, bass, melody (SHIFT + pad: only that part), 5 acapella, 6 instrumental, 7 drums + bass, 8 all.
+      <b>KEYBOARD</b> (press SHIFT + HOT CUE once, then let go of SHIFT) switches the parts of a split song: tap pads 1–4 to switch vocals, drums, bass and melody on or off (hold SHIFT on a pad for only that part), 5 acapella, 6 instrumental, 7 drums + bass, 8 all.
       Touch the top of the jog wheel to scratch; turn the edge to nudge. <b>KEY</b> keeps the key when you change the tempo.
       <b>LYRICS</b>: click a word to jump there, drag across words to loop them; <kbd>Y</kbd> opens the big view.</div>`;
   }
@@ -4080,27 +4080,38 @@ function songShape(x, sr, t, vocals) {
   const peakOf = (an) => { an.getFloatTimeDomainData(vuBuf); let pk = 0; for (let i = 0; i < vuBuf.length; i++) { const a = Math.abs(vuBuf[i]); if (a > pk) pk = a; } return pk; };
   const levelOf = (pk) => clamp((20 * Math.log10(pk + 1e-6) + 48) / 48, 0, 1);
   let masterVu = 0, recPaint = 0;
-  function frame() {
-    for (const d of decks) {
-      drawZoom(d);
-      drawOverview(d);
-      const p = posNow(d);
-      lyrFrame(d, p);
-      $('elapsed' + d.id).textContent = fmt(p);
-      $('remain' + d.id).textContent = '-' + fmt((d.duration || 0) - p);
-      if (d.ch) {
-        d.vu = Math.max(levelOf(peakOf(d.ch.meter)), d.vu * 0.9);
-        $('meter' + d.id).style.height = (d.vu * 100).toFixed(1) + '%';
-        const t = performance.now();
-        if (!Beat.active && t - d.lastVu > 50) { d.lastVu = t; sendLed(0xB0 + d.id - 1, 0x02, Math.round(d.vu * 127)); }
-      }
+  // Each part of the screen update runs on its own: if one runs into a problem, the rest (and REC) keep going, and the
+  // problem is reported once.
+  function framePart(name, fn) {
+    try { if (window.FUD_FRAME_FAIL === name) throw new Error('a test problem'); fn(); } catch (e) { // (FUD_FRAME_FAIL: for tests)
+      frame.fails = frame.fails || new Set();
+      if (frame.fails.has(name)) return;
+      frame.fails.add(name);
+      console.error('screen update: ' + name, e);
+      toast(`Part of the screen (${name}) ran into a problem: ${(e && e.message) || e}. Everything else keeps going; tell Claude what this says.`, 12000);
     }
-    if (A.masterMeter) { masterVu = Math.max(levelOf(peakOf(A.masterMeter)), masterVu * 0.9); $('meterM').style.width = (masterVu * 100).toFixed(1) + '%'; }
-    if (Rec.on && performance.now() - recPaint > 250) { recPaint = performance.now(); paintRec(); }
-    if (performance.now() - (frame.mx || 0) > 200) { frame.mx = performance.now(); watchRef(); }
-    cueFrame();
-    bmFrame();
-    requestAnimationFrame(frame);
+  }
+  function frame() {
+    try {
+      for (const d of decks) {
+        framePart('waveforms', () => { drawZoom(d); drawOverview(d); });
+        const p = posNow(d);
+        framePart('lyrics', () => lyrFrame(d, p));
+        $('elapsed' + d.id).textContent = fmt(p);
+        $('remain' + d.id).textContent = '-' + fmt((d.duration || 0) - p);
+        if (d.ch) {
+          d.vu = Math.max(levelOf(peakOf(d.ch.meter)), d.vu * 0.9);
+          $('meter' + d.id).style.height = (d.vu * 100).toFixed(1) + '%';
+          const t = performance.now();
+          if (!Beat.active && t - d.lastVu > 50) { d.lastVu = t; sendLed(0xB0 + d.id - 1, 0x02, Math.round(d.vu * 127)); }
+        }
+      }
+      if (A.masterMeter) { masterVu = Math.max(levelOf(peakOf(A.masterMeter)), masterVu * 0.9); $('meterM').style.width = (masterVu * 100).toFixed(1) + '%'; }
+      if (Rec.on && performance.now() - recPaint > 250) { recPaint = performance.now(); paintRec(); }
+      if (performance.now() - (frame.mx || 0) > 200) { frame.mx = performance.now(); framePart('match', watchRef); }
+      framePart('countdown', cueFrame);
+      framePart('beat maker', bmFrame);
+    } finally { requestAnimationFrame(frame); }
   }
 
   // ---------- recording the mix
@@ -4190,6 +4201,8 @@ function songShape(x, sr, t, vocals) {
       Object.assign(Rec, { on: true, mode, writer, handle, bytes: 0, chain: Promise.resolve(), sr: A.ctx.sampleRate, where, name, err: null, started: performance.now(), inLibrary, rebuilt: false, last: null, parts: [], partBytes: 0, blobs: [] });
       A.recNode.port.postMessage('start');
       paintRec();
+      clearInterval(Rec.timer);
+      Rec.timer = setInterval(() => { if (Rec.on) paintRec(); else clearInterval(Rec.timer); }, 500); // (also when the screen isn't drawn)
     } catch (e) {
       recMessage('Recording could not start: ' + ((e && e.message) || e), true);
     } finally { Rec.opening = false; }
@@ -4245,7 +4258,7 @@ function songShape(x, sr, t, vocals) {
         downloadMix(Rec.url, Rec.name);
         Lib.items.push(makeItem(Rec.name, 'Mixes/' + Rec.name, { file }));
         refreshView();
-        toast(`Saved your mix (${fmtLong(secs)}). It downloaded as “${Rec.name}”.`, 10000);
+        toast(`Saved your mix (${fmtLong(secs)}). It downloaded as “${Rec.name}”. Not in your Downloads? Press “Download again” under REC.`, 10000);
       } else {
         if (Rec.err) throw Rec.err;
         await Rec.writer.write({ type: 'write', position: 0, data: wavHeader(Rec.bytes, Rec.sr) });
@@ -4612,7 +4625,7 @@ function songShape(x, sr, t, vocals) {
   $('btnRescan').onclick = () => { if (Lib.dir) scanDir(Lib.dir); };
 
   // ---------- FLX4 controller
-  const M = { access: null, in: null, out: null, sysex: false, ka: null, msb: new Map(), shift: [false, false], leds: new Map(), blink: false, loadArmed: null };
+  const M = { access: null, in: null, out: null, sysex: false, ka: null, msb: new Map(), shift: [false, false], shiftUsed: [false, false], soloTips: 0, leds: new Map(), blink: false, loadArmed: null };
 
   function sendLed(st, d1, v, force) {
     if (!M.out) return;
@@ -4734,7 +4747,7 @@ function songShape(x, sr, t, vocals) {
   function onNote(ch, n, down, vel) {
     if (ch === 0 || ch === 1) {
       const d = decks[ch];
-      if (n === 0x3F) { M.shift[ch] = down; return; }
+      if (n === 0x3F) { M.shift[ch] = down; M.shiftUsed[ch] = false; return; }
       switch (n) {
         case 0x0B: if (down) playPress(d); break;
         case 0x0C: down ? cueDown(d) : cueUp(d); break;
@@ -4750,8 +4763,9 @@ function songShape(x, sr, t, vocals) {
         case 0x53: if (down) scaleLoop(d, 2); break;
         case 0x54: if (down) togglePfl(d); break;
         case 0x1B: case 0x1E: case 0x20: case 0x22: case 0x69: case 0x6B: case 0x6D: case 0x6F:
-          // Pad mode change: light the mode button and repaint the pads for the new mode.
-          if (down) { sendLed(0x90 + ch, n, 0x7F, true); setTimeout(() => repaintPads(d), 60); }
+          // Pad mode change: light the mode button and repaint the pads for the new mode. A SHIFT press that switched
+          // the mode (SHIFT + HOT CUE = KEYBOARD) is used up: pads pressed while it's still held count as plain presses.
+          if (down) { if (n >= 0x69) M.shiftUsed[ch] = true; sendLed(0x90 + ch, n, 0x7F, true); setTimeout(() => repaintPads(d), 60); }
           break;
       }
       return;
@@ -4774,7 +4788,7 @@ function songShape(x, sr, t, vocals) {
       if (base === 0x00) { down ? hotDown(d, i, shift) : hotUp(d, i); return; }
       if (base === 0x60 && down && !shift) { beatLoop(d, BEAT_LOOPS[i]); return; }
       if (base === 0x20 && down && !shift) { beatJump(d, BEAT_JUMPS[i]); return; }
-      if (base === 0x40) { if (down) partsPad(d, i, shift); return; }
+      if (base === 0x40) { if (down) partsPad(d, i, M.shift[deckNo - 1] && !M.shiftUsed[deckNo - 1], true); return; } // (SHIFT: the button, as held now)
     }
   }
 
@@ -6202,9 +6216,12 @@ function songShape(x, sr, t, vocals) {
   }
   // FLX4 KEYBOARD mode (SHIFT + HOT CUE): pads 1-4 switch vocals, drums, bass and melody on and off (SHIFT: only that part);
   // pad 5 vocals only, 6 everything but vocals, 7 drums and bass, 8 the whole song.
-  function partsPad(d, i, shift) {
-    if (i < 4) { if (shift) soloPart(d, i); else togglePart(d, i); }
-    else setParts(d, [PRESETS.acapella, PRESETS.instrumental, PRESETS.beat, PRESETS.all][i - 4]);
+  function partsPad(d, i, shift, fromPad) {
+    if (i < 4) {
+      if (!shift) { togglePart(d, i); return; }
+      soloPart(d, i);
+      if (fromPad && partsOf(d).ready && M.soloTips++ < 3) toast(`Only the ${PARTS[i]} (SHIFT + pad). To add or take away a part, tap its pad without SHIFT.`, 5000);
+    } else setParts(d, [PRESETS.acapella, PRESETS.instrumental, PRESETS.beat, PRESETS.all][i - 4]);
   }
   function partsLed(d, i) {
     const p = partsOf(d);
