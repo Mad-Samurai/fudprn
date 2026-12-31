@@ -90,7 +90,7 @@ Connecting takes about 5 minutes, once. Spotify allows this for personal project
 2. Give it a name and description. Under **Redirect URIs**, add `https://mad-samurai.github.io/fudprn/spotify/` exactly, with the `/` at the end. Tick **Web API**, agree to the terms and save.
 3. Copy the app's **Client ID**, paste it into the app's Spotify tab and press **Connect Spotify**, then sign in to Spotify in the window that opens.
 
-The sign-in comes back to a small page on this project's GitHub Pages ([`pages/spotify/`](pages/spotify/index.html)), which hands it to the app. If the browser has cut the link between the two windows, that page shows a code to paste into the app instead.
+The sign-in comes back to a small page on this project's GitHub Pages ([`spotify/`](spotify/index.html), live at https://mad-samurai.github.io/fudprn/spotify/), which hands it to the app. If the browser has cut the link between the two windows, that page shows a code to paste into the app instead.
 
 - A song counts as yours when its ISRC matches (from MP3, FLAC and AIFF tags), or its title and an artist match, ignoring "feat.", brackets, "Remastered" and "Radio Edit" endings, accents and case. A title alone counts only when one of your songs has it and the lengths match. A title with nothing to check against shows as **✓?**.
 - **In my folder** and **Missing** filter the list, and **Copy missing** copies the songs you don't have as Artist - Title, one per line. Click a matched song's name to find it in the Songs tab.

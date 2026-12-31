@@ -26,29 +26,34 @@
   </div>
 </main>
 <script>
-// Spotify comes back here after you sign in. This page hands the sign-in code to the app (the window that opened
-// it); when the browser has cut that link, it shows the code to paste. The code is no use without the secret the app
-// kept (PKCE), and this page sends nothing anywhere else.
+// Spotify comes back here after you sign in. This page hands the sign-in code to the app: to the window that opened
+// it, and through this site's storage when the app runs from this site too (mad-samurai.github.io/fudprn/). When
+// neither reaches it, the page shows the code to paste. The code is no use without the secret the app kept (PKCE),
+// and this page sends nothing anywhere else.
 (function () {
   const q = new URLSearchParams(location.search);
   const code = q.get('code'), state = q.get('state'), error = q.get('error');
   const msg = document.getElementById('msg');
   if (code || error) history.replaceState(null, '', location.pathname); // (the code leaves the address bar)
+  try { localStorage.removeItem('fudprn.spotify.code'); } catch (e) { /* ignore */ }
   if (!code && !error) { msg.textContent = 'This page finishes the Spotify sign-in for Füd Prn DJ. Start it from the app: Library → Spotify → Connect Spotify.'; return; }
+  const payload = error ? { type: 'fudprn-spotify', error, state } : { type: 'fudprn-spotify', code, state };
+  try { localStorage.setItem('fudprn.spotify.code', JSON.stringify(Object.assign({ t: Date.now() }, payload))); } catch (e) { /* ignore */ } // (an app on this site hears this)
   let opener = null;
   try { opener = window.opener && !window.opener.closed ? window.opener : null; } catch (e) { opener = null; }
   if (opener) {
-    try { opener.postMessage(error ? { type: 'fudprn-spotify', error, state } : { type: 'fudprn-spotify', code, state }, '*'); } catch (e) { opener = null; }
+    try { opener.postMessage(payload, '*'); } catch (e) { opener = null; }
   }
   if (error) { msg.textContent = error === 'access_denied' ? "You didn't allow the app, so nothing is connected. You can close this tab." : 'Spotify said: ' + error + '. You can close this tab.'; return; }
   let done = false;
-  window.addEventListener('message', (e) => {
-    if (e.source !== opener || !e.data || e.data.type !== 'fudprn-spotify-ok') return;
+  const ok = () => {
     done = true;
     msg.textContent = 'Signed in. You can close this tab.';
     document.getElementById('manual').hidden = true;
     setTimeout(() => window.close(), 400);
-  });
+  };
+  window.addEventListener('message', (e) => { if (e.source === opener && e.data && e.data.type === 'fudprn-spotify-ok') ok(); });
+  window.addEventListener('storage', (e) => { if (e.key === 'fudprn.spotify.code' && !e.newValue) ok(); }); // (the app on this site took it)
   const manual = () => {
     if (done) return;
     msg.textContent = opener ? "The app didn't answer." : "Signed in to Spotify. One last step:";

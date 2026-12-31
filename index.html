@@ -6425,7 +6425,7 @@ function songShape(x, sr, t, vocals) {
   // Spotify's site once and paste its Client ID here; the app keeps the sign-in in this browser.
   var SPX = new Function($('src-spotify').textContent + '\nreturn { spFold, spCoreTitle, spArtists, normIsrc, spIndex, spFind, spShopLinks };')();
   const SP_SCOPES = 'playlist-read-private playlist-read-collaborative user-library-read';
-  const SP_PAGE = 'https://mad-samurai.github.io/fudprn/spotify/'; // the sign-in page Spotify comes back to (GitHub Pages)
+  const SP_PAGE = 'https://mad-samurai.github.io/fudprn/spotify/'; // the sign-in page Spotify comes back to (spotify/ on GitHub Pages)
   const spAccounts = () => window.FUD_SPOTIFY_ACCOUNTS || 'https://accounts.spotify.com'; // (FUD_SPOTIFY_*: for tests)
   const spApi = () => window.FUD_SPOTIFY_API || 'https://api.spotify.com/v1';
   const spRedirect = () => settings.spotifyRedirect || SP_PAGE;
@@ -6455,12 +6455,22 @@ function songShape(x, sr, t, vocals) {
       : 'The browser blocked the sign-in window. Allow pop-ups for this page and press Connect again, or open the sign-in link below.', !Sp.popup);
     paintSp();
   }
-  // The sign-in page hands back the code (or the code is pasted from it).
+  // The sign-in page hands back the code: by message to this window, or (when the app runs from the same site as the
+  // sign-in page) through the site's storage, or it's pasted from the page.
   window.addEventListener('message', (e) => {
     if (!e.data || e.data.type !== 'fudprn-spotify' || e.origin !== spPageOrigin()) return;
     try { e.source.postMessage({ type: 'fudprn-spotify-ok' }, e.origin); } catch (err) { /* ignore */ }
     spGotCode(e.data.code, e.data.state, e.data.error);
   });
+  const spStored = () => {
+    let d = null;
+    try { d = JSON.parse(localStorage.getItem('fudprn.spotify.code') || 'null'); } catch (err) { d = null; }
+    if (!d || d.type !== 'fudprn-spotify' || Date.now() - (d.t || 0) > 10 * 60 * 1000) return false;
+    try { localStorage.removeItem('fudprn.spotify.code'); } catch (err) { /* ignore */ }
+    spGotCode(d.code, d.state, d.error);
+    return true;
+  };
+  window.addEventListener('storage', (e) => { if (e.key === 'fudprn.spotify.code' && e.newValue) spStored(); });
   function spPasted() {
     const v = $('spPaste').value.trim(), m = /^([A-Za-z0-9._~-]{8,}):([A-Za-z0-9_-]{8,})$/.exec(v);
     if (!m) { spSay("That isn't the whole code: copy everything in the box on the sign-in page.", true); return; }
@@ -6468,10 +6478,13 @@ function songShape(x, sr, t, vocals) {
     spGotCode(m[2], m[1]);
   }
   async function spGotCode(code, state, error) {
+    const once = code || error;
+    if (once && Sp.lastCode === once) return; // (the same sign-in can arrive two ways)
     let p = Sp.pending;
     if (!p) { try { p = JSON.parse(localStorage.getItem('fudprn.spotify.pending') || 'null'); } catch (e) { p = null; } }
-    if (error) { spSay(error === 'access_denied' ? "Spotify sign-in was cancelled, so nothing is connected." : `Spotify said: ${error}.`, true); paintSp(); return; }
+    if (error) { Sp.lastCode = once; spSay(error === 'access_denied' ? "Spotify sign-in was cancelled, so nothing is connected." : `Spotify said: ${error}.`, true); paintSp(); return; }
     if (!p || p.state !== state) { spSay("That code is from a different sign-in. Press Connect Spotify again.", true); return; }
+    Sp.lastCode = once;
     Sp.busy = 'Signing in…'; paintSp();
     try {
       const r = await fetch(spAccounts() + '/api/token', { method: 'POST', headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
@@ -6623,6 +6636,7 @@ function songShape(x, sr, t, vocals) {
     if (Sp.view !== 'spotify') return;
     const on = spConnected();
     $('spSetup').hidden = on; $('spMain').hidden = !on;
+    if (!on) $('spWho').textContent = '';
     $('spRedirShow').textContent = spRedirect();
     if (!on) {
       if (Sp.auth && Sp.auth.clientId && !$('spClient').value) $('spClient').value = Sp.auth.clientId;
@@ -6667,6 +6681,7 @@ function songShape(x, sr, t, vocals) {
     if (!b) return;
     Sp.view = b.dataset.v;
     paintSp();
+    if (Sp.view === 'spotify' && !spConnected() && spStored()) return; // (a sign-in that finished while the app was away)
     if (Sp.view === 'spotify' && spConnected() && !Sp.lists && !Sp.busy) spStart(false);
     if (Sp.view === 'songs') renderList();
   });

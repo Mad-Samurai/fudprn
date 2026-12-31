@@ -1,5 +1,5 @@
 // End-to-end test of the Spotify playlists view in headless Chrome, against a stand-in Spotify (sign-in with PKCE,
-// tokens, profile, playlists, playlist items, liked songs) and the real sign-in page from pages/spotify/. It checks
+// tokens, profile, playlists, playlist items, liked songs) and the real sign-in page from spotify/. It checks
 // signing in (handed back by the page, or pasted), matching songs to a music folder, loading them, store links,
 // filters, copying the missing songs, retries, the quota message, refreshing the sign-in, caching and disconnecting.
 // Usage: node tests/spotify.browser.test.js index.html [output folder]
@@ -13,7 +13,7 @@ const { synth, wav, aiff } = require('./synth');
 
 const file = process.argv[2], out = path.resolve(process.argv[3] || 'test-output');
 const url = 'file://' + path.resolve(file);
-const pageFile = path.join(path.dirname(path.resolve(file)), 'pages', 'spotify', 'index.html');
+const pageFile = path.join(path.dirname(path.resolve(file)), 'spotify', 'index.html'), appFile = path.resolve(file);
 let pass = 0, fail = 0;
 const check = (name, cond, extra) => {
   if (cond) { pass++; console.log('  ok   ' + name); }
@@ -75,7 +75,8 @@ const server = http.createServer(async (req, res) => {
   if (req.method === 'OPTIONS') { res.writeHead(204, cors); res.end(); return; }
   log.push(req.method + ' ' + p + u.search);
   if (p.startsWith('/songs/')) { const f = path.join(folder, decodeURIComponent(p.slice(7))); res.writeHead(200, cors); res.end(fs.readFileSync(f)); return; }
-  if (p === '/pages/spotify/' || p === '/coop/spotify/') { // the real sign-in page; /coop/ cuts the link to the app, like some sign-in pages do
+  if (p === '/app/') { res.writeHead(200, { 'Content-Type': 'text/html; charset=utf-8' }); res.end(fs.readFileSync(appFile)); return; } // (the app served from the site, like GitHub Pages does)
+  if (p === '/spotify/' || p === '/coop/spotify/') { // the real sign-in page; /coop/ cuts the link to the app, like some sign-in pages do
     res.writeHead(200, Object.assign({ 'Content-Type': 'text/html; charset=utf-8' }, p.startsWith('/coop') ? { 'Cross-Origin-Opener-Policy': 'same-origin' } : {}));
     res.end(fs.readFileSync(pageFile)); return;
   }
@@ -143,7 +144,7 @@ const server = http.createServer(async (req, res) => {
   await ctx.grantPermissions(['clipboard-read', 'clipboard-write']);
   await ctx.addInitScript(FAKES);
   await ctx.addInitScript(`window.__mtime = 1767100000000; window.FUD_SPOTIFY_ACCOUNTS = '${base}/accounts'; window.FUD_SPOTIFY_API = '${base}/api';
-    if (!localStorage.getItem('fudprn.settings')) localStorage.setItem('fudprn.settings', JSON.stringify({ spotifyRedirect: '${base}/pages/spotify/' }));`);
+    if (!localStorage.getItem('fudprn.settings')) localStorage.setItem('fudprn.settings', JSON.stringify({ spotifyRedirect: '${base}/spotify/' }));`);
   const open = async () => {
     const page = await ctx.newPage();
     const errs = [];
@@ -168,7 +169,7 @@ const server = http.createServer(async (req, res) => {
   // ---- signing in, with the sign-in page handing the code back
   let { page, errs } = await open();
   await page.click('#libTabs button[data-v="spotify"]');
-  check('the Spotify tab shows the one-time setup, with the Redirect URI to copy', !(await page.isHidden('#spSetup')) && (await text(page, 'spRedirShow')) === base + '/pages/spotify/' && /developer\.spotify\.com\/dashboard/.test(await page.innerHTML('#spSetup')), await text(page, 'spRedirShow'));
+  check('the Spotify tab shows the one-time setup, with the Redirect URI to copy', !(await page.isHidden('#spSetup')) && (await text(page, 'spRedirShow')) === base + '/spotify/' && /developer\.spotify\.com\/dashboard/.test(await page.innerHTML('#spSetup')), await text(page, 'spRedirShow'));
   check('…and hides the song list and its buttons', await page.isHidden('#list') && await page.isHidden('#btnSplitAll'));
   const shot = async (name) => { if (process.env.SHOTS) { await page.locator('#library').screenshot({ path: path.join(process.env.SHOTS, name) }); } };
   await shot('spotify_setup.png');
@@ -258,7 +259,7 @@ const server = http.createServer(async (req, res) => {
   const n0 = log.length;
   const again = await open();
   await again.page.click('#libTabs button[data-v="spotify"]');
-  await again.page.waitForFunction(() => document.querySelectorAll('#spRows .sprow').length >= 60, null, { timeout: 10000 });
+  await again.page.waitForFunction(() => document.querySelectorAll('#spRows .sprow').length >= 60, null, { timeout: 10000 }).catch(async () => console.log('  info reopen', JSON.stringify(await again.page.evaluate(() => ({ msg: document.getElementById('spMsg').textContent, sum: document.getElementById('spSum').textContent, busy: window.__app.Sp.busy, cur: window.__app.Sp.cur, lists: !!window.__app.Sp.lists, auth: !!(window.__app.Sp.auth && window.__app.Sp.auth.refresh), setup: document.getElementById('spSetup').hidden, rows: document.querySelectorAll('#spRows .sprow').length }))), log.slice(n0)));
   const fresh = log.slice(n0).filter((l) => l.startsWith('GET /api/'));
   check('opened again: still connected, with the lists the app kept (only the profile is asked for)', /Connected as JD/.test(await text(again.page, 'spWho')) && fresh.join() === 'GET /api/me', fresh);
   await again.page.click('#spOut');
@@ -276,11 +277,11 @@ const server = http.createServer(async (req, res) => {
   check('a code from another sign-in is refused', /different sign-in/.test(await text(again.page, 'spMsg')), await text(again.page, 'spMsg'));
   await again.page.fill('#spPaste', code);
   await again.page.click('#spUsePaste');
-  await again.page.waitForFunction(() => /Connected as JD/.test(document.getElementById('spWho').textContent), null, { timeout: 10000 });
+  await again.page.waitForFunction(() => !document.getElementById('spMain').hidden && /Connected as JD/.test(document.getElementById('spWho').textContent), null, { timeout: 10000 });
   check('pasting the code connects', true);
   await pop2.close();
   await again.page.click('#spOut');
-  await again.page.evaluate((b) => { window.__app.settings.spotifyRedirect = b + '/pages/spotify/'; }, base);
+  await again.page.evaluate((b) => { window.__app.settings.spotifyRedirect = b + '/spotify/'; }, base);
   server.deny = true;
   const [pop3] = await Promise.all([again.page.waitForEvent('popup'), again.page.click('#spConnect')]);
   await again.page.waitForFunction(() => /cancelled/.test(document.getElementById('spMsg').textContent), null, { timeout: 10000 }).catch(() => {});
@@ -288,6 +289,27 @@ const server = http.createServer(async (req, res) => {
   await pop3.close().catch(() => {});
   server.deny = false;
   check('no errors after opening again', again.errs.length === 0, again.errs);
+
+  // ---- the app on the same site as the sign-in page (like mad-samurai.github.io/fudprn/), with the link cut: the site's
+  // storage hands the code over, nothing to paste
+  const ctx2 = await browser.newContext({ viewport: { width: 1500, height: 1000 } });
+  await ctx2.addInitScript(FAKES);
+  await ctx2.addInitScript(`window.FUD_SPOTIFY_ACCOUNTS = '${base}/accounts'; window.FUD_SPOTIFY_API = '${base}/api';
+    if (!localStorage.getItem('fudprn.settings')) localStorage.setItem('fudprn.settings', JSON.stringify({ spotifyRedirect: '${base}/coop/spotify/' }));`);
+  const site = await ctx2.newPage();
+  const siteErrs = [];
+  site.on('pageerror', (e) => siteErrs.push(String(e)));
+  await site.goto(base + '/app/');
+  await site.waitForTimeout(300);
+  await site.click('#libTabs button[data-v="spotify"]');
+  await site.fill('#spClient', CLIENT);
+  const [pop4] = await Promise.all([site.waitForEvent('popup'), site.click('#spConnect')]);
+  await site.waitForFunction(() => /Connected as JD/.test(document.getElementById('spWho').textContent), null, { timeout: 10000 }).catch(() => {});
+  check('app on the same site, link cut: handed over through the site\'s storage, nothing to paste', /Connected as JD/.test(await text(site, 'spWho')), await text(site, 'spMsg'));
+  await site.waitForTimeout(700);
+  check('…and the sign-in page closes itself', pop4.isClosed());
+  check('no errors on the site', siteErrs.length === 0, siteErrs);
+  await ctx2.close();
 
   await browser.close();
   server.close();
