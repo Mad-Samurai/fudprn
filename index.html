@@ -439,7 +439,7 @@
     </div>
     <div id="spView">
       <div id="spSetup" class="spsetup">
-        <p><b>See your Spotify playlists and liked songs here</b>, matched to the songs in your music folder. Songs you have load on a deck; songs you don't have are marked, with links to find them. Spotify songs themselves don't play here: Spotify doesn't let any app mix them.</p>
+        <p><b>See your Spotify playlists and liked songs here</b>, matched to the songs in your music folder. Songs you have load on a deck; songs you don't have are marked, with links to find them. Spotify songs themselves don't play here: Spotify's rules for apps built on its developer tools, like this one, don't allow mixing them. (rekordbox, Serato and djay can stream Spotify through their own deals with Spotify.)</p>
         <p class="muted">One-time setup, about 5 minutes (Spotify asks for a Premium account for this):</p>
         <ol>
           <li>Open <a href="https://developer.spotify.com/dashboard" target="_blank" rel="noopener">developer.spotify.com/dashboard</a>, log in with your Spotify account and press <b>Create app</b>.</li>
@@ -6420,7 +6420,7 @@ function songShape(x, sr, t, vocals) {
 
   // ---------- Spotify playlists (extra)
   // Your Spotify playlists and liked songs, matched to the songs in your music folder: the ones you have load on a
-  // deck, the ones you don't are marked, with links to find them. Spotify doesn't let apps mix its songs, so nothing
+  // deck, the ones you don't are marked, with links to find them. Spotify's developer rules don't let apps like this mix its songs, so nothing
   // plays from Spotify. Sign-in is Spotify's own (Authorization Code with PKCE): you make a free developer app on
   // Spotify's site once and paste its Client ID here; the app keeps the sign-in in this browser.
   var SPX = new Function($('src-spotify').textContent + '\nreturn { spFold, spCoreTitle, spArtists, normIsrc, spIndex, spFind, spShopLinks };')();
@@ -6509,14 +6509,24 @@ function songShape(x, sr, t, vocals) {
     Sp.auth.exp = Date.now() + (j.expires_in || 3600) * 1000;
     saveSp();
   }
+  // One refresh at a time: Spotify replaces the refresh token each time it's used, so two refreshes at once would
+  // leave the second one holding a used-up token (and sign you out).
+  let spRefreshing = null;
   async function spToken() {
     const a = Sp.auth;
     if (a && a.access && Date.now() < (a.exp || 0) - 60000) return a.access;
     if (!a || !a.refresh) throw new SpError('signin', 'not signed in');
+    if (!spRefreshing) spRefreshing = spRefresh(a).finally(() => { spRefreshing = null; });
+    return spRefreshing;
+  }
+  async function spRefresh(a) {
+    const used = a.refresh;
     const r = await fetch(spAccounts() + '/api/token', { method: 'POST', headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
-      body: new URLSearchParams({ grant_type: 'refresh_token', refresh_token: a.refresh, client_id: a.clientId }) });
+      body: new URLSearchParams({ grant_type: 'refresh_token', refresh_token: used, client_id: a.clientId }) });
     const j = await r.json().catch(() => ({}));
+    if (Sp.auth !== a) throw new SpError('signin', 'not signed in'); // (disconnected, or signed in again, meanwhile)
     if (!r.ok) {
+      if (a.refresh !== used && a.access) return a.access; // (refreshed another way meanwhile)
       if (j.error === 'invalid_grant' || j.error === 'invalid_client') { a.access = a.refresh = null; saveSp(); throw new SpError('signin', 'the sign-in ran out'); }
       throw new Error(j.error_description || j.error || 'HTTP ' + r.status);
     }
@@ -6528,10 +6538,11 @@ function songShape(x, sr, t, vocals) {
   async function spGet(path) {
     const url = /^https?:/.test(path) ? path : spApi() + path;
     for (let attempt = 0; attempt < 5; attempt++) {
-      const r = await fetch(url, { headers: { Authorization: 'Bearer ' + await spToken() } });
+      const tok = await spToken();
+      const r = await fetch(url, { headers: { Authorization: 'Bearer ' + tok } });
       if (r.ok) return r.json();
       const j = await r.json().catch(() => ({})), why = (j.error && j.error.message) || j.error_description || '';
-      if (r.status === 401 && attempt === 0) { Sp.auth.exp = 0; continue; }
+      if (r.status === 401 && attempt === 0) { if (Sp.auth && Sp.auth.access === tok) Sp.auth.exp = 0; continue; } // (only if no one has refreshed it yet)
       if (r.status === 429) {
         const wait = +(r.headers.get('Retry-After') || 0) || 5, reason = j.reason || (j.error && j.error.reason);
         if (reason === 'QUOTA_EXCEEDED') throw new SpError('quota', why, wait);
@@ -8071,7 +8082,7 @@ function songShape(x, sr, t, vocals) {
     seek, Lyr, LYR, SPEECH_PLANS, loadLyrics, findLyrics, lookupOnline, runWords, needsWords, requestWords, setWordLoop, jumpToWord, openLyrics, closeLyrics,
     lyrKey, lrcPathOf, readSideLrc, writeSideLrc, lyricsInFile, refreshLyrInfo, useLyrics, choosePlan, stopSpeech, snapLoop, nudgeLoop, popOut, dockPanel,
     MX, Mx, MATCH_V, songOf, keyCell, refDeck, pairDecks, refreshScores, matchChanged, analyzeAll, measure, cuePair, loadMashup, cueHTMLNow, blendMarks, paintMatch, deckVocals,
-    SPX, Sp, spConnect, spGotCode, spStart, spOpen, spRows, paintSp, spDisconnect };
+    SPX, Sp, spConnect, spGotCode, spStart, spOpen, spRows, paintSp, spDisconnect, spGet };
 })();
 </script>
 </body>

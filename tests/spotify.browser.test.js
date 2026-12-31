@@ -12,7 +12,7 @@ const { FAKES } = require('./fakes');
 const { synth, wav, aiff } = require('./synth');
 
 const file = process.argv[2], out = path.resolve(process.argv[3] || 'test-output');
-const url = 'file://' + path.resolve(file);
+let url = 'file://' + path.resolve(file); // (replaced below by the app served from the test server)
 const pageFile = path.join(path.dirname(path.resolve(file)), 'spotify', 'index.html'), appFile = path.resolve(file);
 let pass = 0, fail = 0;
 const check = (name, cond, extra) => {
@@ -139,6 +139,10 @@ const server = http.createServer(async (req, res) => {
 (async () => {
   await new Promise((r) => server.listen(0, '127.0.0.1', r));
   const base = `http://127.0.0.1:${server.address().port}`;
+  // The app runs from another address than the sign-in page (localhost, not 127.0.0.1), like the app on your PC and the
+  // sign-in page on GitHub Pages: the code comes back by message. (Served rather than opened as a file: this test browser
+  // doesn't always share a file page's storage between its tabs, which the "opened again" part needs.)
+  url = base.replace('127.0.0.1', 'localhost') + '/app/';
   const browser = await chromium.launch({ executablePath: process.env.CHROME_PATH || undefined, args: ['--disable-background-networking', '--no-first-run'] });
   const ctx = await browser.newContext({ viewport: { width: 1500, height: 1000 } });
   await ctx.grantPermissions(['clipboard-read', 'clipboard-write']);
@@ -246,12 +250,22 @@ const server = http.createServer(async (req, res) => {
   await page.click('#spRefresh');
   await page.waitForFunction(() => document.querySelectorAll('#spRows .sprow').length >= 60 && !window.__app.Sp.busy, null, { timeout: 10000 });
   const after = log.slice(before);
-  check('an hour later: the sign-in is refreshed by itself (a new refresh token kept)', after.some((l) => l.startsWith('POST /accounts/api/token')) && (await page.evaluate(() => JSON.parse(localStorage.getItem('fudprn.spotify')).refresh)) !== auth.refresh, after);
+  check('an hour later: the sign-in is refreshed by itself, once (a new refresh token kept)', after.filter((l) => l.startsWith('POST /accounts/api/token')).length === 1 && (await page.evaluate(() => JSON.parse(localStorage.getItem('fudprn.spotify')).refresh)) !== auth.refresh, after);
   check('↻ Refresh gets the playlists and the liked songs again', after.filter((l) => l.startsWith('GET /api/me/playlists')).length === 1 && after.filter((l) => l.startsWith('GET /api/me/tracks')).length === 2, after);
   await page.evaluate(() => { const a = window.__app.Sp.auth; a.access = 'AT-EXPIRED'; a.exp = Date.now() + 3600e3; });
+  const before401 = log.length;
   await page.click('#spRefresh');
   await page.waitForFunction(() => document.querySelectorAll('#spRows .sprow').length >= 60 && !window.__app.Sp.busy, null, { timeout: 10000 });
   check('a sign-in Spotify won\'t take (401): refreshed and tried again', !/Signing|didn't/.test(await text(page, 'spMsg')) && (await page.evaluate(() => window.__app.Sp.auth.access)) !== 'AT-EXPIRED');
+  check('…refreshed once, even with several requests turned away at the same time', log.slice(before401).filter((l) => l.startsWith('POST /accounts/api/token')).length === 1, log.slice(before401));
+  // several requests that all find the sign-in run out at once: still one refresh, and still signed in
+  const beforePar = log.length;
+  const par = await page.evaluate(async () => {
+    const a = window.__app.Sp.auth; a.exp = 0;
+    const got = await Promise.all(['/me', '/me/playlists?limit=1', '/me/tracks?limit=1'].map((p) => window.__app.spGet(p).then(() => 'ok', (e) => String(e && e.message || e))));
+    return { got, signedIn: !!(window.__app.Sp.auth && window.__app.Sp.auth.refresh), kept: !!JSON.parse(localStorage.getItem('fudprn.spotify')).refresh };
+  });
+  check('three requests at once with the sign-in run out: one refresh, all answered, still signed in', par.got.every((g) => g === 'ok') && par.signedIn && par.kept && log.slice(beforePar).filter((l) => l.startsWith('POST /accounts/api/token')).length === 1, [par, log.slice(beforePar)]);
   check('no errors', errs.length === 0, errs);
 
   // ---- opened again: still connected; playlists and liked songs come from what the app kept
@@ -259,7 +273,7 @@ const server = http.createServer(async (req, res) => {
   const n0 = log.length;
   const again = await open();
   await again.page.click('#libTabs button[data-v="spotify"]');
-  await again.page.waitForFunction(() => document.querySelectorAll('#spRows .sprow').length >= 60, null, { timeout: 10000 }).catch(async () => console.log('  info reopen', JSON.stringify(await again.page.evaluate(() => ({ msg: document.getElementById('spMsg').textContent, sum: document.getElementById('spSum').textContent, busy: window.__app.Sp.busy, cur: window.__app.Sp.cur, lists: !!window.__app.Sp.lists, auth: !!(window.__app.Sp.auth && window.__app.Sp.auth.refresh), setup: document.getElementById('spSetup').hidden, rows: document.querySelectorAll('#spRows .sprow').length }))), log.slice(n0)));
+  await again.page.waitForFunction(() => document.querySelectorAll('#spRows .sprow').length >= 60, null, { timeout: 10000 }).catch(async () => console.log('  info reopen', JSON.stringify(await again.page.evaluate(() => ({ msg: document.getElementById('spMsg').textContent, sum: document.getElementById('spSum').textContent, busy: window.__app.Sp.busy, cur: window.__app.Sp.cur, lists: !!window.__app.Sp.lists, auth: !!(window.__app.Sp.auth && window.__app.Sp.auth.refresh), setup: document.getElementById('spSetup').hidden, rows: document.querySelectorAll('#spRows .sprow').length, stored: localStorage.getItem('fudprn.spotify') }))), log.slice(n0)));
   const fresh = log.slice(n0).filter((l) => l.startsWith('GET /api/'));
   check('opened again: still connected, with the lists the app kept (only the profile is asked for)', /Connected as JD/.test(await text(again.page, 'spWho')) && fresh.join() === 'GET /api/me', fresh);
   await again.page.click('#spOut');

@@ -82,7 +82,7 @@ The app measures each song's tempo, key, energy (1 to 10) and sections, and, for
 
 ### Spotify playlists
 
-**Library → Spotify** shows your Spotify playlists and liked songs, matched to the songs in your music folder. Songs you have load on a deck with **▸ 1** or **▸ 2**, and show their Match score. Songs you don't have are marked, with links to search for them on Bandcamp, Beatport and Amazon. Spotify songs themselves don't play in the app, because Spotify's developer rules don't let any app mix its songs with other audio.
+**Library → Spotify** shows your Spotify playlists and liked songs, matched to the songs in your music folder. Songs you have load on a deck with **▸ 1** or **▸ 2**, and show their Match score. Songs you don't have are marked, with links to search for them on Bandcamp, Beatport and Amazon. Spotify songs themselves don't play in the app, because Spotify's developer rules don't let apps built on its public tools mix its songs with other audio. (rekordbox, Serato and djay stream Spotify through partner integrations that Spotify launched with them in September 2025; the developer platform doesn't offer that.)
 
 Connecting takes about 5 minutes, once. Spotify allows this for personal projects when the developer app's owner has Spotify Premium.
 
