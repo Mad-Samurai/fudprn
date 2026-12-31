@@ -222,6 +222,8 @@
   .pset.on { background: #2e2546; border-color: #a77bff; color: #e6dcff; }
   .pnote { font-size: 12px; color: var(--muted); }
   .cleanchip { display: inline-flex; align-items: center; gap: 5px; cursor: pointer; }
+  .namechip { display: inline-flex; align-items: center; gap: 6px; }
+  .namechip select { padding: 1px 4px; font-size: 12.5px; }
   .cleanchip input { margin: 0; accent-color: #a77bff; }
   #libStatus { font-size: 12.5px; color: var(--muted); margin-top: 6px; min-height: 18px; }
   .row .lbadge { display: inline-block; margin-left: 6px; padding: 0 5px; border-radius: 4px; font: 600 11px ui-monospace, Consolas, monospace; background: #13332a; color: #8ff0c4; }
@@ -424,6 +426,7 @@
       <button id="btnSplit" title="Split the selected song into vocals, drums, bass and melody">✂ Split</button>
       <button id="btnSplitAll" title="Split every song that isn't split yet, one after another">Split all</button>
       <button id="btnAnaAll" title="Measure every song's tempo, key, energy and sections (and, for split songs, where the vocals are), for the Match scores. A few seconds a song, on this computer; no AI.">Analyze all</button>
+      <label class="chip namechip" title="How the app reads a song's title and artist from its file name, for songs whose tags don't say (tags always win)">Names <select id="nameOrder"><option value="artist-title">Artist - Title</option><option value="title-artist">Title - Artist</option></select></label>
       <label class="chip cleanchip" title="When splitting, turn down melody that leaks into the vocals; what's taken out goes back into the melody part. Songs split before get cleaned by ✂ Split or Split all, in a few seconds, without the AI."><input type="checkbox" id="cleanVocals"> Clean vocals</label>
       <label class="chip cleanchip" title="After a song is split, a speech AI (Whisper by OpenAI) listens to its vocals and times every word of its lyrics, or writes down the words when no lyrics are found. A one-time download the first time (240 to 725 MB, depending on your computer)."><input type="checkbox" id="timeWords"> Time words</label>
       </span>
@@ -2912,7 +2915,7 @@ function shareOf(v, x) {
   $('deck2').innerHTML = deckHTML(2);
 
   // ---------- settings
-  const settings = Object.assign({ outputId: 'default', tempoRange: 0.10, tempoFlip: false, vinyl: true, hpMix: 0.25, masterVol: 0.9, keylock: [true, true], cleanVocals: true, timeWords: true, lyricsOnline: true, blendBars: 16 },
+  const settings = Object.assign({ outputId: 'default', tempoRange: 0.10, tempoFlip: false, vinyl: true, hpMix: 0.25, masterVol: 0.9, keylock: [true, true], cleanVocals: true, timeWords: true, lyricsOnline: true, blendBars: 16, nameOrder: 'artist-title' },
     safeJSON(localStorage.getItem('fudprn.settings')));
   if (!Array.isArray(settings.keylock)) settings.keylock = [true, true];
   function saveSettings() { try { localStorage.setItem('fudprn.settings', JSON.stringify(settings)); } catch (e) { /* ignore */ } }
@@ -4556,12 +4559,35 @@ function shareOf(v, x) {
   const ROW_H = 30;
   const listEl = $('list'), spacer = $('spacer');
 
+  // The title and artist from a file name, for songs whose tags don't say: "Artist - Title.mp3", or "Title - Artist.mp3"
+  // with that setting (Names in the library). A track number in front ("01 - ", "01. ") is dropped. A title can have
+  // " - " in it ("Song - Radio Edit"), so with "Title - Artist" the artist is what follows the last one.
   function parseName(name) {
     let base = name.replace(/\.[^.]+$/, '').replace(/_/g, ' ').trim();
     base = base.replace(/^\d{1,3}[\s.\-]+(?=\S)/, '');
-    const k = base.indexOf(' - ');
-    return k > 0 ? { artist: base.slice(0, k).trim(), title: base.slice(k + 3).trim() } : { artist: '', title: base };
+    const back = settings.nameOrder === 'title-artist', k = back ? base.lastIndexOf(' - ') : base.indexOf(' - ');
+    if (k <= 0) return { artist: '', title: base };
+    const a = base.slice(0, k).trim(), b = base.slice(k + 3).trim();
+    return back ? { artist: b, title: a } : { artist: a, title: b };
   }
+  // The Names setting changed: songs whose tags don't give a title or artist take them from their file names again.
+  function applyNameOrder() {
+    for (const it of Lib.items) {
+      const p = parseName(it.name);
+      if (!it.tagTitle) it.title = p.title;
+      if (!it.tagArtist) it.artist = p.artist;
+    }
+    Lib.tagsV = (Lib.tagsV || 0) + 1; // (the Spotify matching indexes titles and artists again)
+    refreshView();
+    if (Sp.view === 'spotify') paintSp();
+    decks.forEach((d) => { if (d.track) $('artist' + d.id).textContent = d.track.artist ? `${d.track.title} · ${d.track.artist}` : d.track.title; });
+  }
+  $('nameOrder').value = settings.nameOrder === 'title-artist' ? 'title-artist' : 'artist-title';
+  $('nameOrder').addEventListener('change', (e) => {
+    settings.nameOrder = e.target.value; saveSettings();
+    applyNameOrder();
+    toast(settings.nameOrder === 'title-artist' ? 'File names now read as "Title - Artist" (for songs whose tags don\'t say).' : 'File names now read as "Artist - Title" (for songs whose tags don\'t say).', 5000);
+  });
 
   function makeItem(name, path, src) {
     const p = parseName(name);
@@ -4759,11 +4785,42 @@ function shareOf(v, x) {
     }
     return out;
   }
+  async function readWavTags(file) {
+    // WAV: an ID3 chunk (Serato, rekordbox, Mp3tag), or a LIST INFO chunk (Windows); the chunks are often at the end.
+    const out = {}, info = {};
+    let p = 12;
+    for (let k = 0; k < 64 && p + 8 <= file.size; k++) {
+      const h = new Uint8Array(await file.slice(p, p + 8).arrayBuffer());
+      const id = String.fromCharCode(h[0], h[1], h[2], h[3]);
+      const size = (h[4] | (h[5] << 8) | (h[6] << 16)) + h[7] * 16777216;
+      if ((id === 'id3 ' || id === 'ID3 ') && size < 8388608) {
+        const b = new Uint8Array(await file.slice(p + 8, p + 8 + size).arrayBuffer());
+        if (b[0] === 0x49 && b[1] === 0x44 && b[2] === 0x33) Object.assign(out, parseID3(b));
+      } else if (id === 'LIST' && size < 1048576) {
+        const b = new Uint8Array(await file.slice(p + 8, p + 8 + size).arrayBuffer());
+        if (String.fromCharCode(b[0], b[1], b[2], b[3]) === 'INFO') {
+          for (let q = 4; q + 8 <= b.length;) {
+            const sid = String.fromCharCode(b[q], b[q + 1], b[q + 2], b[q + 3]), n = b[q + 4] | (b[q + 5] << 8) | (b[q + 6] << 16) | (b[q + 7] << 24);
+            if (n < 0 || q + 8 + n > b.length) break;
+            info[sid] = new TextDecoder('utf-8').decode(b.subarray(q + 8, q + 8 + n)).replace(/\u0000+$/g, '').trim();
+            q += 8 + n + (n & 1);
+          }
+        }
+      }
+      if (size < 0) break;
+      p += 8 + size + (size & 1);
+    }
+    if (!out.title && info.INAM) out.title = info.INAM;
+    if (!out.artist && info.IART) out.artist = info.IART;
+    if (!out.album && info.IPRD) out.album = info.IPRD;
+    return out;
+  }
   async function readTags(file) {
     const head = new Uint8Array(await file.slice(0, 262144).arrayBuffer());
     if (head[0] === 0x49 && head[1] === 0x44 && head[2] === 0x33) return parseID3(head);
     if (head[0] === 0x66 && head[1] === 0x4C && head[2] === 0x61 && head[3] === 0x43) return parseFLAC(head);
     if (isFORM(head)) return readAiffTags(file);
+    if (String.fromCharCode(head[0], head[1], head[2], head[3]) === 'RIFF' && String.fromCharCode(head[8], head[9], head[10], head[11]) === 'WAVE') return readWavTags(file);
     return {};
   }
 
@@ -4780,12 +4837,12 @@ function shareOf(v, x) {
           const file = it.file || await it.handle.getFile();
           const key = `${it.path}|${file.size}|${file.lastModified}`;
           const cached = await DB.get('tracks', key);
-          const fromCache = (c) => Object.assign(it, { title: c.title || it.title, artist: c.artist != null ? c.artist : it.artist, album: c.album || '', bpm: c.bpm || it.bpm, duration: c.duration || it.duration,
-            tagKey: c.tagKey || '', isrc: c.isrc || '', match: c.match && c.match.v ? c.match : it.match || null, matchFail: c.matchFail || 0 });
-          if (cached && 'isrc' in cached) fromCache(cached);
-          else { // (songs read before are read again once, for their key and ISRC tags)
+          const fromCache = (c) => { const p = parseName(it.name); return Object.assign(it, { tagTitle: c.tagTitle || '', tagArtist: c.tagArtist || '', title: c.tagTitle || p.title, artist: c.tagArtist || p.artist,
+            album: c.album || '', bpm: c.bpm || it.bpm, duration: c.duration || it.duration, tagKey: c.tagKey || '', isrc: c.isrc || '', match: c.match && c.match.v ? c.match : it.match || null, matchFail: c.matchFail || 0 }); };
+          if (cached && 'tagTitle' in cached) fromCache(cached);
+          else { // (songs read before are read again once: for their key and ISRC tags, and to keep what their tags say apart from their file names)
             const t = await readTags(file);
-            const rec = Object.assign(cached || {}, { title: t.title || (cached && cached.title) || it.title, artist: t.artist || (cached && cached.artist) || it.artist, album: t.album || (cached && cached.album) || '', tagKey: t.key || '', isrc: t.isrc || '' });
+            const rec = Object.assign(cached || {}, { tagTitle: t.title || '', tagArtist: t.artist || '', title: t.title || it.title, artist: t.artist || it.artist, album: t.album || (cached && cached.album) || '', tagKey: t.key || '', isrc: t.isrc || '' });
             const bpm = parseFloat(t.bpm); if (!rec.bpm && bpm > 40 && bpm < 250) rec.bpm = bpm; // (a measured BPM wins over the tag)
             DB.set('tracks', key, rec);
             fromCache(rec);
