@@ -134,7 +134,7 @@ const server = http.createServer((req, res) => {
   check('its bars and sections: 48 bars from the first downbeat, an 8-bar intro, mixed out at bar 40 (the outro)', sh && sh.bars === 48 && near(sh.bar0, SHAPE['Alpha - Opener.wav'].bar0, 0.03) && sh.introBars === 8 && sh.outBar === 40, sh && { bars: sh.bars, bar0: sh.bar0, intro: sh.introBars, out: sh.outBar, sections: sh.sections.map((x) => x.kind + ' ' + x.a + '-' + x.b) });
   const recA = await page.evaluate((p) => window.__app.Lib.items.find((x) => x.path === p).handle.getFile().then((f) => `${p}|${f.size}|${f.lastModified}`), A1.path);
   const dbA = await dbTrack(page, recA);
-  check('…and kept with the song in the app (with its BPM)', dbA && dbA.match && dbA.match.v === 1 && near(dbA.bpm, 128, 0.1), dbA && { bpm: dbA.bpm, v: dbA.match && dbA.match.v });
+  check('…and kept with the song in the app (with its BPM)', dbA && dbA.match && dbA.match.v === 2 && near(dbA.bpm, 128, 0.1), dbA && { bpm: dbA.bpm, v: dbA.match && dbA.match.v });
   await page.waitForFunction(() => { const r = [...document.querySelectorAll('#list .row')].find((x) => /Alpha/.test(x.title)); return r && r.children[3].textContent && /After deck 1/.test(document.getElementById('mxNext').textContent); }, null, { timeout: 5000 }).catch(() => {});
   R = await rows(page);
   check('the library shows its key and energy', R.find((r) => /Alpha/.test(r.path)).key === '8B' && /^\d+$/.test(R.find((r) => /Alpha/.test(r.path)).energy), R.find((r) => /Alpha/.test(r.path)));
@@ -149,7 +149,7 @@ const server = http.createServer((req, res) => {
   check('done: it says how many songs it measured (6: the deck had measured one already) and that one couldn\'t be read', /Analyzed 6 songs \(1 couldn't be read\)/.test(await toastText(page)) && (await hidden(page, 'anaBar')), await toastText(page));
   const M = {};
   for (const s of SONGS) M[s.name] = await item(page, new RegExp(s.name.replace(/[.()]/g, '\\$&')));
-  check('every song is measured except the recording in Mixes (and the broken file)', SONGS.every((s) => (/^Mixes\//.test(s.name) || s.broken ? !M[s.name].match : M[s.name].match && M[s.name].match.v === 1)), SONGS.map((s) => [s.name, !!M[s.name].match]));
+  check('every song is measured except the recording in Mixes (and the broken file)', SONGS.every((s) => (/^Mixes\//.test(s.name) || s.broken ? !M[s.name].match : M[s.name].match && M[s.name].match.v === 2)), SONGS.map((s) => [s.name, !!M[s.name].match]));
   check('the measured keys: Am = 8A, F♯ = 2B, G = 9B (Bravo\'s tag still says 9A), C = 8B', SONGS.filter((s) => !/^Mixes/.test(s.name) && !s.broken).every((s) => M[s.name].match.camelot === s.key), SONGS.map((s) => [s.name, M[s.name].match && M[s.name].match.camelot]));
   check('the measured tempos: 126, 112 and 127 BPM', near(M['Charlie - Relative.wav'].bpm, 126, 0.15) && near(M['Echo - Faster.wav'].bpm, 112, 0.15) && near(M['Foxtrot - Vocals.wav'].bpm, 127, 0.15), [M['Charlie - Relative.wav'].bpm, M['Echo - Faster.wav'].bpm, M['Foxtrot - Vocals.wav'].bpm]);
   check('split songs: where the vocals are, from the vocals part (Foxtrot sings in bars 9-40)', M['Foxtrot - Vocals.wav'].match.vocals === '0'.repeat(8) + '1'.repeat(32) + '0'.repeat(8), M['Foxtrot - Vocals.wav'].match.vocals);

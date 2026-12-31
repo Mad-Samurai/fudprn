@@ -118,7 +118,7 @@ check('energy goes in order: soft chords < the made-up song < the banger', Eq.en
 check('a song too short to measure has no shape', W.shapeOf(new Float32Array(SR * 10), SR, 120, 0, []) === null);
 
 // ---------- match scoring (src-match)
-const X = new Function(block('src-match') + '\nreturn { camelotOf, camelotText, parseKeyTag, keyFit, tempoFit, energyFit, blendPlan, vocalFit, matchScore, mashupScore, bestMashups };')();
+const X = new Function(block('src-match') + '\nreturn { camelotOf, camelotText, parseKeyTag, keyFit, tempoFit, energyFit, blendPlan, vocalFit, matchScore, mashupScore, bestMashups, overScore, overPlan, isAcapella };')();
 check('key tags: Am, A minor, 8A, 1m, F#m, Gb, Bbm, 11B, 2d, Cmaj', ['Am', 'A minor', '8A', '1m', 'F#m', 'Gb', 'Bbm', '11B', '2d', 'Cmaj'].map(X.parseKeyTag).join(' ') === '21 21 21 21 18 6 22 9 7 0', ['Am', 'A minor', '8A', '1m', 'F#m', 'Gb', 'Bbm', '11B', '2d', 'Cmaj'].map(X.parseKeyTag));
 check('key tags: rubbish gives -1', ['', 'H', '13A', 'xyz'].every((s) => X.parseKeyTag(s) === -1));
 check('Camelot text matches the analysis (all 24 keys)', Array.from({ length: 24 }, (_, k) => X.camelotText(k) === W.camelot(k)).every(Boolean));
@@ -184,6 +184,39 @@ slow.sort((a, b) => b.score - a.score || (b.words || 0) - (a.words || 0));
 const t1 = Date.now(), fast = X.bestMashups(many, { min: 60, limit: 1e6 }), ms1 = Date.now() - t1;
 const pk = (m) => [m.vocalsFrom.id, m.beatFrom.id].sort().join('+') + ':' + m.score;
 check(`mashup finder: finds the same pairs as trying every pair (${fast.length} pairs, ${ms1} ms for 300 songs)`, fast.length === slow.length && new Set(fast.map(pk)).size === fast.length && fast.every((m) => slow.some((s2) => pk(s2) === pk(m))), [fast.length, slow.length]);
+
+// ---------- acapellas: songs that are only a voice
+const acapNames = [['Mind Blown (Acapella)', 'Mind Blown (Acapella) - Wiz Khalifa, Smoke DZA & Girl Talk.mp3'], ['Song', 'Song [A Cappella].mp3'], ['Hello (Vocals Only)', ''],
+  ['Everyday (ft Curren$y) (Acapella)', ''], ['Song Acapella', ''], ['Song - Acapella Version', ''], ['', 'Track (Acappella).wav'], ['Song', 'Song Name Acapella - Artist.mp3']];
+check('acapellas by name: "(Acapella)", "[A Cappella]", "(Vocals Only)", "Song Acapella", "Acapella Version", spelled various ways', acapNames.every(([t, n]) => X.isAcapella(t, n)), acapNames.filter(([t, n]) => !X.isAcapella(t, n)));
+const notAcap = [['Acapella', 'Kelis - Acapella.mp3'], ['Acapella', 'Acapella - Kelis.mp3'], ['We Aint Them', 'We Aint Them - Childish Gambino.mp3'], ['Capella Grey', ''], ['Free Acapellas Vol 2', '']];
+check('…but a song called just "Acapella" is a song, and so are songs that only look alike', notAcap.every(([t, n]) => !X.isAcapella(t, n)), notAcap.filter(([t, n]) => X.isAcapella(t, n)));
+check('what\'s measured beats the name: nearly all voice (0.85+) is an acapella, under half isn\'t, in between the name decides',
+  X.isAcapella('Plain Song', 'Plain Song.mp3', 0.9) && !X.isAcapella('Song (Acapella)', '', 0.3) && X.isAcapella('Song (Acapella)', '', 0.7) && !X.isAcapella('Plain Song', '', 0.7));
+// the analysis: an acapella's voice map comes from the song itself; a split song gets its vocals share
+const acapMix = V;
+const MA = W.songShape(acapMix, SR, Object.assign({}, T), acapMix, true);
+check('an acapella that isn\'t split: its vocals map comes from the song itself (singing in bars 16-31 and 56-71)', MA.vocals === bits && MA.vocalShare == null, MA.vocals);
+check('…and when its singing starts, on the nearest beat (bar 17, 0.05 s after the downbeat: on it)', near(MA.voiceAt, BAR0 + 16 * 2, 0.001), MA.voiceAt);
+const full = new Float32Array(S.length); for (let i = 0; i < S.length; i++) full[i] = S[i] + V[i];
+const MF = W.songShape(full, SR, T, V), MV = W.songShape(acapMix, SR, Object.assign({}, T), V);
+check('a split song: its vocals share (well under half for a song with a beat; about all of it for an acapella that was split)', MF.vocalShare > 0 && MF.vocalShare < 0.5 && MV.vocalShare >= 0.95, [MF.vocalShare, MV.vocalShare]);
+check('measurements are version 2', MF.v === 2 && MA.v === 2);
+// scoring an acapella over a beat
+const acap = { id: 'a', acap: true, bpm: 92.5, key: 21, keyConf: 0.9, energy: 2, shape: sh, vocals: '0'.repeat(12) + '1'.repeat(80) + '0'.repeat(12) };
+const ov = X.overScore(acap, beatSong);
+check('an acapella over a beat in its key, under 1% apart: 95 or more, and no splitting needed', ov && ov.score >= 95 && ov.acap && !ov.needSplit && ov.vocalsFrom.id === 'a' && ov.beatFrom.id === 'b', ov && { score: ov.score, needSplit: ov.needSplit });
+check('…its energy is only its voice\'s, so it isn\'t counted (energy 2 or 9: the same score)', X.overScore(Object.assign({}, acap, { energy: 9 }), beatSong).score === ov.score);
+check('…keys that clash cap it at 45; a tempo out of reach at 25', X.overScore(Object.assign({}, acap, { key: 22 }), beatSong).score <= 45 && X.overScore(Object.assign({}, acap, { bpm: 120 }), beatSong).score <= 25);
+check('an acapella can\'t be the beat', X.overScore(beatSong, acap) === null && X.overScore(acap, Object.assign({}, acap, { id: 'a2' })) === null);
+const op = ov.plan;
+check('where it comes in: the acapella from the phrase its singing starts in (bar 9), on the beat\'s first phrase after its intro (bar 17)', op && op.bBar === 8 && op.aBar === 16 && near(op.startA, sh.bar0 + 16 * sh.barLen, 0.01) && near(op.startB, sh.bar0 + 8 * sh.barLen, 0.01), op);
+check('with where its singing starts measured, the acapella is cued right there', near(X.overPlan(Object.assign({}, acap, { voiceAt: 25.75 }), beatSong).startB, 25.75, 0.001));
+check('mashups: an acapella only gives the vocals, whichever way round', X.mashupScore(acap, beatSong).vocalsFrom.id === 'a' && X.mashupScore(beatSong, acap).vocalsFrom.id === 'a');
+check('mashups: two acapellas make none (there\'s no beat)', X.mashupScore(acap, Object.assign({}, acap, { id: 'a2' })) === null);
+const pool2 = [beatSong, voc, acap, Object.assign({}, acap, { id: 'a2', bpm: 93 })];
+const best2 = X.bestMashups(pool2, { min: 40 });
+check('mashup finder: acapellas over beats, never as the beat, never two together', best2.length >= 2 && best2.every((m) => !m.beatFrom.acap) && best2.some((m) => m.vocalsFrom.id === 'a'), best2.map((m) => [m.vocalsFrom.id, m.beatFrom.id, m.score]));
 
 console.log(`\n${pass} passed, ${fail} failed`);
 process.exit(fail ? 1 : 0);
