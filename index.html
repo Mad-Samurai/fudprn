@@ -344,11 +344,28 @@
   .bpad button { width: 40px; padding: 4px 0; font: 700 12px ui-monospace, Consolas, monospace; }
   .bpad select { flex: 1; min-width: 0; padding: 4px 6px; font-size: 12.5px; }
   @media (max-width: 760px) { .lane { grid-template-columns: 26px minmax(80px, 1fr) 26px 26px; } .lane .lv { display: none; } .lane .cells { grid-column: 1 / -1; } }
+  .mixhint { display: flex; align-items: center; gap: 8px; margin-top: 6px; padding: 6px 6px 6px 10px; border-radius: 8px; border: 1px solid var(--line); background: var(--panel2); font-size: 14px; }
+  #mixHintText { flex: 1; min-width: 0; }
+  .mixhint.problem { border-color: #a5592a; background: #24170f; } .mixhint.problem #mixHintIcon { color: var(--accent); }
+  .mixhint.praise { border-color: #2f6b52; background: #102019; }
+  .mixhint.tip { border-color: #2b4a6b; background: #0f1a26; }
+  .mixhint button { padding: 0 8px; border: 0; background: transparent; color: var(--muted); font-size: 17px; line-height: 1; }
+  .scorebox { margin-top: 12px; padding: 9px 10px; border: 1px solid var(--line); border-radius: 10px; background: var(--panel2); font-size: 13px; display: flex; flex-direction: column; gap: 7px; }
+  .scorebox .sbrow { display: flex; flex-wrap: wrap; gap: 6px 10px; align-items: center; }
+  .scorebox select { padding: 3px 6px; }
+  #scoreLast b { font: 700 15px ui-monospace, Consolas, monospace; }
+  #aiBar { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 8px; padding: 7px 9px; border: 1px solid #2b5a6b; border-radius: 8px; background: #11202a; font-size: 12.5px; }
+  #aiBar.err { border-color: #7a3434; background: #221414; }
+  #aiText { flex: 1 1 100%; }
+  #scoreView { position: fixed; inset: 0; z-index: 40; background: rgba(5, 6, 8, .8); display: flex; flex-direction: column; padding: 16px; }
+  #scoreView .svbar { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 10px; padding: 8px 12px; background: var(--panel); border: 1px solid var(--line); border-radius: 10px 10px 0 0; }
+  #scoreView .svbar .grow { flex: 1; }
+  #svFrame { flex: 1; width: 100%; border: 1px solid var(--line); border-top: 0; border-radius: 0 0 10px 10px; background: #0e1014; }
 </style>
 </head>
 <body>
 <header>
-  <h1>Füd Prn DJ <span>step 7 · match score</span></h1>
+  <h1>Füd Prn DJ <span>step 8 · DJ score</span></h1>
   <span class="views"><button id="viewDJ" class="on" title="Decks and mixer">DJ</button><button id="viewBeat" title="Make beats">Beat maker</button></span>
   <span class="chip" id="midiChip">Controller: not connected</span>
   <button id="btnMidi">Connect FLX4</button>
@@ -360,6 +377,7 @@
   <button id="btnNames" title="Lists your sound devices by name (uses the microphone permission only to read names)">Show device names</button>
 </header>
 <div id="toast"></div>
+<div id="scoreView" hidden><div class="svbar"><b id="svTitle">DJ score</b><span id="svWhere" class="muted"></span><span class="grow"></span><button id="svSave" title="Save the report as a web page">Save a copy…</button><button id="svClose" class="primary">Close</button></div><iframe id="svFrame" title="DJ score report" sandbox=""></iframe></div>
 <div id="fsTip" class="tip" hidden><span id="fsTipText"></span><button id="fsTipCopy" hidden>Copy the brave://flags address</button><button id="fsTipHide">Hide</button></div>
 
 <main id="djMain">
@@ -367,6 +385,7 @@
     <div class="wave"><canvas id="zoom1"></canvas><span class="wl">1</span></div>
     <div class="wave"><canvas id="zoom2"></canvas><span class="wl">2</span></div>
     <div id="mixCue" hidden></div>
+    <div id="mixHint" class="mixhint" hidden><span id="mixHintIcon">💡</span><span id="mixHintText"></span><button id="mixHintX" title="Hide this hint">×</button></div>
   </section>
 
   <section class="deck" id="deck1"></section>
@@ -403,6 +422,17 @@
         <button id="btnRec" title="Record the main mix to a WAV file">● REC</button>
         <span id="recStatus">Records the main mix to a WAV file in a Mixes folder inside your music folder.</span>
       </div>
+      <div class="scorebox" id="scoreBox">
+        <div class="sbrow"><b>DJ score</b><span id="scoreLast" class="muted">Press ● REC and mix: when you stop, you get a score.</span></div>
+        <div class="sbrow">
+          <label title="Hints under the waveforms while you mix. Coach me: what's going well, what to fix, and tips. Problems only: just what to fix.">Hints <select id="hintMode"><option value="coach">Coach me</option><option value="problems">Problems only</option><option value="off">Off</option></select></label>
+          <label class="chip cleanchip" title="A small AI (YAMNet by Google, a one-time 7.5 MB download) listens to each song once, on this computer: its style, for the flow from song to song, and where its vocals are, for songs that aren't split"><input type="checkbox" id="listenAI"> Listening AI</label>
+        </div>
+        <div class="sbrow"><button id="btnReport" disabled title="The report of your last recorded mix">Last report</button><button id="btnCompare" title="Measure a DJ's set (an audio file of a mix) the way your mixes are measured, to compare with">Compare with a DJ's set…</button></div>
+        <div class="sbrow"><span id="cmpWith" class="muted"></span><button id="btnCmpOff" class="mini" hidden>Stop comparing</button></div>
+        <div id="aiBar" hidden><span id="aiText"></span><span class="pbar" id="aiProg"><i id="aiFill"></i></span><button id="aiGo" class="primary" hidden>Download</button><button id="aiNo" hidden>Not now</button><button id="aiRetry" hidden>Try again</button><button id="aiStop" hidden>Stop</button><button id="aiOk" hidden>OK</button></div>
+        <input type="file" id="setInput" accept="audio/*,.mp3,.wav,.m4a,.aac,.flac,.ogg,.opus,.webm" hidden>
+      </div>
       <div class="opts">
         <label><input type="checkbox" id="vinyl"> Scratch when touching the top of the jog wheel</label>
         <label><input type="checkbox" id="flip"> Flip the tempo sliders (up = faster)</label>
@@ -425,7 +455,7 @@
       <span class="chip" id="libCount">0 songs</span>
       <button id="btnSplit" title="Split the selected song into vocals, drums, bass and melody">✂ Split</button>
       <button id="btnSplitAll" title="Split every song that isn't split yet, one after another">Split all</button>
-      <button id="btnAnaAll" title="Measure every song's tempo, key, energy and sections (and, for split songs, where the vocals are), for the Match scores. A few seconds a song, on this computer; no AI.">Analyze all</button>
+      <button id="btnAnaAll" title="Measure every song's tempo, key, energy and sections (and, for split songs, where the vocals are), for the Match scores. A few seconds a song, on this computer; no AI for the Match scores. With the Listening AI on (DJ score, under the mixer), it also listens to each song for the DJ score.">Analyze all</button>
       <label class="chip namechip" title="How the app reads a song's title and artist from its file name, for songs whose tags don't say (tags always win)">Names <select id="nameOrder"><option value="artist-title">Artist - Title</option><option value="title-artist">Title - Artist</option></select></label>
       <label class="chip cleanchip" title="When splitting, turn down melody that leaks into the vocals; what's taken out goes back into the melody part. Songs split before get cleaned by ✂ Split or Split all, in a few seconds, without the AI."><input type="checkbox" id="cleanVocals"> Clean vocals</label>
       <label class="chip cleanchip" title="After a song is split, a speech AI (Whisper by OpenAI) listens to its vocals and times every word of its lyrics, or writes down the words when no lyrics are found. A one-time download the first time (240 to 725 MB, depending on your computer)."><input type="checkbox" id="timeWords"> Time words</label>
@@ -2351,6 +2381,889 @@ function spShopLinks(tr) {
 }
 </script>
 
+<script type="text/plain" id="src-score">
+// ---- DJ score (step 8): how well a mix is done, from what the decks did (tempo, beats, EQ, faders, when songs came
+// in), the songs' measurements (step 7) and, when it's on, what the listening AI heard in each song. Plain arithmetic:
+// the same mix always gets the same score.
+//
+// A deck sample (10 a second): { id, path, title, song, on (playing), pos (song seconds), rate, bpm, firstBeat, sync,
+//   gain (linear, to the main mix), low (LOW knob 0-1, 0.5 = flat), parts ([vocals, drums, bass, melody] on/off for a
+//   split song, else null), pfl, dur }
+// A song: { bpm, key, keyConf, energy, shape, vocals (a character a bar), voiceAt, acap, aiVoice (a character a bar,
+//   from the listening AI), vibe (from the listening AI) }
+// A sample: { t (seconds), limit (dB the master limiter takes off), d: [deck 1, deck 2] }
+const SC = {
+  inMix: 0.1,   // a deck counts as heard when its gain to the main mix is at least this (-20 dB)
+  leave: 1.0,   // seconds a deck must be out of the mix before a blend counts as over
+  drift: 35,    // ms: beats further apart than this are drifting
+  locked: 12,   // ms: beats this close are locked
+  lowUp: 0.3,   // a LOW knob above this has the bass in (-10 dB or more)
+  lowCut: 0.2,  // a LOW knob below this has the bass out (-16 dB or less)
+  loud: 0.3,    // a deck louder than this counts for a bass clash
+  hot: 3,       // dB of limiting that counts: the mix is too loud when it's limited this much half the time (over about 2 s)
+  W: { transition: 0.45, phrasing: 0.25, flow: 0.30 },
+  WT: { beat: 40, bass: 25, vocals: 20, levels: 15 },
+  WF: { key: 40, tempo: 20, energy: 25, vibe: 15 }
+};
+const mod1 = (x) => x - Math.floor(x);
+const clamp01 = (v) => (v < 0 ? 0 : v > 1 ? 1 : v);
+const wrap = (x, n) => x - n * Math.round(x / n); // into -n/2..n/2
+const lerpScore = (v, good, bad) => Math.round(100 * clamp01((bad - v) / (bad - good))); // 100 at good or better, 0 at bad
+const plural = (n, w) => `${n} ${w}${n === 1 ? '' : 's'}`;
+
+// ---- beats and phrases
+// How far apart two decks' beats are, as you hear them: ms (b's beats early > 0, late < 0; half and double time count)
+// and the tempo difference in %. far: the tempos are more than 10% apart, so they can't line up. null without grids.
+function beatOffset(a, b) {
+  if (!a || !b || !(a.bpm > 0) || !(b.bpm > 0)) return null;
+  const ea = a.bpm * (a.rate || 1), eb = b.bpm * (b.rate || 1);
+  let ma = 1, mb = 1, r = eb / ea;
+  if (r > 1.6 && r < 2.4) ma = 2; else if (r < 0.625 && r > 0.4167) mb = 2;
+  r = (eb * mb) / (ea * ma);
+  if (r < 0.9 || r > 1.1) return { ms: null, tempo: (r - 1) * 100, far: true };
+  const pa = mod1(((a.pos - (a.firstBeat || 0)) * a.bpm / 60) * ma), pb = mod1(((b.pos - (b.firstBeat || 0)) * b.bpm / 60) * mb);
+  const d = mod1(pb - pa + 0.5) - 0.5; // in beats of the faster grid
+  return { ms: d * 60000 / (ea * ma), tempo: (r - 1) * 100, far: false };
+}
+// Where a deck is against its song's 8-bar phrases: beats from the nearest phrase start (- before it, + after), or null.
+function phraseBeats(s, pos) {
+  const sh = s && s.song && s.song.shape;
+  if (!sh || !(sh.barLen > 0)) return null;
+  const beats = ((pos != null ? pos : s.pos) - sh.bar0) / (sh.barLen / 4) - (sh.phase || 0) * 4;
+  return wrap(beats, 32);
+}
+// Is there a voice in the deck's song right now (and its vocals part on)? null when not known.
+function voiceNow(s) {
+  const so = s && s.song, map = so && (so.vocals || so.aiVoice);
+  if (!map || !so.shape) return null;
+  if (s.parts && s.parts[0] === false) return false;
+  const bar = Math.floor((s.pos - so.shape.bar0) / so.shape.barLen);
+  return bar >= 0 && bar < map.length ? map[bar] === '1' : false;
+}
+// When the deck's singing starts (song seconds): now, if it's singing; the first words; or the next sung bar.
+function wordsAt(s) {
+  const so = s && s.song;
+  if (!so) return null;
+  if (so.voiceAt != null && s.pos <= so.voiceAt + 0.05) return so.voiceAt;
+  const map = so.vocals || so.aiVoice, sh = so.shape;
+  if (!map || !sh) return so.voiceAt != null ? s.pos : null;
+  const bar = Math.max(0, Math.floor((s.pos - sh.bar0) / sh.barLen));
+  for (let k = bar; k < map.length; k++) if (map[k] === '1') return k === bar ? s.pos : sh.bar0 + k * sh.barLen;
+  return null;
+}
+const heard = (s) => !!(s && s.on && s.path && s.gain >= SC.inMix);
+const lowIn = (s) => s.low > SC.lowUp && !(s.parts && s.parts[2] === false);
+const vocalsOnly = (p) => !!(p && p[0] && !p[1] && !p[2] && !p[3]);
+
+// ---- the live tracker: notices blends as they happen and keeps what's needed to score them
+function newTracker() {
+  return { t: null, t0: null, last: null, seen: [-1, -1], away: [0, 0], unheard: [0, 0], blend: null, blends: [], plays: [], open: [-1, -1],
+    hint: {}, n: 0, secs: 0, hot: 0, hotAvg: 0, hotNow: false, limitMax: 0 };
+}
+// A voice over a beat ('over': an acapella, or a split song playing only its vocals) or one song into the next ('blend').
+function blendKind(inS, outS) {
+  const voice = (s) => !!(s.song && s.song.acap) || vocalsOnly(s.parts);
+  if (voice(inS) && !voice(outS)) return { kind: 'over', voice: inS.id, mash: !(inS.song && inS.song.acap) };
+  if (voice(outS) && !voice(inS)) return { kind: 'over', voice: outS.id, mash: !(outS.song && outS.song.acap) };
+  return { kind: 'blend', voice: null, mash: false };
+}
+function startBlend(T, s, i) {
+  const inS = s.d[i], outS = s.d[1 - i], k = blendKind(inS, outS);
+  const shapeBeat = (x) => (x && x.shape ? x.shape.barLen / 4 : null);
+  const b = {
+    start: s.t, end: null, dur: 0, kind: k.kind, mash: k.mash, voiceDeck: k.voice, inDeck: inS.id, outDeck: outS.id,
+    inPath: inS.path, outPath: outS.path, inTitle: inS.title, outTitle: outS.title, inSong: inS.song || null, outSong: outS.song || null,
+    outcome: null, n: 0, offs: [], tempos: [], drift: 0, far: 0, lockedRun: 0, locked: false, lastOff: null, sync: !!(inS.sync || outS.sync),
+    bass: 0, swap: false, voc: 0, vocKnown: false, dip: 0, hot: 0, g0: Math.max(outS.gain, 0.1),
+    phraseIn: phraseBeats(inS), phraseOut: phraseBeats(outS), aligns: [], words: null, wordsPhrase: null, wordsDone: false
+  };
+  b.beatLen = shapeBeat(b.outSong) || shapeBeat(b.inSong) || (outS.bpm ? 60 / outS.bpm : 0.5);
+  if (k.kind === 'over') {
+    const V = k.voice === inS.id ? inS : outS;
+    b.words = wordsAt(V);
+    b.phraseIn = null; b.phraseOut = null;
+  }
+  T.blend = b;
+  return b;
+}
+// One sample in. Gives back { started, ended } (the blend, when one did).
+function track(T, s) {
+  const out = { started: null, ended: null };
+  const dt = T.last ? Math.min(0.5, Math.max(0, s.t - T.last.t)) : 0;
+  if (T.t0 == null) T.t0 = s.t;
+  T.t = s.t; T.n++; T.secs += dt;
+  const h = s.d.map(heard), music = h[0] || h[1];
+  // too loud: the limiter taking SC.hot dB or more for half of the last 2 s or so, while music plays (a kick now and
+  // then into the limiter is fine; so is the moment the sound starts)
+  T.hotAvg += ((music && (s.limit || 0) >= SC.hot ? 1 : 0) - T.hotAvg) * (1 - Math.exp(-dt / 2));
+  T.hotNow = music && T.hotAvg >= 0.5;
+  if (T.hotNow) { T.hot += dt; T.limitMax = Math.max(T.limitMax, s.limit || 0); }
+  for (let i = 0; i < 2; i++) {
+    const was = T.last && heard(T.last.d[i]) && T.last.d[i].path === s.d[i].path;
+    if (h[i] && !was) T.seen[i] = s.t; // came into the mix (or a new song did)
+    T.away[i] = h[i] ? 0 : T.away[i] + dt;
+    T.unheard[i] = s.d[i].on && !h[i] ? T.unheard[i] + dt : 0;
+    if (h[i]) { // the set list
+      const p = T.plays[T.open[i]];
+      if (p && p.path === s.d[i].path && s.t - p.to < 2) p.to = s.t;
+      else { T.open[i] = T.plays.length; T.plays.push({ deck: s.d[i].id, path: s.d[i].path, title: s.d[i].title, song: s.d[i].song || null, from: s.t, to: s.t }); }
+    }
+  }
+  let b = T.blend;
+  if (b) {
+    const iIn = b.inDeck - 1, iOut = b.outDeck - 1, A = s.d[iOut], B = s.d[iIn];
+    const changed = A.path !== b.outPath || B.path !== b.inPath;
+    if (changed || T.away[iIn] >= SC.leave || T.away[iOut] >= SC.leave) { // over
+      b.end = changed ? s.t : s.t - Math.max(T.away[iIn], T.away[iOut]);
+      b.dur = Math.max(0, b.end - b.start);
+      b.outcome = changed ? 'changed' : b.kind === 'over' || T.away[iOut] >= SC.leave ? 'done' : 'backed out';
+      T.blends.push(b); T.blend = null; out.ended = b;
+      b = null;
+    } else if (h[0] && h[1]) { // both heard: measure
+      b.n++;
+      if (A.sync || B.sync) b.sync = true; // (SYNC used at any point: not beatmatched by ear)
+      const o = A.on && B.on ? beatOffset(A, B) : null;
+      if (o && o.far) { b.far += dt; b.lastOff = o; b.lockedRun = 0; }
+      else if (o) {
+        const ms = Math.abs(o.ms);
+        b.offs.push(ms); b.tempos.push(Math.abs(o.tempo));
+        if (ms > SC.drift) b.drift += dt;
+        b.lockedRun = ms < SC.locked ? b.lockedRun + dt : 0;
+        if (b.lockedRun >= 4) b.locked = true;
+        b.lastOff = o;
+        if (b.kind === 'blend' && ms < SC.drift) { const pa = phraseBeats(A), pb = phraseBeats(B); if (pa != null && pb != null) b.aligns.push(wrap(pb - pa, 32)); }
+      }
+      if (b.kind === 'blend') {
+        if (lowIn(A) && lowIn(B) && A.gain > SC.loud && B.gain > SC.loud) b.bass += dt;
+        if (A.low < SC.lowCut && B.low >= 0.4 && b.bass < 1) b.swap = true;
+      }
+      const va = voiceNow(A), vb = voiceNow(B);
+      if (va != null && vb != null) { b.vocKnown = true; if (va && vb) b.voc += dt; }
+      if (Math.hypot(A.gain, B.gain) < 0.5 * b.g0) b.dip += dt;
+      if (b.kind === 'over' && b.words != null && !b.wordsDone) { // where the words land on the beat's phrases (the
+        const V = b.voiceDeck === A.id ? A : B, Bt = V === A ? B : A, wait = (b.words - V.pos) / (V.rate || 1); // last look before them)
+        b.wordsPhrase = phraseBeats(Bt, Bt.pos + wait * (Bt.rate || 1));
+        if (wait <= 0.05) b.wordsDone = true;
+      }
+    }
+    if (b && T.hotNow) b.hot += dt;
+  }
+  if (!T.blend && h[0] && h[1]) out.started = startBlend(T, s, T.seen[0] >= T.seen[1] ? 0 : 1); // (the deck that came in last is coming in)
+  T.last = s;
+  return out;
+}
+
+// ---- scoring one blend: transition (smoothness), phrasing, and song choice & flow; each 0-100 (null: not known)
+const median = (a) => { if (!a.length) return null; const s = a.slice().sort((x, y) => x - y), m = s.length >> 1; return s.length & 1 ? s[m] : (s[m - 1] + s[m]) / 2; };
+const wavg = (parts) => { let s = 0, w = 0; for (const [v, k] of parts) if (v != null) { s += v * k; w += k; } return w ? Math.round(s / w) : null; };
+const toBars = (sec, beatLen) => sec / (4 * beatLen);
+const fmtBars = (n) => { const r = Math.round(n * 2) / 2; return `${r} bar${r === 1 ? '' : 's'}`; };
+const cap = (t) => t[0].toUpperCase() + t.slice(1);
+function phraseOf(b) {
+  if (b.kind === 'over') {
+    if (b.wordsPhrase == null) return { score: null };
+    const x = b.wordsPhrase, onPhrase = Math.abs(x) <= 1, onBar = Math.abs(wrap(x, 4)) <= 0.6;
+    return { score: onPhrase ? 100 : onBar ? 60 : 25, onPhrase, off: Math.round(Math.abs(x)) };
+  }
+  const al = b.aligns.length >= 5 ? median(b.aligns) : b.phraseIn != null && b.phraseOut != null ? wrap(b.phraseIn - b.phraseOut, 32) : null;
+  const entry = b.phraseOut == null ? null : b.phraseOut >= -1 && b.phraseOut <= 3;
+  const aligned = al == null ? null : Math.abs(al) <= 1;
+  let score = null;
+  if (aligned != null) score = aligned ? (entry === false ? 80 : 100) : entry === false ? 20 : 45;
+  else if (entry != null) score = entry ? 85 : 40;
+  return { score, aligned, entry, align: al == null ? null : Math.round(al), entryAt: b.phraseOut == null ? null : Math.round(b.phraseOut) };
+}
+function scoreBlend(b, opts = {}) {
+  const MX = opts.MX, good = [], fix = [], m = {};
+  const beatLen = b.beatLen || 0.5, over = b.kind === 'over', len = Math.max(b.dur, 1);
+  // transition: beats, bass, vocals, levels
+  m.offset = median(b.offs); m.driftS = b.drift; m.tempo = median(b.tempos); m.farS = b.far;
+  let beat = null;
+  if (b.far >= 0.5 * len) { beat = 0; fix.push(`Tempos too far apart to line up (${Math.abs(Math.round(b.lastOff.tempo))}%): pick a song nearer in tempo, or cut instead of blending`); }
+  else if (m.offset != null) {
+    beat = Math.max(0, Math.round(lerpScore(m.offset, 12, 75) - 50 * clamp01((b.drift + b.far) / len)));
+    if (m.offset <= SC.locked && b.drift < 1) good.push(b.locked && !b.sync ? 'Beatmatched by ear' : `Beats locked (${Math.round(m.offset)} ms apart)`);
+    else if (b.drift >= 1) fix.push(`Beats out of line for ${Math.round(b.drift)} s: press SYNC, or nudge the jog sooner`);
+    else if (m.offset > 20) fix.push(`Beats ${Math.round(m.offset)} ms apart: nudge the jog until the kicks hit together`);
+  }
+  m.bassBars = toBars(b.bass, beatLen);
+  const bass = over ? null : lerpScore(m.bassBars, 0.5, 4);
+  if (!over) {
+    if (m.bassBars >= 0.5) fix.push(`Both basses up for ${fmtBars(m.bassBars)}: keep the new song's LOW down until the swap`);
+    else if (b.swap) good.push('Clean bass swap');
+  }
+  m.vocBars = b.vocKnown ? toBars(b.voc, beatLen) : null;
+  const vocals = m.vocBars == null ? null : lerpScore(m.vocBars, 1, 6);
+  if (m.vocBars != null) {
+    if (m.vocBars >= 1) fix.push(`Vocals over vocals for ${fmtBars(m.vocBars)}: take one deck's vocals out (VOCALS pad), or blend over an instrumental part`);
+    else if (b.dur >= 16 * beatLen) good.push('No vocals over vocals');
+  }
+  m.hotS = b.hot; m.dipS = b.dip;
+  const levels = Math.max(0, 100 - (b.hot >= 3 ? 70 : b.hot >= 1 ? 40 : b.hot > 0 ? 10 : 0) - (b.dip >= 2 ? 40 : b.dip >= 1 ? 20 : 0));
+  if (b.hot >= 1) fix.push(`Too loud for ${Math.round(b.hot)} s (the limiter was squashing it): bring the faders or TRIM down a little`);
+  if (b.dip >= 1) fix.push(`The sound dipped for ${Math.round(b.dip)} s: bring the new song up before the old one goes down`);
+  const transition = wavg([[beat, SC.WT.beat], [bass, SC.WT.bass], [vocals, SC.WT.vocals], [levels, SC.WT.levels]]);
+  // phrasing
+  const ph = phraseOf(b), phrasing = ph.score;
+  m.phrase = ph;
+  if (over && ph.score != null) {
+    if (ph.onPhrase) good.push(b.mash ? 'The vocals came in on the phrase' : 'The acapella came in on the phrase');
+    else fix.push(`The ${b.mash ? 'vocals' : "acapella's"} words came in ${plural(ph.off, 'beat')} off the phrase: start it on the countdown's GO`);
+  } else if (ph.score != null) {
+    if (ph.aligned && ph.entry !== false) good.push('Came in on the phrase');
+    else if (ph.aligned === false) fix.push(`Phrases ${plural(Math.abs(ph.align), 'beat')} apart, so the sections changed in the wrong places: start the new song on the countdown's GO`);
+    else if (ph.entry === false) fix.push(`Came in ${plural(Math.abs(ph.entryAt), 'beat')} ${ph.entryAt < 0 ? 'before' : 'after'} the phrase: bring it in right on the phrase`);
+  }
+  // song choice & flow
+  let flow = null;
+  const so = b.outSong, si = b.inSong;
+  if (MX && so && si && so.bpm && si.bpm) {
+    const beatSong = over ? (so.acap || b.voiceDeck === b.outDeck ? si : so) : so, other = beatSong === so ? si : so;
+    const key = MX.keyFit(beatSong, other), tempo = MX.tempoFit(beatSong, other, 0.16), energy = over ? null : MX.energyFit(so, si);
+    const sim = vibeSim(so.vibe, si.vibe), vibe = sim == null ? null : Math.round(100 * clamp01((sim - 0.55) / 0.35));
+    m.key = key.text; m.tempoStep = tempo.pct; m.energy = energy && energy.text; m.vibe = sim;
+    flow = over ? wavg([[key.score, 55], [tempo.score, 30], [vibe, 15]])
+      : wavg([[key.score, SC.WF.key], [tempo.score, SC.WF.tempo], [energy.score, SC.WF.energy], [vibe, SC.WF.vibe]]);
+    if (key.ok === true) good.push(cap(key.text));
+    else if (key.ok === false) fix.push(`${cap(key.text)}: next time pick a song one step round the Camelot wheel (the Match column shows them)`);
+    if (energy && energy.diff != null && Math.abs(energy.diff) >= 3) fix.push(`The energy jumped (${energy.text}): a song in between makes a smoother climb`);
+    if (sim != null && sim < 0.6) fix.push('A big change of style: great on purpose, but it can break the flow');
+  }
+  const total = wavg([[transition, SC.W.transition * 100], [phrasing, SC.W.phrasing * 100], [flow, SC.W.flow * 100]]);
+  return { transition, phrasing, flow, total, parts: { beat, bass, vocals, levels }, metrics: m, good, fix };
+}
+const gradeOf = (s) => (s == null ? '' : s >= 90 ? 'Clean' : s >= 75 ? 'Smooth' : s >= 60 ? 'Getting there' : 'Rough');
+
+// ---- the whole mix: the blends' scores (one you backed out of counts half), with the set's flow and loudness
+function scoreMix(T, opts = {}) {
+  const scored = T.blends.filter((b) => b.dur >= 2 && b.outcome !== 'changed').map((b) => Object.assign({ b }, scoreBlend(b, opts)));
+  const cat = (k) => {
+    let s = 0, w = 0;
+    for (const x of scored) if (x[k] != null) { const k2 = x.b.outcome === 'backed out' ? 0.5 : 1; s += x[k] * k2; w += k2; }
+    return w ? Math.round(s / w) : null;
+  };
+  const order = [];
+  for (const p of T.plays.slice().sort((a, b) => a.from - b.from)) if (p.to - p.from >= 8 && order[order.length - 1] !== p.path) order.push(p.path);
+  const repeats = order.length - new Set(order).size;
+  let flow = cat('flow');
+  if (flow != null && repeats) flow = Math.max(0, flow - 5 * repeats);
+  const transition = cat('transition'), phrasing = cat('phrasing');
+  let total = wavg([[transition, SC.W.transition * 100], [phrasing, SC.W.phrasing * 100], [flow, SC.W.flow * 100]]);
+  const hotOutside = Math.max(0, T.hot - T.blends.reduce((a, b) => a + b.hot, 0));
+  if (total != null && hotOutside >= 2) total = Math.max(0, total - Math.min(10, Math.round(hotOutside / 3)));
+  const notes = (k) => { const c = new Map(); for (const x of scored) for (const t of x[k]) { const key = t.replace(/[\d.]+/g, '#'); const e = c.get(key) || { text: t, n: 0 }; e.n++; c.set(key, e); } return [...c.values()].sort((a, b) => b.n - a.n); };
+  const general = [];
+  if (T.hot >= 3) general.push(`The mix was too loud for ${Math.round(T.hot)} s in all (the limiter squashed it by up to ${Math.round(T.limitMax)} dB): keep the LEVEL meter out of the red`);
+  return { total, grade: gradeOf(total), transition, phrasing, flow, blends: scored, order, repeats, hotS: Math.round(T.hot), good: notes('good'), fix: notes('fix'), general,
+    minutes: Math.round(T.secs / 6) / 10, songs: new Set(order).size };
+}
+
+// ---- live hints. mode: 'coach' (problems, praise and tips), 'problems', 'off'. One at a time: { id, kind
+// ('problem' | 'praise' | 'tip'), text }, or null. Each one waits a while before it's said again.
+const HINT_WAIT = { hot: 6, tempo: 8, far: 10, drift: 6, bass: 8, vocals: 10, dip: 8, phrase: 1e9, words: 1e9, onphrase: 1e9, locked: 1e9, swap: 1e9, cue: 90, pfl: 60, prematch: 20 };
+// busy: a problem is still on screen, so only another problem can take its place (others wait their turn).
+function hintNow(T, s, mode, busy) {
+  if (mode === 'off' || !s) return null;
+  const b = T.blend, out = [];
+  if (T.hotNow) out.push({ id: 'hot', kind: 'problem', text: `Too loud: the limiter is squashing the mix by ${Math.round(s.limit)} dB. Bring the faders or TRIM down a little.` });
+  if (b && b.n > 0) {
+    const iIn = b.inDeck - 1, A = s.d[1 - iIn], B = s.d[iIn], o = b.lastOff;
+    if (o && o.far) out.push({ id: 'far', kind: 'problem', text: `The tempos are ${Math.abs(Math.round(o.tempo))}% apart, too far to line up: cut over quickly, or pick a song nearer in tempo.` });
+    else if (o && Math.abs(o.tempo) > 0.6 && !B.sync) out.push({ id: 'tempo', kind: 'problem', text: `Tempos ${Math.abs(o.tempo).toFixed(1)}% apart: press SYNC on deck ${B.id}, or move its tempo slider.` });
+    if (o && !o.far && b.drift >= 1 && Math.abs(o.ms) > SC.drift) out.push({ id: 'drift', kind: 'problem', text: `Beats out of line: deck ${B.id} is ${Math.round(Math.abs(o.ms))} ms ${o.ms > 0 ? 'ahead. Nudge its jog back' : 'behind. Nudge its jog forward'}, or press SYNC.` });
+    if (b.kind === 'blend' && b.bass >= 0.5 * 4 * (b.beatLen || 0.5) && lowIn(A) && lowIn(B)) out.push({ id: 'bass', kind: 'problem', text: `Two basses at once: turn deck ${A.id}'s LOW down (or keep deck ${B.id}'s down until the swap).` });
+    if (b.voc >= 4 * (b.beatLen || 0.5) && voiceNow(A) && voiceNow(B)) out.push({ id: 'vocals', kind: 'problem', text: "Vocals over vocals: take one deck's vocals out (VOCALS pad), or wait for the instrumental part." });
+    if (b.dip >= 1 && Math.hypot(A.gain, B.gain) < 0.5 * b.g0) out.push({ id: 'dip', kind: 'problem', text: `The sound dipped: bring deck ${B.id} up before taking deck ${A.id} down.` });
+    if (b.kind === 'over' && b.wordsDone && b.wordsPhrase != null) {
+      const ph = phraseOf(b), who = b.mash ? 'The vocals' : 'The acapella';
+      if (!ph.onPhrase) out.push({ id: 'words', kind: 'problem', text: `${who} came in ${plural(ph.off, 'beat')} off the phrase. Next time, start it on the countdown's GO.` });
+      else if (mode === 'coach') out.push({ id: 'onphrase', kind: 'praise', text: `${who} landed right on the phrase 👌` });
+    } else if (b.kind === 'blend' && (b.aligns.length >= 20 || (b.offs.length >= 20 && b.phraseIn != null))) {
+      const ph = phraseOf(b);
+      if (ph.aligned === false) out.push({ id: 'phrase', kind: 'problem', text: `Deck ${B.id}'s phrases are ${plural(Math.abs(ph.align), 'beat')} off deck ${A.id}'s, so its sections will change in the wrong places. Next time, start it on the countdown's GO.` });
+      else if (ph.aligned && ph.entry !== false && mode === 'coach') out.push({ id: 'onphrase', kind: 'praise', text: 'On the phrase 👌' });
+    }
+    if (mode === 'coach' && b.locked) out.push({ id: 'locked', kind: 'praise', text: b.sync ? 'Beats locked in.' : 'Beats locked in, by ear. Nice.' });
+    if (mode === 'coach' && b.swap && b.bass < 1) out.push({ id: 'swap', kind: 'praise', text: 'Clean bass swap.' });
+  } else if (!b && mode === 'coach') { // tips between blends
+    const h = s.d.map(heard);
+    for (let i = 0; i < 2; i++) {
+      const P = s.d[i], Q = s.d[1 - i];
+      if (!h[i] || h[1 - i]) continue;
+      const left = P.dur ? (P.dur - P.pos) / (P.rate || 1) : Infinity;
+      if (left < 60 && left > 20 && !Q.on && (!Q.path || Q.path === P.path)) out.push({ id: 'cue', kind: 'tip', text: `About a minute left on deck ${P.id}. Load the next song on deck ${Q.id} (the Next list has the best matches).` });
+      if (Q.on && T.unheard[1 - i] >= 5 && !Q.pfl) out.push({ id: 'pfl', kind: 'tip', text: `Deck ${Q.id} is playing but nobody hears it. Press 🎧 CUE ${Q.id} to listen in your headphones before you bring it in.` });
+      const o = Q.on && T.unheard[1 - i] >= 3 ? beatOffset(P, Q) : null;
+      if (o && !o.far && Math.abs(o.ms) > SC.drift) out.push({ id: 'prematch', kind: 'tip', text: `Deck ${Q.id}'s beats are ${Math.round(Math.abs(o.ms))} ms off deck ${P.id}'s. Line them up before you bring it in: SYNC, or nudge the jog.` });
+    }
+  }
+  for (const x of out) {
+    if ((mode === 'problems' || busy) && x.kind !== 'problem') continue;
+    const key = x.id + (b && HINT_WAIT[x.id] >= 1e9 ? '@' + b.start : '');
+    const last = T.hint[key];
+    if (last != null && s.t - last < (HINT_WAIT[x.id] || 5)) continue;
+    T.hint[key] = s.t;
+    return x;
+  }
+  return null;
+}
+// The line said when a blend ends: its score in a word, and the one thing to work on.
+function blendDoneHint(b, sc, mode) {
+  if (mode === 'off' || !sc || sc.total == null || b.outcome === 'changed' || b.dur < 2) return null;
+  if (mode === 'problems' && sc.total >= 75) return null;
+  const tip = sc.fix[0] ? ` Next time: ${sc.fix[0].replace(/^[^:]*: /, '')}.` : '';
+  const what = b.kind === 'over' ? (b.mash ? 'Mashup' : 'Acapella') : b.outcome === 'backed out' ? 'Backed out' : 'Blend';
+  return { id: 'done', kind: sc.total >= 75 ? 'praise' : 'tip', text: `${what}: ${sc.total}/100, ${gradeOf(sc.total).toLowerCase()}.${sc.total >= 90 ? '' : tip}` };
+}
+
+// ---- the listening AI (YAMNet: Google's sound classifier, AudioSet's 521 classes)
+// A song's vibe: the genre and mood classes (and, less, the instruments) of its mean scores, square-rooted and scaled
+// to length 1, so two vibes compare with a dot product (1 = the same).
+const VIBE_SKIP = new Set([213, 249, 250, 261, 262]);
+function vibeOf(mean) {
+  const v = [];
+  for (let k = 211; k <= 276; k++) if (!VIBE_SKIP.has(k)) v.push(Math.sqrt(Math.max(0, mean[k])));
+  for (let k = 133; k <= 210; k++) v.push(0.5 * Math.sqrt(Math.max(0, mean[k])));
+  const n = Math.hypot(...v) || 1;
+  return v.map((x) => Math.round((x / n) * 1e4) / 1e4);
+}
+const vibeSim = (a, b) => (a && b && a.length === b.length ? Math.round(a.reduce((s, x, i) => s + x * b[i], 0) * 1000) / 1000 : null);
+// How sure the AI is there's a voice in a patch: singing, rapping, a choir (speech counts a little less).
+const YN_VOICE = [[24, 1], [25, 1], [27, 0.8], [30, 1], [31, 1], [32, 0.7], [249, 0.8], [250, 1], [0, 0.7], [1, 0.7], [2, 0.7]];
+function voiceOf(sc) { let m = 0; for (const [k, w] of YN_VOICE) if (sc[k] * w > m) m = sc[k] * w; return m; }
+// Where the voice is, a character a bar ('1' = a voice), from the AI's voice score of each patch (hop seconds apart).
+// A bar has a voice when its loudest patch is well up on the song's own voiced parts, and above a floor.
+function voiceBars(vs, hop, shape, floor = 0.2) {
+  if (!vs || !vs.length || !shape) return null;
+  const sorted = Array.from(vs).sort((a, b) => a - b), p90 = sorted[Math.floor(sorted.length * 0.9)];
+  const thr = Math.max(floor, 0.5 * p90);
+  let s = '';
+  for (let k = 0; k < shape.bars; k++) {
+    const t0 = shape.bar0 + k * shape.barLen, t1 = t0 + shape.barLen;
+    let m = 0;
+    for (let i = Math.max(0, Math.floor(t0 / hop - 0.5)); i < vs.length && i * hop + hop / 2 < t1; i++) if (i * hop + hop / 2 >= t0 && vs[i] > m) m = vs[i];
+    s += m >= thr ? '1' : '0';
+  }
+  return s;
+}
+
+// ---- a whole set from its sound alone (a DJ's set from a file, or your recording), so both are measured the same way.
+// Each window (hop seconds): { db, chroma [12], rhythm [lags], timbre [bands], vibe (or null) }. Songs change where the
+// sound changes most: its style, its chords, its groove, its tone colour and its loudness, the 12 s before against the
+// 12 s after.
+function setNovelty(win, hop) {
+  const n = win.length, nov = new Float32Array(n), W = Math.max(4, Math.round(12 / hop));
+  if (n < 2 * W + 1) return nov;
+  const dims = (f) => (win[0][f] ? win[0][f].length : 0);
+  const cum = (f, len) => { // running sums, so each window's before/after means are quick
+    const c = new Float64Array((n + 1) * len);
+    for (let i = 0; i < n; i++) { const v = win[i][f]; for (let k = 0; k < len; k++) c[(i + 1) * len + k] = c[i * len + k] + (v ? v[k] : 0); }
+    return c;
+  };
+  const feats = [['vibe', 2], ['chroma', 2], ['rhythm', 2], ['timbre', 1.5]].map(([f, w]) => ({ len: dims(f), w, f })).filter((x) => x.len);
+  for (const x of feats) x.c = cum(x.f, x.len);
+  const dbc = new Float64Array(n + 1);
+  for (let i = 0; i < n; i++) dbc[i + 1] = dbc[i] + win[i].db;
+  const cosd = (c, len, a0, a1, b0, b1) => {
+    let d = 0, p = 0, q = 0;
+    for (let k = 0; k < len; k++) { const u = c[a1 * len + k] - c[a0 * len + k], v = c[b1 * len + k] - c[b0 * len + k]; d += u * v; p += u * u; q += v * v; }
+    return p > 0 && q > 0 ? 1 - d / Math.sqrt(p * q) : 0;
+  };
+  for (let i = W; i <= n - W; i++) {
+    let v = 0;
+    for (const x of feats) v += x.w * cosd(x.c, x.len, i - W, i, i, i + W);
+    v += 0.04 * Math.abs((dbc[i] - dbc[i - W]) / W - (dbc[i + W] - dbc[i]) / W);
+    nov[i] = v;
+  }
+  return nov;
+}
+// The changes: peaks of the novelty well above its usual level, at least minGap seconds apart, each with how long the
+// change took (how wide its peak is: a long blend is wide, a cut is narrow).
+function setChanges(nov, hop, minGap = 24) {
+  const n = nov.length, s = Array.from(nov).filter((x) => x > 0).sort((a, b) => a - b);
+  if (s.length < 10) return [];
+  const med = s[s.length >> 1], hi = s[Math.floor(s.length * 0.9)], thr = med + 0.6 * (hi - med), gap = Math.round(minGap / hop);
+  const peaks = [];
+  for (let i = 1; i < n - 1; i++) {
+    if (nov[i] < thr || nov[i] < nov[i - 1] || nov[i] < nov[i + 1]) continue;
+    const last = peaks[peaks.length - 1];
+    if (last && i - last.i < gap) { if (nov[i] > last.v) { last.i = i; last.v = nov[i]; } continue; }
+    peaks.push({ i, v: nov[i] });
+  }
+  return peaks.map(({ i, v }) => {
+    let a = i, b = i;
+    const half = med + 0.5 * (v - med);
+    while (a > 0 && nov[a - 1] >= half) a--;
+    while (b < n - 1 && nov[b + 1] >= half) b++;
+    return { t: Math.round(i * hop * 100) / 100, len: Math.round((b - a + 1) * hop * 10) / 10, strength: Math.round(v * 1000) / 1000 };
+  });
+}
+// The segments between changes (each song, roughly), from 0 to the set's end.
+function setSegments(changes, end) {
+  const cuts = changes.map((c) => c.t).filter((t) => t > 5 && t < end - 5);
+  const out = [];
+  let t0 = 0;
+  for (const t of cuts.concat([end])) { if (t - t0 >= 5) out.push({ t0, t1: t }); t0 = t; }
+  return out;
+}
+// How clearly a beat pulses in an onset envelope (fps frames a second) between two times: the best normalized
+// self-similarity at a beat's lag (0.3 to 1 s). Two songs whose beats don't line up pulse less clearly.
+function pulseOf(env, fps, t0, t1) {
+  const a = Math.max(0, Math.floor(t0 * fps)), b = Math.min(env.length, Math.floor(t1 * fps)), n = b - a;
+  if (n < fps * 4) return null;
+  let mean = 0;
+  for (let i = a; i < b; i++) mean += env[i];
+  mean /= n;
+  let e0 = 0;
+  for (let i = a; i < b; i++) e0 += (env[i] - mean) * (env[i] - mean);
+  if (!(e0 > 0)) return null;
+  let best = 0;
+  for (let lag = Math.round(0.3 * fps); lag <= Math.round(1.0 * fps); lag++) {
+    let s = 0;
+    for (let i = a; i + lag < b; i++) s += (env[i] - mean) * (env[i + lag] - mean);
+    best = Math.max(best, s / e0 * n / (n - lag));
+  }
+  return Math.round(best * 1000) / 1000;
+}
+// The stats of a set, the same numbers for a DJ's set and for your recording. segs: { t0, t1, bpm, key, keyConf,
+// energy, lufs, vibe }; changes: { t, len, clarity, level }.
+function setStats(segs, changes, MX) {
+  const steps = [];
+  for (let i = 1; i < segs.length; i++) steps.push([segs[i - 1], segs[i]]);
+  const pct = (xs) => (xs.length ? Math.round(100 * xs.filter(Boolean).length / xs.length) : null);
+  const r1 = (v) => (v == null ? null : Math.round(v * 10) / 10);
+  const keyOk = MX ? steps.map(([a, b]) => MX.keyFit(a, b).ok).filter((x) => x != null) : [];
+  const tSteps = MX ? steps.map(([a, b]) => (a.bpm && b.bpm ? Math.abs(MX.tempoFit(a, b, 0.5).pct || 0) : null)).filter((x) => x != null) : [];
+  const vibes = steps.map(([a, b]) => vibeSim(a.vibe, b.vibe)).filter((x) => x != null);
+  const en = segs.map((x) => x.energy).filter((x) => x != null);
+  const len = segs.length ? segs[segs.length - 1].t1 - segs[0].t0 : 0;
+  const clar = changes.map((c) => c.clarity).filter((x) => x != null), lev = changes.map((c) => c.level).filter((x) => x != null);
+  return {
+    minutes: Math.round(len / 6) / 10, songs: segs.length,
+    songsPer10: len >= 60 ? r1(segs.length / (len / 600)) : null,
+    blendSec: r1(median(changes.map((c) => c.len))),
+    clarity: clar.length ? Math.round(Math.min(1, median(clar)) * 100) : null,
+    levelStep: lev.length ? r1(median(lev.map(Math.abs))) : null,
+    keyMatch: pct(keyOk), tempoStep: tSteps.length ? r1(median(tSteps)) : null,
+    vibe: vibes.length ? Math.round(median(vibes) * 100) / 100 : null,
+    energyRange: en.length ? Math.max(...en) - Math.min(...en) : null,
+    energyUp: steps.length && en.length === segs.length ? pct(steps.map(([a, b]) => b.energy >= a.energy)) : null
+  };
+}
+// Your recording against the DJ's set, row by row: what each number is, both values, and a word on the difference.
+const CMP_ROWS = [
+  ['Songs every 10 minutes', 'songsPer10', (a, b) => (Math.abs(a - b) <= 1 ? 'about the same pace' : a > b ? 'you change songs more often' : 'you let songs play longer')],
+  ['Blend length (typical, seconds)', 'blendSec', (a, b) => (Math.abs(a - b) <= 4 ? 'about as long' : a > b ? 'your blends are longer' : 'your blends are shorter')],
+  ['Beat clarity in blends (%)', 'clarity', (a, b) => (a >= b - 8 ? 'as tight as theirs, or tighter' : 'their beats line up more clearly in blends')],
+  ['Level jump in blends (dB)', 'levelStep', (a, b) => (a <= b + 1 ? 'as steady as theirs, or steadier' : 'your blends get louder or quieter more')],
+  ['Changes in a fitting key (%)', 'keyMatch', (a, b) => (a >= b - 10 ? 'as harmonic as theirs, or more' : 'they keep keys closer')],
+  ['Tempo step (typical, %)', 'tempoStep', (a, b) => (Math.abs(a - b) <= 1.5 ? 'similar' : a > b ? 'your tempo jumps are bigger' : 'your tempo moves are smaller')],
+  ['Same vibe, song to song (0-1)', 'vibe', (a, b) => (Math.abs(a - b) <= 0.08 ? 'as consistent' : a > b ? 'you stay closer to one style' : 'they stay closer to one style')],
+  ['Energy range (on the 1-10 scale)', 'energyRange', (a, b) => (Math.abs(a - b) <= 1 ? 'a similar range' : a > b ? 'your set swings wider' : 'their set swings wider')],
+  ['Steps that keep or lift the energy (%)', 'energyUp', (a, b) => (Math.abs(a - b) <= 10 ? 'a similar build' : a > b ? 'you build more' : 'they build more')]
+];
+function compareStats(you, them) {
+  return CMP_ROWS.map(([label, k, say]) => {
+    const a = you ? you[k] : null, b = them ? them[k] : null;
+    return { label, key: k, you: a, them: b, note: a != null && b != null ? say(a, b) : '' };
+  });
+}
+</script>
+
+<script type="text/plain" id="src-listen">
+// ---------------------------------------------------------------------------------------------
+// The listening AI (step 8): runs inside a background worker.
+// The model is YAMNet by Google (tensorflow/models, research/audioset/yamnet, Apache-2.0 licence): a small network
+// that names what it hears in each second of sound, in AudioSet's 521 classes (music styles, instruments, singing,
+// rapping, speech...). The copy used is audiojs/yamnet's ONNX export (Apache-2.0), run with ONNX Runtime Web (MIT).
+// Its input, log-mel patches, is worked out here the way YAMNet's features.py makes it (written for this app).
+// ---------------------------------------------------------------------------------------------
+const YAM = { SR: 16000, WIN: 400, STEP: 160, NFFT: 512, BANDS: 64, FRAMES: 96, LOW: 125, HIGH: 7500, OFFSET: 0.001, SPAN: 15600, K: 521, HOP: 96, BATCH: 32 };
+
+// ---- resampling: a windowed-sinc filter, one set of taps for each phase of the two rates' ratio (44100 to 16000 has
+// 160 phases; 48000 to 16000 has one), cut off a little below the new rate's Nyquist. Works on a stream of chunks.
+function gcd(a, b) { while (b) { const t = a % b; a = b; b = t; } return a; }
+function resampler(from, to, zeros = 8) {
+  from = Math.round(from); to = Math.round(to);
+  if (from === to) return { push: (x) => Float32Array.from(x), end: () => new Float32Array(0) };
+  const g = gcd(from, to), up = to / g, down = from / g;
+  const fc = 0.5 * Math.min(1, to / from) * 0.92; // cycles per input sample
+  const hw = Math.ceil(zeros / (2 * fc)), taps = 2 * hw, H = new Float32Array(up * taps);
+  for (let p = 0; p < up; p++) {
+    const frac = p / up;
+    let sum = 0;
+    for (let i = 0; i < taps; i++) {
+      const x = i - hw + 1 - frac; // distance (in input samples) from the output's time
+      const w = Math.abs(x) >= hw ? 0 : 0.42 + 0.5 * Math.cos(Math.PI * x / hw) + 0.08 * Math.cos(2 * Math.PI * x / hw); // Blackman
+      const v = x === 0 ? 2 * fc : Math.sin(2 * Math.PI * fc * x) / (Math.PI * x);
+      H[p * taps + i] = v * w; sum += v * w;
+    }
+    for (let i = 0; i < taps; i++) H[p * taps + i] /= sum; // (each phase passes a steady level unchanged)
+  }
+  let buf = new Float32Array(1 << 16), len = hw - 1, base = -(hw - 1), j = 0, total = 0, ended = false; // buf[k] is input sample base + k
+  function run() {
+    const out = new Float32Array(Math.max(0, Math.ceil((total + hw) * up / down) - j + 2));
+    let k = 0;
+    for (;;) {
+      const jd = j * down, n = Math.floor(jd / up);
+      if (ended ? n > total - 1 : n + hw > base + len - 1) break;
+      const h = (jd - n * up) * taps, o = n - hw + 1 - base;
+      let s = 0;
+      if (o + taps <= len) for (let i = 0; i < taps; i++) s += H[h + i] * buf[o + i];
+      else for (let i = 0; i < taps; i++) s += o + i < len ? H[h + i] * buf[o + i] : 0;
+      out[k++] = s; j++;
+    }
+    const need = Math.floor(j * down / up) - hw + 1 - base; // drop what no output needs any more
+    if (need > 0) { buf.copyWithin(0, need, len); len -= need; base += need; }
+    return out.subarray(0, k);
+  }
+  return {
+    push(x) {
+      if (len + x.length > buf.length) { const nb = new Float32Array(Math.max(buf.length * 2, len + x.length)); nb.set(buf.subarray(0, len)); buf = nb; }
+      buf.set(x, len); len += x.length; total += x.length;
+      return run();
+    },
+    end() { ended = true; return run(); }
+  };
+}
+
+// ---- FFT: radix-2, complex, in place (forward)
+const FFTS = new Map();
+function fftOf(n) {
+  let t = FFTS.get(n);
+  if (t) return t;
+  const bits = Math.log2(n) | 0, rev = new Uint32Array(n), cos = new Float64Array(n / 2), sin = new Float64Array(n / 2);
+  for (let i = 0; i < n; i++) { let r = 0, x = i; for (let b = 0; b < bits; b++) { r = (r << 1) | (x & 1); x >>= 1; } rev[i] = r; }
+  for (let k = 0; k < n / 2; k++) { cos[k] = Math.cos(2 * Math.PI * k / n); sin[k] = -Math.sin(2 * Math.PI * k / n); }
+  t = (re, im) => {
+    for (let i = 0; i < n; i++) { const j = rev[i]; if (j > i) { let q = re[i]; re[i] = re[j]; re[j] = q; q = im[i]; im[i] = im[j]; im[j] = q; } }
+    for (let size = 2; size <= n; size <<= 1) {
+      const half = size >> 1, step = n / size;
+      for (let i = 0; i < n; i += size) for (let j = 0, k = 0; j < half; j++, k += step) {
+        const a = i + j, b = a + half, wr = cos[k], wi = sin[k], xr = re[b] * wr - im[b] * wi, xi = re[b] * wi + im[b] * wr;
+        re[b] = re[a] - xr; im[b] = im[a] - xi; re[a] += xr; im[a] += xi;
+      }
+    }
+  };
+  FFTS.set(n, t);
+  return t;
+}
+
+// ---- YAMNet's features: a 25 ms periodic Hann window every 10 ms, its 512-point FFT's magnitudes, 64 mel bands from
+// 125 to 7500 Hz (HTK mels, triangles over the bins above DC, as tf.signal.linear_to_mel_weight_matrix), log(mel + 0.001);
+// patches of 96 frames (0.96 s).
+const HANN = Float64Array.from({ length: YAM.WIN }, (_, i) => 0.5 - 0.5 * Math.cos(2 * Math.PI * i / YAM.WIN));
+const MEL = (() => {
+  const mel = (f) => 1127 * Math.log(1 + f / 700), lo = mel(YAM.LOW), hi = mel(YAM.HIGH), bins = YAM.NFFT / 2 + 1;
+  const edge = (i) => lo + (hi - lo) * i / (YAM.BANDS + 1);
+  const bands = [];
+  for (let m = 0; m < YAM.BANDS; m++) {
+    const a = edge(m), c = edge(m + 1), b = edge(m + 2), w = [];
+    let k0 = -1;
+    for (let k = 1; k < bins; k++) {
+      const z = mel(k * YAM.SR / YAM.NFFT), v = Math.max(0, Math.min((z - a) / (c - a), (b - z) / (b - c)));
+      if (v > 0) { if (k0 < 0) k0 = k; w[k - k0] = v; } else if (k0 >= 0 && w.length) break;
+    }
+    bands.push({ k0, w: Float64Array.from(w, (x) => x || 0) });
+  }
+  return bands;
+})();
+// The number of patches YAMNet makes of a sound of `len` samples, a patch every `hop` frames (pad_waveform: a short
+// sound is one patch; a longer one is padded with silence to end on a whole hop).
+const patchCount = (len, hop) => 1 + Math.ceil(Math.max(0, len - YAM.SPAN) / (hop * YAM.STEP));
+
+// A stream of 16 kHz sound in, YAMNet's patches out (and, for sets, the other measurements of each patch's second).
+//   hop: frames between patches (96: one patch a second, no overlap; YAMNet's own default is 48)
+//   set: also measure each patch's loudness, chords and onsets (the onset envelope is kept at 100 frames a second)
+function frontEnd(opts = {}) {
+  const hop = opts.hop || YAM.HOP, set = !!opts.set, F = YAM.FRAMES, B = YAM.BANDS, fft = fftOf(YAM.NFFT);
+  const re = new Float64Array(YAM.NFFT), im = new Float64Array(YAM.NFFT), mag = new Float64Array(YAM.NFFT / 2 + 1);
+  let x = new Float32Array(1 << 15), xl = 0, xbase = 0, total = 0; // x[k] is 16 kHz sample xbase + k
+  let frame = 0; // next frame to make
+  const ring = new Float32Array(F * B); // the last 96 frames, frame f at (f % 96)
+  const patches = []; // finished patches (Float32Array(96 * 64)) not yet taken
+  let patchesMade = 0, padded = false;
+  // set measurements: per frame energy and onset; chords from a 4096-point FFT every 0.24 s
+  let env = set ? new Float32Array(1 << 14) : null, eng = set ? new Float64Array(1 << 14) : null, prev = new Float32Array(B), hasPrev = false;
+  let tim = set ? new Float64Array(16 * 1024) : null; // tone colour: the log-mel bands in 16 groups, summed over each patch's frames
+  const CN = 4096, CH = 3840, cfft = set ? fftOf(CN) : null, cre = set ? new Float64Array(CN) : null, cim = set ? new Float64Array(CN) : null;
+  const cwin = set ? Float64Array.from({ length: CN }, (_, i) => 0.5 - 0.5 * Math.cos(2 * Math.PI * i / CN)) : null;
+  const cbin = set ? new Int8Array(CN / 2).fill(-1) : null;
+  if (set) for (let k = Math.ceil(65 * CN / YAM.SR); k <= Math.floor(2100 * CN / YAM.SR); k++) cbin[k] = ((Math.round(12 * Math.log2(k * YAM.SR / CN / 440)) + 69) % 12 + 12) % 12;
+  let cpos = 0, chromas = []; // [sample, Float64Array(12)]
+  const grow = (a, n) => { if (n <= a.length) return a; const b = new a.constructor(Math.max(a.length * 2, n)); b.set(a); return b; };
+  const at = (i) => { const k = i - xbase; return k >= 0 && k < xl ? x[k] : 0; };
+  function makeFrame() {
+    const s0 = frame * YAM.STEP;
+    for (let n = 0; n < YAM.WIN; n++) { re[n] = at(s0 + n) * HANN[n]; im[n] = 0; }
+    for (let n = YAM.WIN; n < YAM.NFFT; n++) { re[n] = 0; im[n] = 0; }
+    fft(re, im);
+    for (let k = 0; k <= YAM.NFFT / 2; k++) mag[k] = Math.sqrt(re[k] * re[k] + im[k] * im[k]);
+    const o = (frame % F) * B;
+    let flux = 0;
+    for (let m = 0; m < B; m++) {
+      const { k0, w } = MEL[m];
+      let s = 0;
+      for (let k = 0; k < w.length; k++) s += w[k] * mag[k0 + k];
+      const v = Math.log(s + YAM.OFFSET);
+      ring[o + m] = v;
+      if (set) { if (hasPrev && v > prev[m]) flux += v - prev[m]; prev[m] = v; }
+    }
+    if (set) {
+      env = grow(env, frame + 1); eng = grow(eng, frame + 1);
+      env[frame] = hasPrev ? flux / B : 0; hasPrev = true;
+      const pi = Math.floor(frame / hop);
+      tim = grow(tim, (pi + 1) * 16);
+      for (let g = 0; g < 16; g++) tim[pi * 16 + g] += (ring[o + 4 * g] + ring[o + 4 * g + 1] + ring[o + 4 * g + 2] + ring[o + 4 * g + 3]) / 4;
+      let e = 0;
+      for (let n = 0; n < YAM.STEP; n++) { const v = at(s0 + n); e += v * v; }
+      eng[frame] = e;
+    }
+    frame++;
+    if (frame >= F && (frame - F) % hop === 0) { // a patch ends here
+      const p = new Float32Array(F * B), f0 = frame - F;
+      for (let t = 0; t < F; t++) p.set(ring.subarray(((f0 + t) % F) * B, ((f0 + t) % F + 1) * B), t * B);
+      patches.push(p); patchesMade++;
+    }
+  }
+  function makeChroma() {
+    for (let n = 0; n < CN; n++) { cre[n] = at(cpos + n) * cwin[n]; cim[n] = 0; }
+    cfft(cre, cim);
+    const c = new Float64Array(12), mg = new Float64Array(CN / 2);
+    let mx = 0;
+    for (let k = 0; k < CN / 2; k++) if (cbin[k] >= 0 || (k > 0 && cbin[k - 1] >= 0) || (k + 1 < CN / 2 && cbin[k + 1] >= 0)) { mg[k] = Math.sqrt(cre[k] * cre[k] + cim[k] * cim[k]); if (cbin[k] >= 0 && mg[k] > mx) mx = mg[k]; }
+    for (let k = 1; k < CN / 2 - 1; k++) if (cbin[k] >= 0 && mg[k] > 0.05 * mx && mg[k] > mg[k - 1] && mg[k] >= mg[k + 1]) c[cbin[k]] += Math.pow(mg[k], 0.6); // (peaks: notes, not noise)
+    chromas.push([cpos + CN / 2, c]);
+    cpos += CH;
+  }
+  function drain(final) {
+    const end = xbase + xl;
+    while (frame * YAM.STEP + YAM.WIN <= end) makeFrame();
+    if (set) while (cpos + CN <= end || (final && cpos < total)) makeChroma();
+    const keep = Math.min(frame * YAM.STEP, set ? cpos : Infinity) - xbase; // drop sound no frame needs any more
+    if (keep > 0 && !final) { x.copyWithin(0, keep, xl); xl -= keep; xbase += keep; }
+  }
+  return {
+    push(y) {
+      x = grow(x, xl + y.length); x.set(y, xl); xl += y.length; total += y.length;
+      drain(false);
+    },
+    // the end: pad with silence as pad_waveform does, so the last patch is whole
+    end() {
+      if (padded) return;
+      padded = true;
+      const want = patchCount(total, hop), need = YAM.SPAN + (want - 1) * hop * YAM.STEP - total;
+      if (need > 0) { x = grow(x, xl + need); x.fill(0, xl, xl + need); xl += need; }
+      drain(true);
+      while (patchesMade < want) { // (cannot happen: the padding gives every patch its frames)
+        patches.push(new Float32Array(F * B)); patchesMade++;
+      }
+    },
+    take(max) { return patches.splice(0, max == null ? patches.length : max); },
+    get queued() { return patches.length; },
+    get made() { return patchesMade; },
+    get samples() { return total; },
+    // per patch: loudness (dB), chords (12) and groove (19: how the onsets repeat at lags of 0.25 to 1 s)
+    setFeatures(n) {
+      const frames = frame, out = { db: new Float32Array(n), chroma: new Float32Array(n * 12), rhythm: new Float32Array(n * 19), timbre: new Float32Array(n * 16), env: env.slice(0, frames) };
+      for (let i = 0; i < n; i++) { // tone colour as a pattern across the bands
+        const c = Math.max(1, Math.min(F, frames - i * hop));
+        let mean = 0;
+        for (let g = 0; g < 16; g++) mean += (i * 16 + g < tim.length ? tim[i * 16 + g] : 0) / c / 16;
+        for (let g = 0; g < 16; g++) out.timbre[i * 16 + g] = (i * 16 + g < tim.length ? tim[i * 16 + g] : 0) / c - mean;
+      }
+      const spp = hop * YAM.STEP; // samples a patch
+      for (let i = 0; i < n; i++) {
+        const f0 = i * hop, f1 = Math.min(frames, f0 + F);
+        let e = 0, c = 0;
+        for (let f = f0; f < f1; f++) { e += eng[f]; c += YAM.STEP; }
+        out.db[i] = c ? 10 * Math.log10(e / c + 1e-10) : -100;
+      }
+      let ci = 0;
+      for (let i = 0; i < n; i++) {
+        const a = i * spp, b = a + YAM.SPAN;
+        while (ci < chromas.length && chromas[ci][0] < a) ci++;
+        for (let k = ci; k < chromas.length && chromas[k][0] < b; k++) for (let p = 0; p < 12; p++) out.chroma[i * 12 + p] += chromas[k][1][p];
+        let s = 0;
+        for (let p = 0; p < 12; p++) s += out.chroma[i * 12 + p];
+        if (s > 0) for (let p = 0; p < 12; p++) out.chroma[i * 12 + p] = out.chroma[i * 12 + p] / s - 1 / 12; // (as a pattern: the notes used more than the rest)
+      }
+      const ctx = 300, L0 = 25, L1 = 100; // 3 s either side; lags of 0.25 to 1 s
+      for (let i = 0; i < n; i++) {
+        const mid = i * hop + F / 2, a = Math.max(0, mid - ctx), b = Math.min(frames, mid + ctx);
+        let mean = 0;
+        for (let f = a; f < b; f++) mean += env[f];
+        mean /= Math.max(1, b - a);
+        let e0 = 0;
+        for (let f = a; f < b; f++) e0 += (env[f] - mean) * (env[f] - mean);
+        if (!(e0 > 0)) continue;
+        for (let lag = L0; lag < L1; lag++) {
+          let s = 0;
+          for (let f = a; f + lag < b; f++) s += (env[f] - mean) * (env[f + lag] - mean);
+          out.rhythm[i * 19 + Math.floor((lag - L0) / 4)] += Math.max(0, s / e0) / 4;
+        }
+      }
+      return out;
+    }
+  };
+}
+
+// ---- the model
+let rt = null, session = null, cancelled = false, backend = 'cpu';
+const post = (m, t) => self.postMessage(m, t || []);
+async function runPatches(list) { // Float32Array(96 * 64) each → Float32Array(n * 521) of scores
+  const n = list.length, data = new Float32Array(n * YAM.FRAMES * YAM.BANDS);
+  list.forEach((p, i) => data.set(p, i * YAM.FRAMES * YAM.BANDS));
+  const r = await session.run({ [session.inputNames[0]]: new rt.Tensor('float32', data, [n, YAM.FRAMES, YAM.BANDS]) });
+  const out = r[session.outputNames.includes('scores') ? 'scores' : session.outputNames[0]];
+  if (!out || out.dims.length !== 2 || out.dims[1] !== YAM.K) throw new Error('the model gave back something other than 521 scores (is this the right model file?)');
+  return out.data;
+}
+// One song: its patches' scores, kept as the mean of each class and each patch's voice score (singing, rapping...).
+const VOICE = [[24, 1], [25, 1], [27, 0.8], [30, 1], [31, 1], [32, 0.7], [249, 0.8], [250, 1], [0, 0.7], [1, 0.7], [2, 0.7]];
+async function listenSong(m) {
+  const fe = frontEnd({ hop: m.hop || YAM.HOP }), rs = resampler(m.sr, YAM.SR), x = m.mono, CHUNK = 1 << 18;
+  const n = patchCount(Math.ceil(x.length * YAM.SR / m.sr), m.hop || YAM.HOP);
+  const mean = new Float64Array(YAM.K), voice = new Float32Array(n);
+  let done = 0;
+  const score = async (list) => {
+    const s = await runPatches(list);
+    for (let i = 0; i < list.length; i++) {
+      let v = 0;
+      for (let k = 0; k < YAM.K; k++) mean[k] += s[i * YAM.K + k];
+      for (const [k, w] of VOICE) v = Math.max(v, s[i * YAM.K + k] * w);
+      if (done < n) voice[done] = v;
+      done++;
+    }
+    post({ type: 'progress', id: m.id, frac: Math.min(1, done / n) });
+  };
+  for (let a = 0; a < x.length; a += CHUNK) {
+    if (cancelled) throw Object.assign(new Error('cancelled'), { cancelled: true });
+    fe.push(rs.push(x.subarray(a, Math.min(x.length, a + CHUNK))));
+    while (fe.queued >= YAM.BATCH) await score(fe.take(YAM.BATCH));
+  }
+  fe.push(rs.end()); fe.end();
+  while (fe.queued) await score(fe.take(YAM.BATCH));
+  for (let k = 0; k < YAM.K; k++) mean[k] /= Math.max(1, done);
+  return { mean: Float32Array.from(mean), voice: voice.subarray(0, Math.min(n, done)), hop: (m.hop || YAM.HOP) * YAM.STEP / YAM.SR, patches: done };
+}
+// A whole set, in chunks as they're decoded: each patch's 521 scores (when the AI is on) and the set measurements.
+// The sound is kept at 16 kHz (as 16-bit numbers: about 115 MB an hour) until the songs in it have been measured.
+let setJob = null;
+async function scoreSet(j, list) {
+  if (j.ai) j.scores.push(await runPatches(list));
+  j.done += list.length;
+}
+function keepSound(j, y) {
+  if (j.n + y.length > j.pcm.length) { const b = new Int16Array(Math.max(j.pcm.length * 2, j.n + y.length)); b.set(j.pcm.subarray(0, j.n)); j.pcm = b; }
+  for (let i = 0; i < y.length; i++) { const v = y[i] > 1 ? 1 : y[i] < -1 ? -1 : y[i]; j.pcm[j.n + i] = Math.round(v * 32767); }
+  j.n += y.length;
+}
+const soundOf = (j, t0, t1) => { const a = Math.max(0, Math.floor(t0 * YAM.SR)), b = Math.min(j.n, Math.floor(t1 * YAM.SR)), x = new Float32Array(Math.max(0, b - a)); for (let i = 0; i < x.length; i++) x[i] = j.pcm[a + i] / 32767; return x; };
+// The set's songs and changes from its measurements (the maths is the DJ score's, in SCW), each song measured the
+// way Analyze all measures one (tempo, key and energy, in ANA), and the stats compared between sets.
+function finishSet(j) {
+  const n = j.fe.made, f = j.fe.setFeatures(n), hop = YAM.HOP * YAM.STEP / YAM.SR, K = YAM.K, fps = YAM.SR / YAM.STEP, dur = j.fe.samples / YAM.SR;
+  let scores = null;
+  if (j.ai) { scores = new Float32Array(n * K); let o = 0; for (const s of j.scores) { const m = Math.min(s.length, scores.length - o); scores.set(s.subarray(0, m), o); o += m; } }
+  const win = [];
+  for (let i = 0; i < n; i++) win.push({ db: f.db[i], chroma: f.chroma.subarray(i * 12, i * 12 + 12), rhythm: f.rhythm.subarray(i * 19, i * 19 + 19), timbre: f.timbre.subarray(i * 16, i * 16 + 16), vibe: scores ? SCW.vibeOf(scores.subarray(i * K, i * K + K)) : null });
+  const dbOf = (t0, t1) => { let e = 0, c = 0; for (let i = Math.max(0, Math.floor(t0 / hop)); i < n && i * hop < t1; i++) { e += Math.pow(10, f.db[i] / 10); c++; } return c ? 10 * Math.log10(e / c + 1e-12) : -100; };
+  let changes = SCW.setChanges(SCW.setNovelty(win, hop), hop);
+  const most = Math.max(1, Math.floor(dur / 75)); // (songs in a mix play a minute or more, on average: keep the clearest changes)
+  if (changes.length > most) changes = changes.slice().sort((a, b) => b.strength - a.strength).slice(0, most).sort((a, b) => a.t - b.t);
+  let segs = SCW.setSegments(changes, dur), cuts = segs.slice(1).map((s) => s.t0);
+  const quiet = (s) => dbOf(s.t0, s.t1) < -50;
+  while (segs.length > 1 && quiet(segs[0])) { segs.shift(); cuts.shift(); } // (silence before or after the music is no song)
+  while (segs.length > 1 && quiet(segs[segs.length - 1])) { segs.pop(); cuts.pop(); }
+  changes = changes.filter((c) => cuts.some((t) => Math.abs(t - c.t) < 0.01));
+  const middle = (s) => { const cut = Math.min(12, (s.t1 - s.t0) * 0.15); let a = s.t0 + cut, b = s.t1 - cut; if (b - a > 150) { const m = (a + b) / 2; a = m - 75; b = m + 75; } return [a, b]; };
+  for (const s of segs) {
+    const [a, b] = middle(s), x = soundOf(j, a, b);
+    s.db = Math.round(dbOf(a, b) * 10) / 10;
+    s.bpm = null; s.key = -1; s.keyConf = 0; s.energy = null; s.vibe = null;
+    if (x.length >= 6 * YAM.SR) {
+      try {
+        const t = ANA.tempo(x, YAM.SR), k = ANA.keyOf(x, YAM.SR), e = ANA.energyOf(x, YAM.SR, t.bpm, t.onsetRate);
+        s.bpm = t.bpm ? Math.round(t.bpm * 100) / 100 : null; s.key = k.key; s.keyConf = Math.round(k.conf * 1000) / 1000; s.energy = e.energy; s.lufs = e.lufs;
+      } catch (err) { /* a stretch that can't be measured */ }
+    }
+    if (scores) {
+      const mean = new Float64Array(K);
+      let c = 0;
+      for (let i = Math.max(0, Math.floor(a / hop)); i < n && i * hop + 0.975 <= b; i++) { for (let k = 0; k < K; k++) mean[k] += scores[i * K + k]; c++; }
+      if (c) { for (let k = 0; k < K; k++) mean[k] /= c; s.vibe = SCW.vibeOf(mean); }
+    }
+  }
+  for (const c of changes) { // how clearly the beat pulses in the blend, against the songs either side; how much louder or quieter it gets
+    const k = segs.findIndex((s) => Math.abs(s.t0 - c.t) < 0.01);
+    if (k < 1) continue;
+    const half = Math.max(6, c.len / 2), [a1, b1] = middle(segs[k - 1]), [a2, b2] = middle(segs[k]);
+    const pb = SCW.pulseOf(f.env, fps, c.t - half, c.t + half), ref = [SCW.pulseOf(f.env, fps, a1, b1), SCW.pulseOf(f.env, fps, a2, b2)].filter((v) => v != null);
+    c.clarity = pb != null && ref.length ? Math.round(pb / (ref.reduce((x, y) => x + y, 0) / ref.length) * 100) / 100 : null;
+    c.level = Math.round((dbOf(c.t - half, c.t + half) - (dbOf(a1, b1) + dbOf(a2, b2)) / 2) * 10) / 10;
+  }
+  const stats = SCW.setStats(segs, changes, MXW);
+  return { minutes: stats.minutes, songs: segs.length, seconds: Math.round(dur), stats, changes,
+    segs: segs.map((s) => ({ t0: Math.round(s.t0 * 10) / 10, t1: Math.round(s.t1 * 10) / 10, bpm: s.bpm, key: s.key, keyConf: s.keyConf, energy: s.energy, db: s.db, vibe: s.vibe ? true : null })) };
+}
+self.onmessage = async (e) => {
+  const m = e.data;
+  if (m.type === 'cancel') { cancelled = true; if (setJob && !setJob.ending) { setJob.err = Object.assign(new Error('cancelled'), { cancelled: true }); setJob = null; } return; }
+  if (m.type === 'init') {
+    try {
+      if (!rt) {
+        importScripts(m.ortBase + 'ort.min.js');
+        rt = self.ort;
+        rt.env.wasm.wasmPaths = m.ortBase;
+        rt.env.wasm.numThreads = 1; // several threads need a special web server
+        rt.env.logLevel = 'error';
+      }
+    } catch (err) { rt = null; post({ type: 'error', where: 'ort', message: `the download from ${String(m.ortBase).split('/')[2]} failed (${(err && err.message) || err})` }); return; }
+    try {
+      session = await rt.InferenceSession.create(new Uint8Array(m.model), { executionProviders: ['wasm'], graphOptimizationLevel: 'all' });
+      const md = session.inputMetadata && session.inputMetadata[0], sh = md && md.isTensor && md.shape;
+      if (Array.isArray(sh) && (sh.length !== 3 || (typeof sh[1] === 'number' && sh[1] !== YAM.FRAMES) || (typeof sh[2] === 'number' && sh[2] !== YAM.BANDS))) throw new Error('this is a different model from the one the app expects');
+    } catch (err) { session = null; post({ type: 'error', where: 'model', message: String((err && err.message) || err) }); return; }
+    post({ type: 'ready', backend });
+  } else if (m.type === 'song') {
+    cancelled = false;
+    try {
+      const t0 = Date.now(), r = await listenSong(m);
+      post({ type: 'song', id: m.id, ms: Date.now() - t0, mean: r.mean, voice: r.voice, hop: r.hop, patches: r.patches }, [r.mean.buffer]);
+    } catch (err) { post({ type: 'error', id: m.id, where: 'run', cancelled: !!err.cancelled, message: String((err && err.message) || err) }); }
+  } else if (m.type === 'set-begin') {
+    cancelled = false;
+    if (setJob) setJob.err = Object.assign(new Error('cancelled'), { cancelled: true });
+    setJob = { id: m.id, ai: !!m.ai && !!session, fe: frontEnd({ hop: YAM.HOP, set: true }), rs: resampler(m.sr, YAM.SR), scores: [], done: 0, chain: Promise.resolve(), err: null, pcm: new Int16Array(1 << 20), n: 0 };
+  } else if (m.type === 'set-chunk') {
+    const j = setJob;
+    if (!j || j.id !== m.id) return;
+    j.chain = j.chain.then(async () => {
+      if (j.err || cancelled) return;
+      const y = j.rs.push(m.mono);
+      keepSound(j, y); j.fe.push(y);
+      while (j.fe.queued >= YAM.BATCH) await scoreSet(j, j.fe.take(YAM.BATCH));
+      post({ type: 'set-progress', id: m.id, seconds: j.fe.samples / YAM.SR, done: j.done });
+    }).catch((err) => { j.err = err; });
+  } else if (m.type === 'set-end') {
+    const j = setJob;
+    if (!j || j.id !== m.id) return;
+    j.ending = true;
+    j.chain = j.chain.then(async () => {
+      if (j.err) throw j.err;
+      if (cancelled) throw Object.assign(new Error('cancelled'), { cancelled: true });
+      const y = j.rs.end();
+      keepSound(j, y); j.fe.push(y); j.fe.end();
+      while (j.fe.queued) await scoreSet(j, j.fe.take(YAM.BATCH));
+      const profile = finishSet(j);
+      setJob = null;
+      post({ type: 'set', id: m.id, profile });
+    }).catch((err) => { setJob = null; post({ type: 'error', id: m.id, where: 'set', cancelled: !!(err && err.cancelled), message: String((err && err.message) || err) }); });
+  }
+};
+</script>
+
 <script type="text/plain" id="src-worker">
 // Track analysis: waveform data and tempo (BPM + where the first beat lands), and the song's shape for matching (key,
 // energy, sections). `lite` (for Analyze all) skips the waveform; `vocals` is a split song's vocals part; `acap` says
@@ -2915,7 +3828,7 @@ function shareOf(v, x) {
   $('deck2').innerHTML = deckHTML(2);
 
   // ---------- settings
-  const settings = Object.assign({ outputId: 'default', tempoRange: 0.10, tempoFlip: false, vinyl: true, hpMix: 0.25, masterVol: 0.9, keylock: [true, true], cleanVocals: true, timeWords: true, lyricsOnline: true, blendBars: 16, nameOrder: 'artist-title' },
+  const settings = Object.assign({ outputId: 'default', tempoRange: 0.10, tempoFlip: false, vinyl: true, hpMix: 0.25, masterVol: 0.9, keylock: [true, true], cleanVocals: true, timeWords: true, lyricsOnline: true, blendBars: 16, nameOrder: 'artist-title', hints: 'coach', listenAI: false },
     safeJSON(localStorage.getItem('fudprn.settings')));
   if (!Array.isArray(settings.keylock)) settings.keylock = [true, true];
   function saveSettings() { try { localStorage.setItem('fudprn.settings', JSON.stringify(settings)); } catch (e) { /* ignore */ } }
@@ -4122,6 +5035,7 @@ function shareOf(v, x) {
     sendLed(0x9F, d.id - 1, 0x7F, true); // jog ring "track loaded" animation
     d.overviewDirty = true;
     matchChanged(true);
+    scoreDeckLoaded(d, item, key, mono); // (the listening AI takes a copy of the sound first, when it's on)
     const r = await analyze(mono, d.sr, acapOf(item));
     if (d.key !== key) return; // another song was loaded meanwhile
     if (r.ok) {
@@ -4419,6 +5333,7 @@ function shareOf(v, x) {
       if (mode === 'file') { writer = await handle.createWritable(); await writer.write(wavHeader(0, A.ctx.sampleRate)); }
       Object.assign(Rec, { on: true, mode, writer, handle, bytes: 0, chain: Promise.resolve(), sr: A.ctx.sampleRate, where, name, err: null, started: performance.now(), inLibrary, rebuilt: false, last: null, parts: [], partBytes: 0, blobs: [] });
       A.recNode.port.postMessage('start');
+      scoreRecStart(); // (the DJ score follows the recording)
       paintRec();
       clearInterval(Rec.timer);
       Rec.timer = setInterval(() => { if (Rec.on) paintRec(); else clearInterval(Rec.timer); }, 500); // (also when the screen isn't drawn)
@@ -4495,6 +5410,7 @@ function shareOf(v, x) {
     Rec.stopping = false; Rec.last = { name: Rec.name, where: Rec.where, bytes: Rec.bytes, secs, mode: Rec.mode, failed };
     paintRec();
     if (failed) recMessage('Could not finish the recording: ' + failed, true);
+    scoreRecStop(Rec.last); // (the DJ score's report)
   }
   function paintRec() {
     const b = $('btnRec'), st = $('recStatus'), chip = $('recChip');
@@ -4838,7 +5754,7 @@ function shareOf(v, x) {
           const key = `${it.path}|${file.size}|${file.lastModified}`;
           const cached = await DB.get('tracks', key);
           const fromCache = (c) => { const p = parseName(it.name); return Object.assign(it, { tagTitle: c.tagTitle || '', tagArtist: c.tagArtist || '', title: c.tagTitle || p.title, artist: c.tagArtist || p.artist,
-            album: c.album || '', bpm: c.bpm || it.bpm, duration: c.duration || it.duration, tagKey: c.tagKey || '', isrc: c.isrc || '', match: c.match && c.match.v ? c.match : it.match || null, matchFail: c.matchFail || 0 }); };
+            album: c.album || '', bpm: c.bpm || it.bpm, duration: c.duration || it.duration, tagKey: c.tagKey || '', isrc: c.isrc || '', match: c.match && c.match.v ? c.match : it.match || null, matchFail: c.matchFail || 0, ai: c.ai || it.ai || null }); };
           if (cached && 'tagTitle' in cached) fromCache(cached);
           else { // (songs read before are read again once: for their key and ISRC tags, and to keep what their tags say apart from their file names)
             const t = await readTags(file);
@@ -6898,7 +7814,7 @@ function shareOf(v, x) {
     if (r.match) item.match = keepVocals(Object.assign({}, r.match), item.match);
     const cached = (await DB.get('tracks', key)) || {};
     if (!r.match && cached.match) item.match = item.match || cached.match;
-    DB.set('tracks', key, Object.assign(cached, { title: item.title, artist: item.artist, album: item.album || '', bpm: r.bpm, firstBeat: r.firstBeat, duration: r.duration, match: item.match || null }));
+    DB.set('tracks', key, Object.assign(cached, { title: item.title, artist: item.artist, album: item.album || '', bpm: r.bpm, firstBeat: r.firstBeat, duration: r.duration, match: item.match || null }, item.ai ? { ai: item.ai } : {}));
     matchChanged();
     deckVocals(d);
   }
@@ -7236,7 +8152,8 @@ function shareOf(v, x) {
 
   // ---- Analyze all: measures the songs that aren't measured yet (and split songs whose vocals aren't), two at a time,
   // in the background. Your recordings (Mixes) and exported beats (Beats) are left out, like Split all.
-  const needsMeasure = (it) => !leftOut(it) && it.matchFail !== MATCH_V && (!it.match || it.match.v !== MATCH_V || (!it.match.vocals && !!it.match.shape && Split.have.has(it.path)));
+  const needsAnalysis = (it) => !leftOut(it) && it.matchFail !== MATCH_V && (!it.match || it.match.v !== MATCH_V || (!it.match.vocals && !!it.match.shape && Split.have.has(it.path)));
+  const needsMeasure = (it) => needsAnalysis(it) || aiWants(it); // (aiWants: the listening AI hasn't heard it yet, DJ score)
   let anaURL = null;
   async function analyzeAll() {
     if (Mx.ana) { Mx.ana.stop = true; paintAna(); return; }
@@ -7284,6 +8201,7 @@ function shareOf(v, x) {
     const file = it.file || await it.handle.getFile();
     const key = `${it.path}|${file.size}|${file.lastModified}`;
     const rec = (await DB.get('tracks', key)) || {};
+    if (rec.ai && !it.ai) it.ai = rec.ai;
     if (rec.match && rec.match.v === MATCH_V) { // measured before (the library may not have read it in yet)
       it.match = rec.match; if (rec.bpm) it.bpm = rec.bpm; if (rec.duration) it.duration = rec.duration;
       if (!needsMeasure(it)) return;
@@ -7299,16 +8217,20 @@ function shareOf(v, x) {
       await DB.set('tracks', key, Object.assign(rec, { title: it.title, artist: it.artist, album: it.album || '', matchFail: MATCH_V }));
       throw e;
     }
-    const tr = [mono.buffer];
-    let vocals = null;
-    if (Split.have.has(it.path)) {
-      try { const files = await findParts(it, file.size); if (files) { vocals = await decodeMono(await files.vocals.arrayBuffer(), 'vocals.flac'); tr.push(vocals.buffer); } } catch (e) { vocals = null; }
+    const forAI = aiWants(it) ? mono.slice() : null; // (the listening AI's copy, before the analysis takes the sound)
+    if (needsAnalysis(it)) {
+      const tr = [mono.buffer];
+      let vocals = null;
+      if (Split.have.has(it.path)) {
+        try { const files = await findParts(it, file.size); if (files) { vocals = await decodeMono(await files.vocals.arrayBuffer(), 'vocals.flac'); tr.push(vocals.buffer); } } catch (e) { vocals = null; }
+      }
+      const r = await ask({ id: 1, mono, sr, lite: true, vocals, acap: acapOf(it) }, tr);
+      if (!r.ok) throw new Error(r.error);
+      it.bpm = r.bpm; it.duration = r.duration; it.firstBeat = r.firstBeat;
+      if (r.match) it.match = r.match;
+      await DB.set('tracks', key, Object.assign(rec, { title: it.title, artist: it.artist, album: it.album || '', bpm: r.bpm, firstBeat: r.firstBeat, duration: r.duration, match: r.match || null }, it.ai ? { ai: it.ai } : {}));
     }
-    const r = await ask({ id: 1, mono, sr, lite: true, vocals, acap: acapOf(it) }, tr);
-    if (!r.ok) throw new Error(r.error);
-    it.bpm = r.bpm; it.duration = r.duration; it.firstBeat = r.firstBeat;
-    if (r.match) it.match = r.match;
-    await DB.set('tracks', key, Object.assign(rec, { title: it.title, artist: it.artist, album: it.album || '', bpm: r.bpm, firstBeat: r.firstBeat, duration: r.duration, match: r.match || null }));
+    if (forAI) await listenItem(it, forAI, sr, key);
   }
   // A song decoded the way the decks decode it (at the sound card's rate), as one mono channel.
   async function decodeMono(ab, name) {
@@ -8313,6 +9235,546 @@ function shareOf(v, x) {
     splitSongs(items, false);
   };
 
+  // ---------- DJ score (step 8)
+  // How well you mix, worked out as you go from what the decks do: smooth transitions (beats lined up, one bass at a
+  // time, no vocals over vocals, steady levels), phrasing (songs coming in on the phrase) and song choice & flow (keys,
+  // tempo and energy from song to song, and each song's style when the listening AI is on). Hints while you mix, a
+  // report when a recording stops, and a DJ's set from a file measured the same way as your mix, to compare with.
+  var SCR = new Function($('src-score').textContent + '\nreturn { SC, newTracker, track, scoreBlend, scoreMix, hintNow, blendDoneHint, gradeOf, vibeOf, vibeSim, voiceOf, voiceBars, compareStats, CMP_ROWS };')();
+  var AI_V = 1; // the version of what the listening AI keeps about a song
+  const AI_URL = window.FUD_YAMNET_URL || 'https://huggingface.co/audiojs/yamnet/resolve/32997c946aaca3ebca95148c657838b28fe0d794/yamnet.fp16.onnx';
+  const AI_SHA256 = window.FUD_YAMNET_URL ? window.FUD_YAMNET_SHA256 || '' : '0a1f3b050ebfdfa651e78fb12714c3c1fe750ceebd58529818a1ddddec515688';
+  const AI_MB = 7.5;
+  const REPORT_V = 1;
+  const Sc = { live: SCR.newTracker(), rec: null, recT0: 0, hintT: 0, hintKind: '', hintTimer: 0, last: null, ref: null, set: null, intro: false };
+  const Ai = { worker: null, ortLoaded: null, ready: null, initJob: null, jobs: new Map(), jobId: 0, chain: Promise.resolve(), pending: new Set(), have: false, broken: '', abort: null };
+  const hasAI = (it) => !!(it && it.ai && it.ai.v === AI_V);
+  const aiOn = () => !!settings.listenAI && !Ai.broken && (Ai.have || Ai.ready);
+  const aiWants = (it) => aiOn() && !!it && !leftOut(it) && !hasAI(it) && it.aiFail !== AI_V;
+  const mmss = (t) => { t = Math.max(0, Math.round(t)); const h = Math.floor(t / 3600), m = Math.floor(t / 60) % 60, s = t % 60; return (h ? h + ':' + String(m).padStart(2, '0') : m) + ':' + String(s).padStart(2, '0'); };
+
+  // ---- what the score sees of the decks, 10 times a second
+  const scoreSongs = new WeakMap();
+  function scoreSong(it) { // the match score's song, with what the listening AI heard (its style, where its voice is)
+    if (!it) return null;
+    const c = scoreSongs.get(it);
+    if (c && c.m === it.match && c.ai === it.ai && c.tk === it.tagKey) return c.s;
+    const s = songOf(it);
+    if (s) {
+      const ai = hasAI(it) ? it.ai : null;
+      s.vibe = ai ? ai.vibe : null;
+      s.aiVoice = ai && s.shape && !s.vocals ? SCR.voiceBars(Array.from(ai.voice, (v) => v / 255), ai.hop, s.shape) : null;
+    }
+    scoreSongs.set(it, { m: it.match, ai: it.ai, tk: it.tagKey, s });
+    return s;
+  }
+  function scoreSample() {
+    if (!A.ctx || A.ctx.state !== 'running') return null;
+    const xg = xfadeGains(xf.pos), red = A.masterLim && typeof A.masterLim.reduction === 'number' ? A.masterLim.reduction : 0;
+    return { t: A.ctx.currentTime, limit: Math.max(0, -red), d: decks.map((d, i) => {
+      const it = d.track, p = partsOf(d);
+      return { id: d.id, path: it ? it.path : '', title: it ? it.title : '', artist: it ? it.artist || '' : '', song: it ? scoreSong(it) : null,
+        on: !!(it && d.playing), pos: posNow(d), rate: d.rate || 1, bpm: d.bpm, firstBeat: d.firstBeat || 0, sync: !!d.sync,
+        gain: faderGain(d.mix.fader) * xg[i] * trimGain(d.mix.trim), low: d.mix.low, parts: p.ready ? p.on.slice() : null, pfl: !!d.mix.pfl, dur: d.duration || 0 };
+    }) };
+  }
+  const scoreOpts = () => ({ MX });
+  function scoreTick() {
+    const s = scoreSample();
+    if (!s) return;
+    if (!s.d[0].on && !s.d[1].on && !Sc.live.blend && Sc.live.n > 600) Sc.live = SCR.newTracker(); // (nothing playing: start afresh)
+    const r = SCR.track(Sc.live, s);
+    if (Sc.rec) SCR.track(Sc.rec, Object.assign({}, s, { t: s.t - Sc.recT0 }));
+    const mode = settings.hints || 'coach', bar = $('mixHint');
+    const busy = !bar.hidden && Sc.hintKind === 'problem' && performance.now() - Sc.hintT < 3000; // (a problem stays up a moment)
+    if (mode === 'coach' && !settings.coachIntro && (s.d[0].on || s.d[1].on)) {
+      settings.coachIntro = true; saveSettings();
+      Sc.next = { kind: 'tip', text: "Coach is on: while you mix I'll point out what's going well and what to fix. Change it with Hints, under the mixer.", ms: 9000 };
+    }
+    if (r.ended) { const h = SCR.blendDoneHint(r.ended, SCR.scoreBlend(r.ended, scoreOpts()), mode); if (h) Sc.next = Object.assign(h, { ms: 8000 }); }
+    const h = SCR.hintNow(Sc.live, s, mode, busy);
+    if (h) showHint(h);
+    else if (Sc.next && !busy && mode !== 'off') { const n = Sc.next; Sc.next = null; showHint(n, n.ms); } // (said when nothing more pressing is)
+  }
+  setInterval(() => framePart('DJ score', scoreTick), 100);
+
+  // ---- the hint bar under the waveforms
+  function showHint(h, ms) {
+    const bar = $('mixHint'), now = performance.now();
+    if (!bar) return;
+    bar.className = 'mixhint ' + h.kind;
+    $('mixHintIcon').textContent = h.kind === 'problem' ? '⚠' : h.kind === 'praise' ? '👍' : '💡';
+    $('mixHintText').textContent = h.text;
+    bar.hidden = false;
+    Sc.hintT = now; Sc.hintKind = h.kind;
+    clearTimeout(Sc.hintTimer);
+    Sc.hintTimer = setTimeout(() => { bar.hidden = true; }, ms || (h.kind === 'problem' ? 7000 : 5000));
+  }
+  $('mixHintX').onclick = () => { $('mixHint').hidden = true; };
+  $('hintMode').value = settings.hints || 'coach';
+  $('hintMode').onchange = (e) => { settings.hints = e.target.value; saveSettings(); if (settings.hints === 'off') { $('mixHint').hidden = true; Sc.next = null; } };
+
+  // ---- recording: a tracker of its own while REC is on; the report when it stops
+  function scoreRecStart() { Sc.rec = SCR.newTracker(); Sc.recT0 = A.ctx ? A.ctx.currentTime : 0; }
+  async function scoreRecStop(info) {
+    const T = Sc.rec;
+    Sc.rec = null;
+    if (!T || !info || info.failed) return;
+    if (T.blend) { const b = T.blend; b.end = T.t; b.dur = Math.max(0, b.end - b.start); b.outcome = 'done'; T.blends.push(b); T.blend = null; } // (stopped mid-blend)
+    if (!T.plays.length) { toast('No DJ score this time: no song was playing while you recorded.', 6000); return; }
+    const rep = buildReport(T, info);
+    Sc.last = rep;
+    await keepReport(rep);
+    paintScore();
+    if (info.secs >= 60) showReport(rep); // (a real mix: the report opens; a short test recording just shows its score)
+    else toast(`Saved your mix (${mmss(info.secs)}): ${info.where}. Its DJ score: ${rep.total == null ? 'no blends to score' : rep.total + '/100'}. Press Last report (under the mixer) to see it.`, 10000);
+    if (Sc.ref) measureRecording(rep, info).then((ok) => { if (ok) scoreBar({ text: `Your mix is measured the same way as “${Sc.ref ? Sc.ref.name : 'the DJ\'s set'}”: its report puts the two side by side.`, buttons: ['aiOk'] }); })
+      .catch((e) => { if (!e.cancelled) scoreBar({ text: `Couldn't measure your mix for the comparison: ${e.message}`, err: true, buttons: ['aiOk'] }); });
+  }
+
+  // ---- the report
+  const slimSong = (s) => (s ? { bpm: s.bpm ? Math.round(s.bpm * 10) / 10 : null, key: s.key, camelot: MX.camelotText(s.key), energy: s.energy || null, vibe: s.vibe ? true : null } : null);
+  function buildReport(T, info) {
+    const mix = SCR.scoreMix(T, scoreOpts());
+    const plays = [];
+    for (const p of T.plays.slice().sort((a, b) => a.from - b.from)) {
+      if (p.to - p.from < 8) continue;
+      const last = plays[plays.length - 1];
+      if (last && last.path === p.path && p.from - last.to < 10) { last.to = p.to; continue; }
+      plays.push({ at: Math.round(p.from * 10) / 10, to: Math.round(p.to * 10) / 10, deck: p.deck, path: p.path, title: p.title, song: slimSong(p.song) });
+    }
+    const it = (path) => Lib.items.find((x) => x.path === path);
+    for (const p of plays) { const x = it(p.path); p.artist = x ? x.artist || '' : ''; }
+    const blends = mix.blends.map((x) => ({
+      at: Math.round(x.b.start * 10) / 10, dur: Math.round(x.b.dur * 10) / 10, kind: x.b.kind, mash: x.b.mash, outcome: x.b.outcome, from: x.b.outTitle, to: x.b.inTitle,
+      fromDeck: x.b.outDeck, toDeck: x.b.inDeck, total: x.total, transition: x.transition, phrasing: x.phrasing, flow: x.flow, parts: x.parts,
+      metrics: { offset: x.metrics.offset == null ? null : Math.round(x.metrics.offset), drift: Math.round(x.b.drift * 10) / 10, bassBars: Math.round(x.metrics.bassBars * 10) / 10,
+        vocBars: x.metrics.vocBars == null ? null : Math.round(x.metrics.vocBars * 10) / 10, key: x.metrics.key || null, vibe: x.metrics.vibe, sync: x.b.sync },
+      good: x.good, fix: x.fix
+    }));
+    return { v: REPORT_V, app: 'Füd Prn DJ', name: info.name, where: info.where || '', mode: info.mode, at: new Date().toISOString(), secs: Math.round(info.secs),
+      ai: !!aiOn(), total: mix.total, grade: mix.grade, transition: mix.transition, phrasing: mix.phrasing, flow: mix.flow,
+      songs: mix.songs, repeats: mix.repeats, hotS: mix.hotS, good: mix.good.slice(0, 5), fix: mix.fix.slice(0, 5), general: mix.general, plays, blends, cmp: null };
+  }
+  const esc = (s) => escapeHTML(String(s == null ? '' : s));
+  const scoreColor = (v) => (v == null ? '#9aa0aa' : v >= 90 ? '#4cc38a' : v >= 75 ? '#8fd15a' : v >= 60 ? '#f2c14e' : '#ef5b5b');
+  function energyChart(rep) {
+    const ps = rep.plays.filter((p) => p.song && p.song.energy), end = Math.max(rep.secs, ...rep.plays.map((p) => p.to), 1);
+    if (!ps.length) return '';
+    const W = 760, H = 150, x = (t) => 40 + (W - 50) * t / end, y = (e) => H - 22 - (H - 40) * (e - 1) / 9;
+    let bars = '', marks = '';
+    for (const p of ps) bars += `<rect x="${x(p.at).toFixed(1)}" y="${y(p.song.energy).toFixed(1)}" width="${Math.max(2, x(p.to) - x(p.at)).toFixed(1)}" height="${(H - 22 - y(p.song.energy)).toFixed(1)}" rx="3" fill="#ff8a3d" opacity=".75"><title>${esc(p.title)}: energy ${p.song.energy}</title></rect>`;
+    for (const b of rep.blends) marks += `<line x1="${x(b.at).toFixed(1)}" x2="${x(b.at).toFixed(1)}" y1="14" y2="${H - 22}" stroke="${scoreColor(b.total)}" stroke-width="2" stroke-dasharray="3 3"><title>${esc(b.from)} → ${esc(b.to)}: ${b.total == null ? '' : b.total + '/100'}</title></line>`;
+    let grid = '';
+    for (const e of [1, 4, 7, 10]) grid += `<line x1="40" x2="${W - 10}" y1="${y(e)}" y2="${y(e)}" stroke="#2a2f3a"/><text x="30" y="${y(e) + 4}" text-anchor="end">${e}</text>`;
+    const ticks = [];
+    for (let t = 0; t <= end; t += end > 3600 ? 900 : end > 1200 ? 300 : 60) ticks.push(`<text x="${x(t)}" y="${H - 6}" text-anchor="middle">${mmss(t)}</text>`);
+    return `<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="Energy of each song through the mix">${grid}${bars}${marks}${ticks.join('')}</svg>`;
+  }
+  function reportHTML(rep) {
+    const when = new Date(rep.at), date = when.toLocaleString([], { dateStyle: 'medium', timeStyle: 'short' });
+    const cat = (label, v, what) => `<div class="cat"><div class="ch"><span>${label}</span><b style="color:${scoreColor(v)}">${v == null ? '–' : v}</b></div><div class="bar"><i style="width:${v || 0}%;background:${scoreColor(v)}"></i></div><small>${what}</small></div>`;
+    const notes = (xs) => xs.map((n) => `<li>${esc(n.text)}${n.n > 1 ? ` <span class="n">×${n.n}</span>` : ''}</li>`).join('');
+    const kindOf = (b) => (b.kind === 'over' ? (b.mash ? 'Mashup' : 'Acapella') : b.outcome === 'backed out' ? 'Backed out' : 'Blend');
+    const rows = rep.plays.map((p) => `<tr><td class="t">${mmss(p.at)}</td><td>${esc(p.title)}${p.artist ? `<small> · ${esc(p.artist)}</small>` : ''}</td><td class="r">${p.song && p.song.bpm ? Math.round(p.song.bpm) : ''}</td><td class="r">${p.song ? esc(p.song.camelot) : ''}</td><td class="r">${p.song && p.song.energy ? p.song.energy : ''}</td></tr>`).join('');
+    const blends = rep.blends.map((b) => `<div class="blend"><div class="bh"><span class="t">${mmss(b.at)}</span><span class="k">${kindOf(b)}</span><span class="who">${esc(b.from)} → ${esc(b.to)}</span><b style="color:${scoreColor(b.total)}">${b.total == null ? '–' : b.total}</b></div>
+      <div class="bp"><span>Transition <b>${b.transition == null ? '–' : b.transition}</b></span><span>Phrasing <b>${b.phrasing == null ? '–' : b.phrasing}</b></span><span>Song choice <b>${b.flow == null ? '–' : b.flow}</b></span><span class="muted">${Math.round(b.dur)} s${b.metrics.offset != null ? ` · beats ${b.metrics.offset} ms apart` : ''}${b.metrics.sync ? ' · SYNC' : ''}</span></div>
+      ${b.good.length ? `<ul class="good">${b.good.map((g) => `<li>${esc(g)}</li>`).join('')}</ul>` : ''}${b.fix.length ? `<ul class="fix">${b.fix.map((g) => `<li>${esc(g)}</li>`).join('')}</ul>` : ''}</div>`).join('');
+    let cmp = '';
+    if (rep.cmp && rep.cmp.rows) {
+      const fmt = (v, k) => (v == null ? '–' : k === 'vibe' ? v.toFixed(2) : String(v));
+      cmp = `<h2>You and ${esc(rep.cmp.name)}</h2><p class="muted">Both measured the same way, from the sound alone: ${esc(rep.cmp.name)} (${rep.cmp.minutes} min, about ${rep.cmp.songs} songs) and your mix (${rep.cmp.you.minutes} min, about ${rep.cmp.you.songs} songs).${rep.cmp.ai ? '' : ' Turn on the listening AI to compare the vibe too.'}</p>
+        <table class="cmp"><tr><th></th><th class="r">You</th><th class="r">${esc(rep.cmp.name)}</th><th></th></tr>${rep.cmp.rows.map((r) => `<tr><td>${esc(r.label)}</td><td class="r">${fmt(r.you, r.key)}</td><td class="r">${fmt(r.them, r.key)}</td><td class="muted">${esc(r.note)}</td></tr>`).join('')}</table>`;
+    } else if (rep.cmp && rep.cmp.pending) cmp = `<h2>You and ${esc(rep.cmp.name)}</h2><p class="muted">Being measured…</p>`;
+    const data = JSON.stringify(rep).replace(/</g, '\\u003c');
+    return `<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>DJ score: ${esc(rep.name)}</title>
+<style>
+body { margin: 0; background: #0e1014; color: #ece9e4; font: 15px/1.45 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; }
+main { max-width: 820px; margin: 0 auto; padding: 22px 18px 40px; }
+h1 { font-size: 20px; margin: 0 0 2px; } h2 { font-size: 16px; margin: 26px 0 8px; color: #ff8a3d; }
+.muted, small { color: #9aa0aa; } small { font-size: 12.5px; }
+.top { display: flex; gap: 20px; align-items: center; flex-wrap: wrap; margin-top: 14px; padding: 16px; background: #171a21; border: 1px solid #2a2f3a; border-radius: 12px; }
+.big { font: 700 54px/1 ui-monospace, Consolas, monospace; } .grade { font-size: 18px; font-weight: 600; }
+.cats { flex: 1; min-width: 260px; display: grid; gap: 10px; }
+.cat .ch { display: flex; justify-content: space-between; } .cat b { font-family: ui-monospace, Consolas, monospace; }
+.bar { height: 7px; background: #0b0d11; border-radius: 4px; overflow: hidden; margin: 3px 0 2px; } .bar i { display: block; height: 100%; }
+.cols { display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 12px; }
+.box { background: #171a21; border: 1px solid #2a2f3a; border-radius: 10px; padding: 10px 14px; } .box h3 { margin: 2px 0 6px; font-size: 14px; }
+ul { margin: 4px 0; padding-left: 20px; } li { margin: 2px 0; } .n { color: #9aa0aa; font-size: 12.5px; }
+ul.good li::marker { content: "✓  "; color: #4cc38a; } ul.fix li::marker { content: "→  "; color: #f2c14e; }
+table { width: 100%; border-collapse: collapse; font-size: 14px; } td, th { padding: 5px 6px; border-bottom: 1px solid #22262f; text-align: left; vertical-align: top; }
+th { color: #9aa0aa; font-weight: 500; } .r { text-align: right; } td.t, .blend .t { font-family: ui-monospace, Consolas, monospace; color: #9aa0aa; white-space: nowrap; }
+svg { width: 100%; height: auto; background: #171a21; border: 1px solid #2a2f3a; border-radius: 10px; } svg text { fill: #9aa0aa; font: 11px system-ui, sans-serif; }
+.blend { background: #171a21; border: 1px solid #2a2f3a; border-radius: 10px; padding: 9px 13px; margin: 8px 0; }
+.bh { display: flex; gap: 10px; align-items: baseline; } .bh .who { flex: 1; min-width: 0; } .bh b { font: 700 18px ui-monospace, Consolas, monospace; }
+.k { font-size: 12px; padding: 1px 7px; border-radius: 9px; background: #262b35; color: #c9a2ff; }
+.bp { display: flex; flex-wrap: wrap; gap: 4px 16px; font-size: 13px; margin: 3px 0; } .bp b { font-family: ui-monospace, Consolas, monospace; }
+.how { font-size: 13px; color: #9aa0aa; margin-top: 30px; border-top: 1px solid #2a2f3a; padding-top: 12px; }
+</style></head><body><main>
+<h1>DJ score · ${esc(rep.name)}</h1>
+<div class="muted">${esc(date)} · ${mmss(rep.secs)} · ${rep.songs} song${rep.songs === 1 ? '' : 's'} · ${rep.blends.length} blend${rep.blends.length === 1 ? '' : 's'}</div>
+<div class="top"><div><div class="big" style="color:${scoreColor(rep.total)}">${rep.total == null ? '–' : rep.total}</div><div class="grade">${esc(rep.grade || 'No blends yet')}</div></div>
+<div class="cats">${cat('Smooth transitions', rep.transition, 'Beats lined up, one bass at a time, no vocals over vocals, steady levels')}${cat('Phrasing', rep.phrasing, 'Songs coming in on the phrase, so their sections line up')}${cat('Song choice &amp; flow', rep.flow, 'Keys, tempo and energy from song to song' + (rep.ai ? ', and each song\'s style' : ''))}</div></div>
+${rep.total == null ? '<p class="muted">There was no blend to score: the score comes from bringing one song into another. Record a mix with a few blends.</p>' : ''}
+<div class="cols" style="margin-top:12px">
+<div class="box"><h3>What went well</h3>${rep.good.length ? `<ul class="good">${notes(rep.good)}</ul>` : '<p class="muted">Nothing stood out yet. Keep mixing!</p>'}</div>
+<div class="box"><h3>What to work on</h3>${rep.fix.length || rep.general.length ? `<ul class="fix">${rep.general.map((g) => `<li>${esc(g)}</li>`).join('')}${notes(rep.fix)}</ul>` : '<p class="muted">Nothing to fix. Clean!</p>'}</div>
+</div>
+${energyChart(rep) ? `<h2>Energy through the mix</h2>${energyChart(rep)}<small>Each bar is a song's energy (1 calm to 10 peak time); dashed lines are the blends, coloured by their score.</small>` : ''}
+<h2>Set list</h2><table><tr><th>Time</th><th>Song</th><th class="r">BPM</th><th class="r">Key</th><th class="r">Energy</th></tr>${rows}</table>
+${rep.blends.length ? `<h2>Blend by blend</h2>${blends}` : ''}
+${cmp}
+<div class="how"><b>How the score works.</b> Each blend gets three scores: smooth transitions (beats ${SCR.SC.WT.beat}%, bass ${SCR.SC.WT.bass}%, vocals ${SCR.SC.WT.vocals}%, levels ${SCR.SC.WT.levels}%), phrasing, and song choice &amp; flow (key, tempo, energy${rep.ai ? ' and style, from the listening AI' : ''}). The mix's score is ${Math.round(SCR.SC.W.transition * 100)}% transitions, ${Math.round(SCR.SC.W.phrasing * 100)}% phrasing and ${Math.round(SCR.SC.W.flow * 100)}% song choice. It's plain arithmetic on what the decks did and what the app measured in your songs, so the same mix always gets the same score. Made on your computer by Füd Prn DJ; nothing was uploaded.</div>
+</main><script type="application/json" id="fudprn-score">${data}<\/script></body></html>`; // (<\/: this code sits in a script tag itself)
+  }
+  const reportName = (rep) => rep.name.replace(/\.wav$/i, '') + ' - DJ score.html';
+  async function keepReport(rep) {
+    rep.html = null;
+    try { await DB.set('kv', 'score:last', rep); } catch (e) { /* the button just won't survive a reload */ }
+    await saveReportFile(rep, false);
+  }
+  // Saves the report next to the mix (Mixes in the music folder), or downloads it when the mix downloaded.
+  async function saveReportFile(rep, ask) {
+    const html = reportHTML(rep), name = reportName(rep);
+    try {
+      if (!ask && rep.mode === 'file' && rep.where.startsWith(Lib.dir && Lib.dir.name ? Lib.dir.name + '/Mixes/' : '\u0000')) {
+        const dir = await Lib.dir.getDirectoryHandle('Mixes', { create: true }), fh = await dir.getFileHandle(name, { create: true }), w = await fh.createWritable();
+        await w.write(new Blob([html], { type: 'text/html' })); await w.close();
+        rep.saved = `${Lib.dir.name}/Mixes/${name}`;
+        return rep.saved;
+      }
+      if (ask && window.showSaveFilePicker) {
+        const fh = await window.showSaveFilePicker({ suggestedName: name, id: 'mixes', types: [{ description: 'Web page', accept: { 'text/html': ['.html'] } }] });
+        const w = await fh.createWritable(); await w.write(new Blob([html], { type: 'text/html' })); await w.close();
+        return fh.name;
+      }
+      if (ask || rep.mode === 'download') {
+        const url = URL.createObjectURL(new Blob([html], { type: 'text/html' }));
+        downloadMix(url, name);
+        setTimeout(() => URL.revokeObjectURL(url), 60000);
+        rep.saved = 'your Downloads folder';
+        return rep.saved;
+      }
+    } catch (e) { if (e && e.name === 'AbortError') return null; toast(`Couldn't save the DJ score report (${e.message}). Press Last report, then Save a copy.`, 8000); }
+    return null;
+  }
+  function showReport(rep) {
+    if (!rep) return;
+    $('svTitle').textContent = `DJ score: ${rep.total == null ? '–' : rep.total}${rep.grade ? ' · ' + rep.grade : ''}`;
+    $('svWhere').textContent = rep.saved ? `Saved: ${rep.saved}` : '';
+    $('svFrame').srcdoc = reportHTML(rep);
+    $('scoreView').hidden = false;
+  }
+  $('svClose').onclick = () => { $('scoreView').hidden = true; };
+  document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && !$('scoreView').hidden) { $('scoreView').hidden = true; e.stopPropagation(); } }, true);
+  $('svSave').onclick = () => { if (Sc.last) saveReportFile(Sc.last, true); };
+  $('btnReport').onclick = () => showReport(Sc.last);
+  function paintScore() {
+    const r = Sc.last;
+    $('btnReport').disabled = !r;
+    $('scoreLast').innerHTML = r ? `Last mix: <b style="color:${scoreColor(r.total)}">${r.total == null ? '–' : r.total}</b> ${esc(r.grade || '')} <span class="muted">(${esc(r.name.replace(/\.wav$/i, ''))})</span>` : 'Press ● REC and mix: when you stop, you get a score.';
+    $('cmpWith').textContent = Sc.ref ? `Comparing with ${Sc.ref.name} (${Sc.ref.minutes} min).` : '';
+    $('btnCmpOff').hidden = !Sc.ref;
+    $('listenAI').checked = !!settings.listenAI;
+  }
+
+  // ---- the listening AI: YAMNet (7.5 MB), downloaded once when you turn it on, and kept in the browser
+  function scoreBar(o) { // the message line in the DJ score box
+    const bar = $('aiBar');
+    if (!o) { bar.hidden = true; return; }
+    bar.hidden = false; bar.classList.toggle('err', !!o.err);
+    $('aiText').textContent = o.text;
+    $('aiProg').hidden = o.frac === undefined;
+    $('aiFill').style.width = o.frac == null ? '0%' : (100 * o.frac).toFixed(1) + '%';
+    for (const id of ['aiGo', 'aiNo', 'aiStop', 'aiOk', 'aiRetry']) $(id).hidden = !(o.buttons || []).includes(id);
+  }
+  async function aiModelCached() { const m = await DB.get('models', 'yamnet'); return m && m.blob && m.blob.size ? m : null; }
+  async function downloadAI(onProg) {
+    let res;
+    Ai.abort = new AbortController();
+    try { res = await fetch(AI_URL, { signal: Ai.abort.signal }); }
+    catch (e) { throw new Error(e && e.name === 'AbortError' ? 'cancelled' : 'the download could not start (is the internet connected?)'); }
+    if (!res.ok) throw new Error(`the download failed (error ${res.status})`);
+    const len = +res.headers.get('Content-Length') || 0, total = len || AI_MB * 1048576, chunks = [], reader = res.body.getReader();
+    let got = 0;
+    try { for (;;) { const { done, value } = await reader.read(); if (done) break; chunks.push(value); got += value.length; onProg(got / total); } }
+    catch (e) { throw new Error('the download stopped part way (is the internet connected?)'); }
+    const all = new Uint8Array(got);
+    let at = 0;
+    for (const c of chunks) { all.set(c, at); at += c.length; }
+    if (AI_SHA256) {
+      const hex = [...new Uint8Array(await crypto.subtle.digest('SHA-256', all))].map((b) => b.toString(16).padStart(2, '0')).join('');
+      if (hex !== AI_SHA256) throw new Error('the file came out damaged, so it was not used');
+    }
+    const blob = new Blob([all], { type: 'application/octet-stream' });
+    try { await DB.put('models', 'yamnet', { blob, from: AI_URL, size: blob.size, saved: Date.now(), verified: !!AI_SHA256 }); } catch (e) { /* downloads again next time */ }
+    Ai.have = true;
+    return blob;
+  }
+  // The worker also does the set measurements, so it carries the song analysis (src-worker), the key and tempo fits
+  // (src-match) and the set maths (src-score) too, each in a scope of its own.
+  function listenWorker() {
+    if (Ai.worker) return Ai.worker;
+    const wrap = (name, id, names) => `const ${name} = (function () {\n${$(id).textContent}\nreturn { ${names} };\n})();\n`;
+    const src = wrap('ANA', 'src-worker', 'tempo, keyOf, energyOf') + wrap('MXW', 'src-match', 'keyFit, tempoFit, energyFit')
+      + wrap('SCW', 'src-score', 'setNovelty, setChanges, setSegments, pulseOf, setStats, vibeOf') + $('src-listen').textContent;
+    const w = Ai.worker = new Worker(URL.createObjectURL(new Blob([src], { type: 'text/javascript' })));
+    w.onmessage = (e) => {
+      const m = e.data;
+      if (m.type === 'ready') { if (Ai.initJob) Ai.initJob.resolve(m); return; }
+      if (m.type === 'error' && m.id == null) { if (Ai.initJob) Ai.initJob.reject(new Error(m.message)); return; }
+      const j = Ai.jobs.get(m.id);
+      if (!j) return;
+      if (m.type === 'progress' || m.type === 'set-progress') { if (j.progress) j.progress(m); return; }
+      Ai.jobs.delete(m.id);
+      if (m.type === 'error') j.reject(Object.assign(new Error(m.message), { cancelled: !!m.cancelled, where: m.where }));
+      else j.resolve(m);
+    };
+    w.onerror = (e) => {
+      e.preventDefault();
+      const err = new Error(e.message || 'the listening AI stopped');
+      if (Ai.initJob) Ai.initJob.reject(err);
+      for (const j of Ai.jobs.values()) j.reject(err);
+      Ai.jobs.clear(); Ai.worker = null; Ai.ready = null;
+    };
+    return w;
+  }
+  async function ensureAI(quiet) {
+    if (Ai.ready) return Ai.ready;
+    Ai.ready = (async () => {
+      let m = await aiModelCached(), blob = m && m.blob;
+      if (!blob) {
+        if (!quiet) scoreBar({ text: `Downloading the listening AI (${AI_MB} MB, one time only)…`, frac: 0, buttons: ['aiStop'] });
+        blob = await downloadAI((f) => { if (!quiet) scoreBar({ text: `Downloading the listening AI: ${Math.round(f * 100)}% of ${AI_MB} MB (one time only)`, frac: f, buttons: ['aiStop'] }); });
+      }
+      const w = listenWorker(), ab = await blob.arrayBuffer();
+      const r = await new Promise((resolve, reject) => {
+        Ai.initJob = { resolve, reject };
+        w.postMessage({ type: 'init', model: ab, ortBase: SPLIT_ORT_BASE }, [ab]);
+      }).finally(() => { Ai.initJob = null; });
+      if (navigator.storage && navigator.storage.persist) navigator.storage.persist().catch(() => {});
+      return r;
+    })();
+    try { return await Ai.ready; } catch (e) { Ai.ready = null; throw e; }
+  }
+  function aiJob(msg, transfer, progress) { // one job at a time
+    const run = () => new Promise((resolve, reject) => {
+      const id = ++Ai.jobId;
+      Ai.jobs.set(id, { resolve, reject, progress });
+      listenWorker().postMessage(Object.assign({ id }, msg), transfer || []);
+    });
+    const p = Ai.chain.then(run, run);
+    Ai.chain = p.catch(() => {});
+    return p;
+  }
+  function topOf(mean, n) { return Array.from(mean, (v, k) => [k, v]).sort((a, b) => b[1] - a[1]).slice(0, n).map(([k, v]) => [k, Math.round(v * 1000) / 1000]); }
+  // Listens to one song (decoding it, unless its sound is given) and keeps what it heard with the song.
+  async function listenItem(it, mono, sr, key) {
+    if (!aiWants(it) || Ai.pending.has(it.path)) return;
+    Ai.pending.add(it.path);
+    try {
+      await ensureAI(true);
+      if (!mono) {
+        const file = it.file || await it.handle.getFile();
+        key = `${it.path}|${file.size}|${file.lastModified}`;
+        if (file.size > 400 * 1048576) throw new Error('too big');
+        await startAudio();
+        mono = await decodeMono(await file.arrayBuffer(), it.name); sr = A.ctx.sampleRate;
+      }
+      const r = await aiJob({ type: 'song', mono, sr }, [mono.buffer]);
+      it.ai = { v: AI_V, hop: r.hop, patches: r.patches, vibe: SCR.vibeOf(r.mean), top: topOf(r.mean, 6), voice: Uint8Array.from(r.voice, (v) => Math.round(Math.min(1, v) * 255)) };
+      if (key) { const rec = (await DB.get('tracks', key)) || {}; rec.ai = it.ai; await DB.set('tracks', key, rec); }
+    } catch (e) {
+      if (!e.cancelled && Ai.ready) it.aiFail = AI_V; // (a song that couldn't be heard isn't tried again until the app reloads)
+      if (!Ai.ready && !Ai.broken) { Ai.broken = e.message; toast(`The listening AI couldn't start (${e.message}). The DJ score works without it.`, 8000); }
+    } finally { Ai.pending.delete(it.path); }
+  }
+  // A deck loaded a song: the AI listens to it too (a copy of its sound, before the analysis takes it).
+  function scoreDeckLoaded(d, item, key, mono) { if (aiWants(item)) listenItem(item, mono.slice(), d.sr, key); }
+  async function startListening() {
+    for (const d of decks) if (d.track && aiWants(d.track)) listenItem(d.track);
+  }
+  $('listenAI').onchange = async (e) => {
+    if (!e.target.checked) { settings.listenAI = false; saveSettings(); scoreBar(null); return; }
+    if (Ai.have || (await aiModelCached())) { Ai.have = true; settings.listenAI = true; saveSettings(); Ai.broken = ''; startListening(); return; }
+    scoreBar({ text: `The listening AI (YAMNet by Google) is a one-time ${AI_MB} MB download from Hugging Face, kept in this browser. It listens to each song once, on this computer, for its style and where its vocals are, so the DJ score can judge the vibe from song to song.`, buttons: ['aiGo', 'aiNo'] });
+  };
+  $('aiGo').onclick = async () => {
+    Ai.broken = '';
+    try {
+      await ensureAI(false);
+      settings.listenAI = true; saveSettings();
+      scoreBar({ text: 'The listening AI is ready. It listens to each song when it is loaded on a deck or analyzed (Analyze all).', buttons: ['aiOk'] });
+      startListening();
+    } catch (e) {
+      $('listenAI').checked = false;
+      scoreBar(e.message === 'cancelled' ? null : { text: `The listening AI couldn't be set up: ${e.message}.`, err: true, buttons: ['aiRetry', 'aiNo'] });
+    }
+  };
+  $('aiRetry').onclick = () => $('aiGo').onclick();
+  $('aiNo').onclick = () => { $('listenAI').checked = false; settings.listenAI = false; saveSettings(); scoreBar(null); };
+  $('aiOk').onclick = () => scoreBar(null);
+  $('aiStop').onclick = () => {
+    if (Ai.abort) Ai.abort.abort();
+    if (Sc.set) { Sc.set.stop = true; if (Ai.worker) Ai.worker.postMessage({ type: 'cancel' }); }
+  };
+
+  // ---- a whole set from a file (a DJ's set, or your recording), measured from its sound
+  const MP3_BR = [[0, 32, 40, 48, 56, 64, 80, 96, 112, 128, 160, 192, 224, 256, 320], [0, 8, 16, 24, 32, 40, 48, 56, 64, 80, 96, 112, 128, 144, 160]];
+  const MP3_SR = { 3: [44100, 48000, 32000], 2: [22050, 24000, 16000], 0: [11025, 12000, 8000] };
+  function mp3FrameLen(b, i) { // an MPEG layer III frame header at i: the frame's length, else 0
+    if (b[i] !== 0xFF || (b[i + 1] & 0xE0) !== 0xE0) return 0;
+    const ver = (b[i + 1] >> 3) & 3, layer = (b[i + 1] >> 1) & 3, bri = b[i + 2] >> 4, sri = (b[i + 2] >> 2) & 3, pad = (b[i + 2] >> 1) & 1;
+    if (ver === 1 || layer !== 1 || bri === 0 || bri === 15 || sri === 3) return 0;
+    return Math.floor((ver === 3 ? 144 : 72) * MP3_BR[ver === 3 ? 0 : 1][bri] * 1000 / MP3_SR[ver][sri]) + pad;
+  }
+  function mp3Sync(b) { // the first place where two frames follow each other
+    for (let i = 0; i + 4 < b.length; i++) { const n = mp3FrameLen(b, i); if (n && i + n + 4 < b.length && mp3FrameLen(b, i + n)) return i; }
+    return -1;
+  }
+  const monoMix = (buf) => { if (buf.numberOfChannels === 1) return buf.getChannelData(0).slice(); const a = buf.getChannelData(0), b = buf.getChannelData(1), m = new Float32Array(a.length); for (let i = 0; i < a.length; i++) m[i] = (a[i] + b[i]) * 0.5; return m; };
+  async function wavLayout(file) {
+    const head = new DataView(await file.slice(0, Math.min(file.size, 1 << 20)).arrayBuffer());
+    const tag = (o) => String.fromCharCode(head.getUint8(o), head.getUint8(o + 1), head.getUint8(o + 2), head.getUint8(o + 3));
+    if (head.byteLength < 12 || tag(0) !== 'RIFF' || tag(8) !== 'WAVE') return null;
+    let o = 12, fmt = null;
+    while (o + 8 <= head.byteLength) {
+      const id = tag(o), size = head.getUint32(o + 4, true);
+      if (id === 'fmt ') { let f = head.getUint16(o + 8, true); if (f === 0xFFFE && size >= 26) f = head.getUint16(o + 32, true); fmt = { format: f, ch: head.getUint16(o + 10, true), sr: head.getUint32(o + 12, true), bits: head.getUint16(o + 22, true) }; }
+      else if (id === 'data') { if (!fmt) return null; const start = o + 8, len = size && size !== 0xFFFFFFFF ? Math.min(size, file.size - start) : file.size - start; return Object.assign(fmt, { start, len }); }
+      o += 8 + size + (size & 1);
+    }
+    return null;
+  }
+  function pcmToMono(ab, L) {
+    const dv = new DataView(ab), bps = L.bits / 8, fr = L.ch * bps, n = Math.floor(ab.byteLength / fr), out = new Float32Array(n);
+    for (let i = 0; i < n; i++) {
+      let s = 0;
+      for (let c = 0; c < L.ch; c++) {
+        const o = i * fr + c * bps;
+        s += L.format === 3 ? (bps === 8 ? dv.getFloat64(o, true) : dv.getFloat32(o, true)) : bps === 2 ? dv.getInt16(o, true) / 32768 : bps === 3 ? ((dv.getUint8(o) | (dv.getUint8(o + 1) << 8) | (dv.getInt8(o + 2) << 16)) / 8388608) : bps === 4 ? dv.getInt32(o, true) / 2147483648 : (dv.getUint8(o) - 128) / 128;
+      }
+      out[i] = s / L.ch;
+    }
+    return out;
+  }
+  // The file's sound as mono chunks (with its sample rate): WAV streamed from the disk, MP3 decoded a few MB at a time,
+  // anything else decoded whole.
+  async function* setChunks(file) {
+    const L = await wavLayout(file);
+    if (L && (L.format === 1 || L.format === 3) && L.bits >= 8) {
+      const step = L.sr * 20 * L.ch * (L.bits / 8);
+      for (let o = 0; o < L.len; o += step) yield { sr: L.sr, mono: pcmToMono(await file.slice(L.start + o, L.start + Math.min(L.len, o + step)).arrayBuffer(), L), total: L.len / (L.sr * L.ch * L.bits / 8) };
+      return;
+    }
+    const ctx = new OfflineAudioContext(1, 1, 16000); // (decodes straight to the listening AI's rate)
+    const head = new Uint8Array(await file.slice(0, 16).arrayBuffer());
+    let o = 0;
+    if (head[0] === 0x49 && head[1] === 0x44 && head[2] === 0x33) o = 10 + ((head[6] & 127) << 21 | (head[7] & 127) << 14 | (head[8] & 127) << 7 | (head[9] & 127)) + (head[5] & 0x10 ? 10 : 0);
+    const first = new Uint8Array(await file.slice(o, Math.min(file.size, o + 16384)).arrayBuffer()), sync = mp3Sync(first);
+    if (/\.mp3$/i.test(file.name) || sync >= 0 && sync < 4096) {
+      if (sync >= 0) o += sync;
+      const CH = window.FUD_MP3_CHUNK || 8 << 20, n0 = file.size - o; // (FUD_MP3_CHUNK: smaller pieces, for tests)
+      while (o < file.size) {
+        let end = Math.min(file.size, o + CH);
+        if (end < file.size) { const k = mp3Sync(new Uint8Array(await file.slice(end, Math.min(file.size, end + 16384)).arrayBuffer())); if (k >= 0) end += k; }
+        const buf = await ctx.decodeAudioData(await file.slice(o, end).arrayBuffer());
+        yield { sr: 16000, mono: monoMix(buf), frac: (end - (file.size - n0)) / n0 };
+        o = end;
+      }
+      return;
+    }
+    if (file.size > 300 * 1048576) throw new Error('the file is too big to read whole: an MP3 or WAV copy of it works');
+    const buf = await ctx.decodeAudioData(await file.arrayBuffer());
+    const m = monoMix(buf), step = 16000 * 30;
+    for (let i = 0; i < m.length; i += step) yield { sr: 16000, mono: m.slice(i, i + step), frac: Math.min(1, (i + step) / m.length) };
+  }
+  // Measures a set. The listening AI's part (each song's style) only when it's on.
+  async function measureSet(file, label, onProg) {
+    if (Sc.set) throw new Error('a set is being measured already');
+    const job = Sc.set = { stop: false };
+    try {
+      const useAI = aiOn();
+      if (useAI) await ensureAI(true);
+      const w = listenWorker(), id = ++Ai.jobId;
+      let inFlight = 0, wake = null, secs = 0, total = 0, fracNow = 0;
+      const done = new Promise((resolve, reject) => {
+        Ai.jobs.set(id, { resolve, reject, progress: (m) => { inFlight--; secs = m.seconds; if (wake) { const f = wake; wake = null; f(); } } });
+      });
+      let begun = false;
+      for await (const c of setChunks(file)) {
+        if (job.stop) break;
+        if (!begun) { begun = true; w.postMessage({ type: 'set-begin', id, sr: c.sr, ai: useAI }); }
+        if (c.total) total = c.total;
+        fracNow = c.frac != null ? c.frac : total ? (secs + c.mono.length / c.sr) / total : 0;
+        while (inFlight >= 3) await new Promise((r) => { wake = r; });
+        inFlight++;
+        w.postMessage({ type: 'set-chunk', id, mono: c.mono }, [c.mono.buffer]);
+        if (onProg) onProg(Math.min(0.95, fracNow * 0.9), secs);
+      }
+      if (job.stop || !begun) { Ai.jobs.delete(id); w.postMessage({ type: 'cancel' }); throw Object.assign(new Error('cancelled'), { cancelled: true }); }
+      if (onProg) onProg(0.95, secs);
+      w.postMessage({ type: 'set-end', id });
+      const r = await done;
+      return Object.assign(r.profile, { name: label || file.name.replace(/\.[^.]+$/, ''), at: new Date().toISOString(), ai: useAI });
+    } finally { Sc.set = null; }
+  }
+  $('btnCompare').onclick = () => { if (Sc.set) { toast('A set is being measured already.'); return; } $('setInput').value = ''; $('setInput').click(); };
+  $('setInput').onchange = async (e) => {
+    const f = e.target.files && e.target.files[0];
+    if (!f) return;
+    const label = f.name.replace(/\.[^.]+$/, '');
+    try {
+      scoreBar({ text: `Listening to “${label}”…`, frac: 0, buttons: ['aiStop'] });
+      const prof = await measureSet(f, label, (frac, secs) => scoreBar({ text: `Listening to “${label}”: ${mmss(secs)} in${aiOn() ? '' : ' (turn on the listening AI to compare the vibe too)'}`, frac, buttons: ['aiStop'] }));
+      Sc.ref = prof;
+      await DB.set('kv', 'score:ref', prof);
+      paintScore();
+      const what = `Measured “${label}”: about ${prof.songs} song${prof.songs === 1 ? '' : 's'} in ${prof.minutes} minutes.`;
+      let both = false;
+      if (Sc.last) { // (your last mix, measured the same way, for its report)
+        try { both = await measureRecording(Sc.last, null, what + ' Now your last mix, the same way…'); }
+        catch (err) { if (!err.cancelled) { scoreBar({ text: `${what} Your last mix couldn't be measured (${err.message}); your next recording is compared with it.`, buttons: ['aiOk'] }); return; } }
+      }
+      scoreBar({ text: what + (both ? ' Your last mix is measured the same way too: its report puts the two side by side (Last report).' : ' Your next recording is compared with it.'), buttons: ['aiOk'] });
+    } catch (err) {
+      scoreBar(err.cancelled ? null : { text: `Couldn't measure that set: ${err.message}`, err: true, buttons: ['aiOk'] });
+    }
+  };
+  $('btnCmpOff').onclick = async () => { Sc.ref = null; await DB.del('kv', 'score:ref'); paintScore(); toast('Not comparing with a DJ\'s set any more.'); };
+  // Your recording, measured the way the DJ's set was, for the side-by-side in its report.
+  async function recordingFile(rep, info) {
+    const it = Lib.items.find((x) => x.path === 'Mixes/' + rep.name);
+    if (it) return it.file || await it.handle.getFile();
+    if (info && Rec.handle && Rec.last && Rec.last.name === rep.name) return Rec.handle.getFile();
+    return null;
+  }
+  // msg: what the message line says meanwhile. True when it's measured (and the report shows the two side by side).
+  async function measureRecording(rep, info, msg) {
+    const ref = Sc.ref, file = await recordingFile(rep, info);
+    if (!ref || !file) return false;
+    const say = msg || `Measuring your mix the same way as “${ref.name}”…`;
+    rep.cmp = { name: ref.name, pending: true };
+    scoreBar({ text: say, frac: 0, buttons: ['aiStop'] });
+    try {
+      const you = await measureSet(file, rep.name, (frac) => scoreBar({ text: say, frac, buttons: ['aiStop'] }));
+      rep.cmp = { name: ref.name, minutes: ref.minutes, songs: ref.songs, ai: you.ai && ref.ai, you: { minutes: you.minutes, songs: you.songs, stats: you.stats }, them: ref.stats,
+        rows: SCR.compareStats(you.stats, ref.stats).filter((r) => (r.key !== 'vibe' || (you.ai && ref.ai))) };
+    } catch (e) { rep.cmp = null; if (e.cancelled) scoreBar(null); throw e; }
+    if (Sc.last === rep) { await keepReport(rep); paintScore(); if (!$('scoreView').hidden) showReport(rep); }
+    return true;
+  }
+
+  // ---- back from the browser's storage: the last report and the set to compare with
+  (async () => {
+    try {
+      Ai.have = !!(await aiModelCached());
+      const last = await DB.get('kv', 'score:last'); if (last && last.v === REPORT_V) Sc.last = last;
+      const ref = await DB.get('kv', 'score:ref'); if (ref && ref.stats) Sc.ref = ref;
+    } catch (e) { /* nothing kept */ }
+    paintScore();
+  })();
+
   // For tests and debugging in the browser console.
   window.__app = { A, decks, deck1, deck2, Lib, M, Rec, settings, startAudio, loadTrack, installBuffer, onMidi, buildChannel, makeOutputs, wireMerger, srcURL,
     parseID3, parseFLAC, parseName, eqGain, trimGain, cfxFreqs, xf, posNow, setItems, makeItem, walk, analyze, select: (i) => select(i),
@@ -8325,7 +9787,10 @@ function shareOf(v, x) {
     seek, Lyr, LYR, SPEECH_PLANS, loadLyrics, findLyrics, lookupOnline, runWords, needsWords, requestWords, setWordLoop, jumpToWord, openLyrics, closeLyrics,
     lyrKey, lrcPathOf, readSideLrc, writeSideLrc, lyricsInFile, refreshLyrInfo, useLyrics, choosePlan, stopSpeech, snapLoop, nudgeLoop, popOut, dockPanel,
     MX, Mx, MATCH_V, songOf, acapOf, keyCell, refDeck, pairDecks, refreshScores, matchChanged, analyzeAll, measure, cuePair, loadMashup, cueHTMLNow, blendMarks, paintMatch, deckVocals,
-    SPX, Sp, spConnect, spGotCode, spStart, spOpen, spRows, paintSp, spDisconnect, spGet };
+    SPX, Sp, spConnect, spGotCode, spStart, spOpen, spRows, paintSp, spDisconnect, spGet,
+    SCR, Sc, Ai, AI_V, scoreSample, scoreTick, scoreSong, showHint, scoreRecStart, scoreRecStop, buildReport, reportHTML, showReport, saveReportFile, paintScore,
+    ensureAI, listenWorker, listenItem, hasAI, aiOn, aiWants, startListening, measureSet, setChunks, wavLayout, mp3Sync, measureRecording, needsMeasure, needsAnalysis,
+    play, pause, setMix, setXfade, screenTempo, updateTempo };
 })();
 </script>
 </body>
