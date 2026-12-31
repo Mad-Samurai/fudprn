@@ -167,7 +167,12 @@
   .mxwho small.why { color: #b9bfca; }
   .mxfoot { padding: 7px 10px; font-size: 12.5px; }
   .mxtools { margin-bottom: 6px; font-size: 13px; }
-  #mixCue { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; padding: 5px 12px; min-height: 34px; border-radius: 8px; background: #102028; border: 1px solid #2b5a6b; font-size: 14px; }
+  #mixCue { display: flex; align-items: center; gap: 8px 10px; flex-wrap: wrap; padding: 5px 12px; min-height: 34px; border-radius: 8px; border: 1px solid #2b5a6b; font-size: 14px;
+    background: linear-gradient(90deg, #17475a var(--fill, 0%), #102028 var(--fill, 0%)); } /* (fills over the last 8 bars before the start) */
+  #mixCue .rdy { font-size: 12.5px; padding: 1px 7px; border-radius: 10px; background: #0b1820; white-space: nowrap; }
+  #mixCue .rdy.ok { color: var(--ok); } #mixCue .rdy.no { color: #ffb48a; } #mixCue .rdy.opt { color: var(--muted); }
+  .pclen { margin-top: 6px; display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
+  .pclen .seg button { padding: 2px 9px; }
   #mixCue.now { border-color: #4fd1ff; background: #0f2a36; }
   #mixCue .cnt { font: 800 22px/1 ui-monospace, Consolas, monospace; color: #4fd1ff; min-width: 44px; }
   #mixCue .go { color: #ffd24f; }
@@ -2070,12 +2075,13 @@ function energyFit(a, b) {
 }
 
 // ---- how to blend A into B: where B starts, when to swap the bass, how long it takes
-//   aBar: the bar of A where B starts (A's outro, or right after A's last vocals) · bars: the blend's length (32, 16,
-//   8 or 4 bars: what A's ending and B's intro both have room for, shorter if that keeps their vocals apart).
-//   Times in each song's own seconds: startA/bassA/endA on A, startB/bassB/endB on B.
-function blendPlan(a, b) {
+//   opts.bars: how long the blend lasts (8, 16 or 32 bars; 16 to start with, which leaves time to work the EQ).
+//   aBar: the bar of A where B starts: A's outro, or right after A's last vocals, or earlier, on a phrase, when A
+//   hasn't that long left. Times in each song's own seconds: startA/bassA/endA on A, startB/bassB/endB on B.
+function blendPlan(a, b, opts = {}) {
   const sa = a && a.shape, sb = b && b.shape;
   if (!sa || !sb) return null;
+  const want = [8, 16, 32].includes(opts.bars) ? opts.bars : 16;
   let aOut = sa.outBar;
   const lastVocal = a.vocals ? a.vocals.lastIndexOf('1') : -1;
   if (lastVocal >= 0 && sa.bars - (lastVocal + 1) >= 4) {
@@ -2083,12 +2089,11 @@ function blendPlan(a, b) {
     const toPhrase = ((sa.phase - aOut) % 8 + 8) % 8; // move onto a phrase start if one is a bar away
     if (toPhrase === 1 && sa.bars - (aOut + 1) >= 4) aOut += 1;
   }
-  const outBars = sa.bars - aOut, room = sb.introBars || 8; // (a song that starts at full power gets a short blend)
-  let bars = [32, 16, 8].find((L) => L <= outBars && L <= room) || Math.max(4, Math.min(8, outBars));
-  if (a.vocals && b.vocals) { // shorter, if that keeps the two songs' vocals apart
-    const both = (L) => { let c = 0; for (let i = 0; i < L; i++) if (a.vocals[aOut + i] === '1' && b.vocals[i] === '1') c++; return c; };
-    while (bars > 4 && both(bars) > 0) bars /= 2;
+  if (aOut + want > sa.bars) { // not enough song left for the blend: start earlier, on a phrase
+    aOut = Math.max(0, sa.bars - want);
+    aOut = Math.max(0, aOut - ((aOut - sa.phase) % 8 + 8) % 8);
   }
+  const outBars = sa.bars - aOut, bars = Math.max(1, Math.min(want, outBars));
   const startA = sa.bar0 + aOut * sa.barLen, startB = sb.bar0;
   return {
     aBar: aOut, bars, startA: r3(startA), bassA: r3(startA + bars / 2 * sa.barLen), endA: r3(startA + bars * sa.barLen),
@@ -2110,7 +2115,7 @@ function vocalFit(a, b, plan) {
 function matchScore(a, b, opts = {}) {
   if (!a || !b || !a.bpm || !b.bpm || !a.energy || !b.energy) return null;
   const tempo = tempoFit(a, b, opts.range), key = keyFit(a, b), energy = energyFit(a, b);
-  const plan = blendPlan(a, b), vocals = vocalFit(a, b, plan);
+  const plan = blendPlan(a, b, opts), vocals = vocalFit(a, b, plan);
   let score = MATCH_W.tempo * tempo.score + MATCH_W.key * key.score + MATCH_W.energy * energy.score + MATCH_W.vocals * vocals.score;
   if (tempo.reach === false) score = Math.min(score, 30); // can't be beat-matched
   if (key.rel === 'clash') score = Math.min(score, 55);
@@ -2696,7 +2701,7 @@ function songShape(x, sr, t, vocals) {
   $('deck2').innerHTML = deckHTML(2);
 
   // ---------- settings
-  const settings = Object.assign({ outputId: 'default', tempoRange: 0.10, tempoFlip: false, vinyl: true, hpMix: 0.25, masterVol: 0.9, keylock: [true, true], cleanVocals: true, timeWords: true, lyricsOnline: true },
+  const settings = Object.assign({ outputId: 'default', tempoRange: 0.10, tempoFlip: false, vinyl: true, hpMix: 0.25, masterVol: 0.9, keylock: [true, true], cleanVocals: true, timeWords: true, lyricsOnline: true, blendBars: 16 },
     safeJSON(localStorage.getItem('fudprn.settings')));
   if (!Array.isArray(settings.keylock)) settings.keylock = [true, true];
   function saveSettings() { try { localStorage.setItem('fudprn.settings', JSON.stringify(settings)); } catch (e) { /* ignore */ } }
@@ -6361,27 +6366,28 @@ function songShape(x, sr, t, vocals) {
     return { A, B: other(A), sig };
   }
 
-  // ---- scores, worked out again when a song, a deck or the tempo range changes
+  // ---- scores, worked out again when a song, a deck, the tempo range or the blend length changes
+  const mxOpts = () => ({ range: settings.tempoRange, bars: settings.blendBars || 16 });
   function refreshScores() {
     const r = refDeck(), a = r && songOf(r.track), pd = pairDecks();
-    const sig = [r ? r.id : 0, r && r.track ? r.track.path : '', a ? 1 : 0, settings.tempoRange].join('|');
+    const sig = [r ? r.id : 0, r && r.track ? r.track.path : '', a ? 1 : 0, settings.tempoRange, settings.blendBars].join('|');
     if (sig !== Mx.scoreSig || Mx.dirty) {
       Mx.scoreSig = sig; Mx.ref = r;
       const scores = new Map();
       if (a) for (const it of Lib.items) {
         if (it === r.track || leftOut(it)) continue;
-        const b = songOf(it), m = b && MX.matchScore(a, b, { range: settings.tempoRange });
+        const b = songOf(it), m = b && MX.matchScore(a, b, mxOpts());
         if (m) scores.set(it, m);
       }
       Mx.scores = scores;
     }
-    const psig = pd ? [pd.A.id, pd.sig, settings.tempoRange, songOf(pd.A.track) ? 1 : 0, songOf(pd.B.track) ? 1 : 0].join('|') : '';
+    const psig = pd ? [pd.A.id, pd.sig, settings.tempoRange, settings.blendBars, songOf(pd.A.track) ? 1 : 0, songOf(pd.B.track) ? 1 : 0].join('|') : '';
     if (psig !== Mx.pairSig || Mx.dirty) {
       Mx.pairSig = psig;
       if (!pd) Mx.pair = null;
       else {
         const pa = songOf(pd.A.track), pb = songOf(pd.B.track);
-        Mx.pair = { A: pd.A, B: pd.B, a: pa, b: pb, m: pa && pb ? MX.matchScore(pa, pb, { range: settings.tempoRange }) : null };
+        Mx.pair = { A: pd.A, B: pd.B, a: pa, b: pb, m: pa && pb ? MX.matchScore(pa, pb, mxOpts()) : null };
       }
     }
     Mx.dirty = false;
@@ -6396,7 +6402,7 @@ function songShape(x, sr, t, vocals) {
   // (called a few times a second: notices when the deck that's "now" changes, as decks start and stop)
   function watchRef() {
     const r = refDeck(), pd = pairDecks();
-    const sig = (r ? r.id + (r.track ? r.track.path : '') : '') + '|' + (pd ? pd.A.id : '') + '|' + settings.tempoRange;
+    const sig = (r ? r.id + (r.track ? r.track.path : '') : '') + '|' + (pd ? pd.A.id : '') + '|' + settings.tempoRange + '|' + settings.blendBars;
     if (sig !== Mx.refSig) { Mx.refSig = sig; matchChanged(true); }
   }
 
@@ -6430,9 +6436,11 @@ function songShape(x, sr, t, vocals) {
     const tempoNote = m.tempo.ok === false ? '' : synced ? ` · deck ${B.id} is synced` : m.tempo.pct && Math.abs(m.tempo.pct) >= 0.3 ? ` · SYNC on deck ${B.id} matches it` : '';
     let plan = '';
     if (pl) {
-      const s = (bars) => `${bars} bar${bars === 1 ? '' : 's'}`;
+      const s = (bars) => `${bars} bar${bars === 1 ? '' : 's'}`, want = settings.blendBars || 16;
+      const lens = [8, 16, 32].map((n) => `<button data-bars="${n}" class="${n === want ? 'on' : ''}" title="${n === 8 ? 'Quick' : n === 16 ? 'Time to work the EQ' : 'Long and smooth'}">${n}</button>`).join('');
       plan = `<div class="pcplan"><b>Blend:</b> start deck ${B.id} from its first bar when deck ${A.id} reaches <b>${timeAt(pl.startA)}</b> (bar ${pl.aBar + 1} of ${a.shape.bars}).
-        Swap the bass ${s(pl.bars / 2)} in (${timeAt(pl.bassA)}). Deck ${A.id} is out by ${timeAt(pl.endA)}: ${s(pl.bars)}, about ${Math.round(pl.bars * a.shape.barLen)} seconds.</div>`;
+        Swap the bass ${s(Math.floor(pl.bars / 2))} in (${timeAt(pl.bassA)}). Deck ${A.id} is out by ${timeAt(pl.endA)}: ${s(pl.bars)}, about ${Math.round(pl.bars * a.shape.barLen)} seconds.
+        <div class="pclen">Blend length <span class="seg">${lens}</span> bars${pl.bars < want ? ` <span class="muted">(deck ${A.id}'s song has only ${pl.bars} left)</span>` : ''}</div></div>`;
     } else plan = `<div class="pcplan muted">No blend plan: one of the songs is too short to find its bars.</div>`;
     return `<div class="pchead"><span class="mscore big ${scoreClass(m.score)}" title="Match score, 0 to 100">${m.score}</span>
       <div class="pcwho"><b>Deck ${A.id} → Deck ${B.id}</b><small>${escapeHTML(A.track.title)} → ${escapeHTML(B.track.title)}</small></div>
@@ -6563,6 +6571,7 @@ function songShape(x, sr, t, vocals) {
     if (!b) return;
     if (b.id === 'pcSwap') { const r = refDeck(), pd = pairDecks(); if (r && pd) { Mx.flip = Mx.flip ? null : { ref: r.id, sig: pd.sig }; matchChanged(true); } }
     else if (b.id === 'pcCue') cuePair();
+    else if (b.dataset.bars) { settings.blendBars = +b.dataset.bars; saveSettings(); matchChanged(true); }
   });
   $('mxNext').addEventListener('click', (e) => {
     const b = e.target.closest('button[data-load]');
@@ -6708,8 +6717,21 @@ function songShape(x, sr, t, vocals) {
   // ---- the countdown under the waveforms, while deck A plays: when to start B, swap the bass and fade A out.
   // Before B starts it counts on A's bars; once B plays it follows B's bars.
   const levelOf2 = (d) => faderGain(d.mix.fader) * xfadeGains(xf.pos)[d.id - 1];
+  // Getting the next deck ready before it starts: each step ticks itself off as it's done.
+  function readyList(B, pl, m) {
+    const sameTempo = !m.tempo.pct || Math.abs(m.tempo.pct) < 0.05;
+    const steps = [
+      [Math.abs(posNow(B) - pl.startB) < 0.06, 'cued on its first bar'],
+      [B.sync || sameTempo, 'SYNC'],
+      [B.mix.low <= 0.15, 'LOW all the way down'],
+      [!!B.mix.pfl, 'listen in your headphones (CUE)', true]
+    ];
+    const todo = steps.filter(([ok, , optional]) => !ok && !optional).length;
+    return { todo, html: steps.map(([ok, label, optional]) => `<span class="rdy ${ok ? 'ok' : optional ? 'opt' : 'no'}">${ok ? '✓' : optional ? '○' : '✗'} ${label}</span>`).join(' ') };
+  }
   function cueHTMLNow() {
     const P = Mx.pair, m = P && P.m, pl = m && m.plan;
+    Mx.cueFill = 0;
     if (!pl || !P.A.playing || P.A.track !== P.a.item || P.B.track !== P.b.item) return '';
     const { A, B } = P, sa = P.a.shape, sb = P.b.shape;
     const pa = posNow(A), pb = posNow(B), beatA = sa.barLen / 4, beatB = sb.barLen / 4;
@@ -6717,20 +6739,17 @@ function songShape(x, sr, t, vocals) {
     const count = (beats, what) => (beats > 4 ? null : `<b>${what}</b> <span class="cnt">${beats > 0 ? beats : 'GO'}</span>`);
     if (!(B.playing && pb >= pl.startB - beatB)) { // B hasn't started
       let target = pl.startA;
-      if (pa > target + 2 * beatA) { // missed it: the next phrase that still leaves room
+      if (pa > target + 2 * beatA) { // missed it: the next phrase that still leaves room for a blend
         const bar = Math.ceil((pa - sa.bar0) / sa.barLen - 0.01), nb = bar + (((sa.phase - bar) % 8) + 8) % 8;
-        target = nb + 4 <= sa.bars ? sa.bar0 + nb * sa.barLen : null;
+        target = nb + Math.min(8, pl.bars) <= sa.bars ? sa.bar0 + nb * sa.barLen : null;
       }
       if (target == null) return `<b>Start deck ${B.id} now</b> · deck ${A.id} is nearly over`;
       const beats = Math.ceil((target - pa) / beatA - 0.02);
-      const prep = [];
-      if (!B.sync && m.tempo.pct && Math.abs(m.tempo.pct) >= 0.3 && m.tempo.ok !== false) prep.push(`press SYNC on deck ${B.id}`);
-      if (B.mix.low > 0.15) prep.push(`turn deck ${B.id}'s LOW all the way down`);
-      if (Math.abs(posNow(B) - pl.startB) > 0.05 && !B.playing) prep.push(`cue deck ${B.id} on its first bar (Cue it)`);
+      Mx.cueFill = Math.max(0, Math.min(1, 1 - (target - pa) / (8 * sa.barLen))); // fills over the last 8 bars
       const c = count(beats, `Start deck ${B.id}`);
       if (c) return c;
-      const left = (target - pa) / (A.rate || 1);
-      return `<b>Start deck ${B.id} in ${bars(Math.ceil(beats / 4))}</b> <span class="muted">(${fmtLong(left)})</span>${prep.length ? ' · ' + prep.join(' · ') : ''}`;
+      const left = (target - pa) / (A.rate || 1), r = readyList(B, pl, m);
+      return `<b>Start deck ${B.id} in ${bars(Math.ceil(beats / 4))}</b> <span class="muted">(${fmtLong(left)})</span> · ${r.todo ? `get deck ${B.id} ready:` : `deck ${B.id} is ready:`} ${r.html}`;
     }
     if (pb < pl.bassB - beatB * 0.5) {
       const beats = Math.ceil((pl.bassB - pb) / beatB - 0.02);
@@ -6746,10 +6765,10 @@ function songShape(x, sr, t, vocals) {
     return '';
   }
   function cueFrame() {
-    const html = cueHTMLNow();
+    const html = cueHTMLNow(), el = $('mixCue'), fill = Math.round(Mx.cueFill * 100);
+    if (fill !== Mx.cueFillShown) { Mx.cueFillShown = fill; el.style.setProperty('--fill', fill + '%'); }
     if (html === Mx.cueHTML) return;
     Mx.cueHTML = html;
-    const el = $('mixCue');
     el.innerHTML = html; el.hidden = !html;
     el.classList.toggle('now', /class="(cnt|go)"/.test(html));
   }

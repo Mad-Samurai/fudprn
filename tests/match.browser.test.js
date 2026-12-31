@@ -135,6 +135,7 @@ const server = http.createServer((req, res) => {
   const recA = await page.evaluate((p) => window.__app.Lib.items.find((x) => x.path === p).handle.getFile().then((f) => `${p}|${f.size}|${f.lastModified}`), A1.path);
   const dbA = await dbTrack(page, recA);
   check('…and kept with the song in the app (with its BPM)', dbA && dbA.match && dbA.match.v === 1 && near(dbA.bpm, 128, 0.1), dbA && { bpm: dbA.bpm, v: dbA.match && dbA.match.v });
+  await page.waitForFunction(() => { const r = [...document.querySelectorAll('#list .row')].find((x) => /Alpha/.test(x.title)); return r && r.children[3].textContent && /After deck 1/.test(document.getElementById('mxNext').textContent); }, null, { timeout: 5000 }).catch(() => {});
   R = await rows(page);
   check('the library shows its key and energy', R.find((r) => /Alpha/.test(r.path)).key === '8B' && /^\d+$/.test(R.find((r) => /Alpha/.test(r.path)).energy), R.find((r) => /Alpha/.test(r.path)));
   check('Next song: after deck 1, nothing else measured yet, so it says to press Analyze all', /After deck 1: Opener/.test(await text(page, 'mxNext')) && /Analyze all/.test(await text(page, 'mxNext')), await text(page, 'mxNext'));
@@ -185,10 +186,20 @@ const server = http.createServer((req, res) => {
   let P = await pairInfo(page);
   const gsh = M['Golf - Beat.wav'].match.shape, barLen = sh.barLen;
   check('pair card: deck 1 → deck 2 with its score, same tempo, same key', P && P.A === 1 && P.B === 2 && P.score === sc.golf && /same tempo/.test(P.tempo) && /same key/.test(P.key), P);
-  check('blend plan: deck 2 comes in at deck 1\'s outro (bar 41), 8 bars long, the bass swapped after 4', P.plan && P.plan.aBar === 40 && P.plan.bars === 8 && near(P.plan.startA, sh.bar0 + 40 * barLen, 0.01) && near(P.plan.bassA - P.plan.startA, 4 * barLen, 0.01) && near(P.plan.startB, gsh.bar0, 0.01), P.plan);
+  check('blend plan: 16 bars to start with; deck 1\'s outro is only 8, so deck 2 comes in 16 bars before the end (bar 33), the bass swapped after 8', P.plan && P.plan.aBar === 32 && P.plan.bars === 16 && near(P.plan.startA, sh.bar0 + 32 * barLen, 0.01) && near(P.plan.bassA - P.plan.startA, 8 * barLen, 0.01) && near(P.plan.startB, gsh.bar0, 0.01), P.plan);
   const card = await text(page, 'pairCard');
   const mmss = (s) => `${Math.floor(s / 60)}:${String(Math.floor(s % 60)).padStart(2, '0')}`;
-  check('the card says it in words: when to start deck 2, when to swap the bass, how long', new RegExp(`start deck 2 from its first bar when deck 1 reaches ${mmss(P.plan.startA)} \\(bar 41 of 48\\)`).test(card) && /Swap the bass 4 bars in/.test(card) && /8 bars, about 15 seconds/.test(card), card);
+  check('the card says it in words: when to start deck 2, when to swap the bass, how long', new RegExp(`start deck 2 from its first bar when deck 1 reaches ${mmss(P.plan.startA)} \\(bar 33 of 48\\)`).test(card) && /Swap the bass 8 bars in/.test(card) && /16 bars, about 30 seconds/.test(card), card);
+  const lens = await page.evaluate(() => [...document.querySelectorAll('#pairCard .pclen button')].map((b) => b.textContent + (b.classList.contains('on') ? '*' : '')).join(' '));
+  check('the blend length can be picked: 8, 16 (on to start with) or 32 bars', lens === '8 16* 32', lens);
+  await page.click('#pairCard .pclen button[data-bars="8"]');
+  const P8 = await pairInfo(page);
+  await page.click('#pairCard .pclen button[data-bars="32"]');
+  const P32 = await pairInfo(page);
+  check('8 bars: deck 2 comes in at the outro (bar 41); 32 bars: 32 bars before the end (bar 17)', P8.plan.aBar === 40 && P8.plan.bars === 8 && P32.plan.aBar === 16 && P32.plan.bars === 32 && (await page.evaluate(() => window.__app.settings.blendBars)) === 32, [P8.plan.aBar, P8.plan.bars, P32.plan.aBar, P32.plan.bars]);
+  await page.click('#pairCard .pclen button[data-bars="16"]');
+  P = await pairInfo(page);
+  check('…and back to 16', P.plan.aBar === 32 && P.plan.bars === 16 && JSON.parse(await page.evaluate(() => localStorage.getItem('fudprn.settings'))).blendBars === 16);
   check('vocals: "split both songs" (deck 1\'s isn\'t split)', /split both songs to check their vocals/.test(P.vocals), P.vocals);
   await page.click('#pcCue');
   const d2 = await page.evaluate(() => ({ cue: window.__app.deck2.cue, pos: window.__app.posNow(window.__app.deck2), sync: window.__app.deck2.sync }));
@@ -216,8 +227,13 @@ const server = http.createServer((req, res) => {
   await page.evaluate(() => { const app = window.__app; app.deck2.mix.low = 0.5; document.getElementById('play1').click(); });
   await page.waitForTimeout(350);
   let c = await cue(page);
-  check('playing deck 1: "Start deck 2 in 3 bars", with what to get ready (LOW down)', !c.hidden && /Start deck 2 in 3 bars/.test(c.text) && /turn deck 2's LOW all the way down/.test(c.text), c);
-  await page.evaluate(() => { window.__app.deck2.mix.low = 0; });
+  check('playing deck 1: "Start deck 2 in 3 bars", and a list to get deck 2 ready that ticks off what\'s done', !c.hidden && /Start deck 2 in 3 bars/.test(c.text) && /get deck 2 ready: ✓ cued on its first bar ✓ SYNC ✗ LOW all the way down ○ listen in your headphones \(CUE\)/.test(c.text), c);
+  const fill = await page.evaluate(() => parseFloat(document.getElementById('mixCue').style.getPropertyValue('--fill')));
+  check('…and the bar fills up over the last 8 bars', fill > 50 && fill < 75, fill);
+  await page.evaluate(() => { window.__app.deck2.mix.low = 0; window.__app.deck2.mix.pfl = true; });
+  await page.waitForTimeout(150);
+  check('LOW down and headphones on: "deck 2 is ready"', /deck 2 is ready: ✓ cued on its first bar ✓ SYNC ✓ LOW all the way down ✓ listen in your headphones/.test((await cue(page)).text), await cue(page));
+  await page.evaluate(() => { window.__app.deck2.mix.pfl = false; });
   await page.waitForFunction(() => document.querySelector('#mixCue .cnt'), null, { timeout: 8000 });
   c = await cue(page);
   check('in the last bar it counts the beats: 4, 3, 2, 1', c.cnt && c.now && /^Start deck 2 [1-4]$/.test(c.text), c);
@@ -226,7 +242,7 @@ const server = http.createServer((req, res) => {
   await page.evaluate(() => document.getElementById('play2').click());
   await page.waitForTimeout(300);
   c = await cue(page);
-  check('deck 2 started: "Swap the bass in 4 bars", following deck 2\'s bars', /Swap the bass in [45] bars/.test(c.text) && /deck 1 LOW down, deck 2 LOW up/.test(c.text), c);
+  check('deck 2 started: "Swap the bass in 8 bars", following deck 2\'s bars', /Swap the bass in [89] bars/.test(c.text) && /deck 1 LOW down, deck 2 LOW up/.test(c.text), c);
   await page.evaluate(() => window.__app.toggleSync(window.__app.deck2)); // (so the seeks below aren't lined up again)
   await page.evaluate((t) => window.__app.seek(window.__app.deck2, t + 0.5), P.plan.bassB);
   await page.waitForTimeout(250);
