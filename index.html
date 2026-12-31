@@ -112,6 +112,39 @@
   .opts { margin-top: 10px; font-size: 12.5px; color: var(--muted); display: flex; flex-direction: column; gap: 3px; }
 
   #library { grid-area: lib; }
+  .libtools { display: contents; }
+  #library.sp .libsongs { display: none !important; }
+  #library:not(.sp) #spView { display: none; }
+  #spView { margin-top: 8px; }
+  .spsetup { border: 1px solid var(--line); border-radius: 10px; background: var(--panel2); padding: 10px 14px; font-size: 13.5px; line-height: 1.5; }
+  .spsetup ol { margin: 4px 0 8px; padding-left: 22px; }
+  .spsetup code { background: #0b0d11; padding: 1px 5px; border-radius: 4px; font-size: 12.5px; }
+  .spsetup .small { font-size: 12px; margin: 6px 0 0; }
+  .spsetup a, #spSum a { color: #9ecbff; }
+  .sprow2 { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; margin: 6px 0; }
+  .sprow2 input { flex: 1; min-width: 220px; }
+  button.mini { padding: 1px 8px; font-size: 12px; }
+  .sptools { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
+  .sptools select { max-width: 320px; }
+  .sptools .grow { flex: 1; }
+  #spSum { font-size: 13px; margin: 8px 2px 6px; min-height: 18px; }
+  #spRows { height: 320px; overflow-y: auto; border: 1px solid var(--line); border-radius: 8px; background: var(--field); }
+  .sprow { display: flex; align-items: center; gap: 10px; padding: 5px 10px; border-bottom: 1px solid #161a21; font-size: 13.5px; }
+  .sprow.miss .spwho b { color: #b9bfca; font-weight: 500; }
+  .spwho { flex: 1; min-width: 0; }
+  .spwho small { display: block; color: var(--muted); font-size: 12px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .spin { color: var(--ok); font-size: 12.5px; max-width: 30%; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; cursor: pointer; }
+  .spin.maybe { color: #f2c14e; }
+  .spout { color: var(--muted); font-size: 12.5px; }
+  .spact { display: flex; gap: 4px; }
+  .spact button { padding: 2px 8px; }
+  .spact a, .splink { font-size: 12px; color: #9ecbff; text-decoration: none; white-space: nowrap; }
+  .spact a { padding: 2px 6px; border: 1px solid var(--line); border-radius: 6px; }
+  .splink { min-width: 64px; text-align: right; }
+  .mscore.none { visibility: hidden; }
+  .spmore { padding: 8px; text-align: center; }
+  #spMsg { font-size: 13px; margin-top: 6px; color: var(--muted); }
+  #spMsg.err { color: #ffb48a; }
   .libbar { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
   .libbar input[type=search] { flex: 1; min-width: 180px; }
   .thead, .row { display: grid; grid-template-columns: minmax(0, 3fr) minmax(0, 2fr) 52px 40px 50px 52px 46px; gap: 8px; align-items: center; padding: 0 10px; }
@@ -378,6 +411,8 @@
   <section id="library">
     <div class="libbar">
       <h2 style="margin:0 8px 0 0">Library</h2>
+      <span class="seg" id="libTabs"><button data-v="songs" class="on">Songs</button><button data-v="spotify" title="Your Spotify playlists and liked songs, matched to the songs in your music folder">Spotify</button></span>
+      <span class="libsongs libtools">
       <button class="primary" id="btnFolder">Choose music folder</button>
       <button id="btnReopen" hidden>Reopen</button>
       <button id="btnRescan" hidden>Rescan</button>
@@ -388,17 +423,49 @@
       <button id="btnAnaAll" title="Measure every song's tempo, key, energy and sections (and, for split songs, where the vocals are), for the Match scores. A few seconds a song, on this computer; no AI.">Analyze all</button>
       <label class="chip cleanchip" title="When splitting, turn down melody that leaks into the vocals; what's taken out goes back into the melody part. Songs split before get cleaned by ✂ Split or Split all, in a few seconds, without the AI."><input type="checkbox" id="cleanVocals"> Clean vocals</label>
       <label class="chip cleanchip" title="After a song is split, a speech AI (Whisper by OpenAI) listens to its vocals and times every word of its lyrics, or writes down the words when no lyrics are found. A one-time download the first time (240 to 725 MB, depending on your computer)."><input type="checkbox" id="timeWords"> Time words</label>
+      </span>
     </div>
     <div id="splitBar" hidden><span id="splitText"></span><span class="pbar" id="splitProg"><i id="splitFill"></i></span>
       <button id="splitGo" class="primary" hidden>Download and split</button><button id="lyrGo" class="primary" hidden>Download and time the words</button><button id="splitFile" hidden>Choose the model file…</button>
       <button id="splitRetry" hidden>Try again</button><button id="splitCancel" hidden>Cancel</button><button id="splitClose" hidden>OK</button></div>
     <div id="anaBar" hidden><span id="anaText"></span><span class="pbar"><i id="anaFill"></i></span><button id="anaStop">Stop</button></div>
     <input type="file" id="modelInput" accept=".onnx" hidden>
+    <div class="libsongs">
     <div class="thead"><span data-sort="title">Title</span><span data-sort="artist">Artist</span><span data-sort="bpm" style="text-align:right">BPM</span><span data-sort="key" style="text-align:right" title="Key, as a Camelot code: the same number, a number next to it, or the same number with the other letter mix well. ? = not sure">Key</span><span data-sort="energy" style="text-align:right" title="Energy, from 1 (calm) to 10 (peak time)">Energy</span><span data-sort="duration" style="text-align:right">Time</span><span data-sort="match" style="text-align:right" title="How well the song mixes after the song on the deck that's playing (or the deck the keyboard is on), from 0 to 100">Match</span></div>
     <div id="list" tabindex="0"><div id="spacer"></div><div class="empty" id="libEmpty">Choose the folder where your songs live. Nothing is copied or uploaded; the app reads the files where they are.</div></div>
     <div id="libStatus"></div>
     <div class="help">On the FLX4: turn the browse knob to pick a song (SHIFT + turn jumps 10), then press <b>LOAD</b> on the deck you want. Press <b>BEAT SYNC</b> to make a deck follow the other deck's tempo with its beats lined up.
       Keyboard (works on the deck with the orange number; <kbd>Tab</kbd> switches decks): <kbd>↑</kbd><kbd>↓</kbd> pick, <kbd>Enter</kbd> load, <kbd>Space</kbd> play, <kbd>C</kbd> cue, <kbd>1</kbd>–<kbd>8</kbd> hot cues, <kbd>I</kbd>/<kbd>O</kbd>/<kbd>L</kbd> loop, <kbd>S</kbd> sync, <kbd>K</kbd> key lock, <kbd>H</kbd> headphones, <kbd>Y</kbd> lyrics.</div>
+    </div>
+    <div id="spView">
+      <div id="spSetup" class="spsetup">
+        <p><b>See your Spotify playlists and liked songs here</b>, matched to the songs in your music folder. Songs you have load on a deck; songs you don't have are marked, with links to find them. Spotify songs themselves don't play here: Spotify doesn't let any app mix them.</p>
+        <p class="muted">One-time setup, about 5 minutes (Spotify asks for a Premium account for this):</p>
+        <ol>
+          <li>Open <a href="https://developer.spotify.com/dashboard" target="_blank" rel="noopener">developer.spotify.com/dashboard</a>, log in with your Spotify account and press <b>Create app</b>.</li>
+          <li>App name <code>Füd Prn DJ</code>, description <code>My DJ app</code>. Under <b>Redirect URIs</b> add <code id="spRedirShow"></code> <button id="spCopyRedir" class="mini">Copy</button> (exactly that, with the / at the end). Tick <b>Web API</b>, agree to the terms and press <b>Save</b>.</li>
+          <li>On your app's page, copy the <b>Client ID</b> and paste it here:</li>
+        </ol>
+        <div class="sprow2"><input type="text" id="spClient" placeholder="Client ID: 32 letters and numbers" spellcheck="false" autocomplete="off"><button id="spConnect" class="primary">Connect Spotify</button></div>
+        <div id="spPasteRow" class="sprow2" hidden><span>Sign-in page shows a code?</span><input type="text" id="spPaste" placeholder="Paste the code here" spellcheck="false" autocomplete="off"><button id="spUsePaste">Use code</button><a id="spOpenLink" target="_blank" rel="noopener" hidden>Open the sign-in page</a></div>
+        <div id="spBusy" class="muted"></div>
+        <p class="muted small">If Spotify says “Invalid redirect URI”, the Redirect URI in your Spotify app isn't exactly the one above. The sign-in stays in this browser; Disconnect removes it.</p>
+      </div>
+      <div id="spMain" hidden>
+        <div class="sptools">
+          <select id="spList" title="A playlist, or your liked songs"></select>
+          <span class="seg" id="spShow"><button data-show="all" class="on">All</button><button data-show="have">In my folder</button><button data-show="miss">Missing</button></span>
+          <button id="spRefresh" title="Get the latest from Spotify">↻ Refresh</button>
+          <button id="spCopyMiss" title="Copy the songs you don't have, as Artist - Title, one a line">Copy missing</button>
+          <span class="grow"></span>
+          <span class="muted" id="spWho"></span><button id="spOut" title="Forget the Spotify sign-in and the playlists kept in the app">Disconnect</button>
+        </div>
+        <div id="spSum"></div>
+        <div id="spRows"></div>
+        <div class="help">Playlists and song details come from Spotify; each song's <b>Spotify ↗</b> link opens it there. Matched songs show their Match score after the song that's playing. Click a matched song's name to find it in the Songs tab.</div>
+      </div>
+      <div id="spMsg"></div>
+    </div>
   </section>
 
   <section id="matchSec">
@@ -2166,6 +2233,78 @@ function bestMashups(songs, opts = {}) {
   }
   out.sort((a, b) => b.score - a.score || (b.words || 0) - (a.words || 0));
   return out.slice(0, limit);
+}
+</script>
+
+<script type="text/plain" id="src-spotify">
+// ---- Spotify playlists (extra): which songs of a Spotify playlist are in your music folder. Plain text work, no
+// network: the app hands it Spotify's song details ({ name, artists: [names], duration (s), isrc }) and the library's
+// songs ({ title, artist, duration, isrc }).
+function spFold(s) {
+  return String(s || '').normalize('NFKD').replace(/[\u0300-\u036f]/g, '').toLowerCase()
+    .replace(/[\u2018\u2019\u00b4`]/g, "'").replace(/[\u201c\u201d]/g, '"').replace(/&/g, ' and ').replace(/\$/g, 's');
+}
+const SP_NOISE = /\b(\d{4} )?(remaster(ed)?|remix(ed)? version|radio edit|radio version|original mix|album version|single version|explicit( version)?|clean( version)?|mono|stereo|bonus track|deluxe( edition)?)( \d{4})?\b/g;
+// A title down to its core: nothing in brackets, no " - 2011 Remaster" or " - Radio Edit" ending, no "feat. …" or
+// "prod. …" tail, no punctuation. "Arrangement (ft Gonage) prod Childish Gambino" and "Arrangement (feat. Gonage)"
+// both become "arrangement".
+function spCoreTitle(t) {
+  let s = spFold(t);
+  s = s.replace(/\([^)]*\)|\[[^\]]*\]|\{[^}]*\}/g, ' ');
+  s = s.replace(/\s[-\u2013\u2014]\s.*$/, ' ');
+  s = s.replace(/(^|\s)(feat|ft|featuring|prod|produced by)\b\.?.*$/, ' ');
+  s = s.replace(SP_NOISE, ' ');
+  s = s.replace(/'/g, '').replace(/[^a-z0-9]+/g, ' ').trim();
+  return s || spFold(t).replace(/[^a-z0-9]+/g, ' ').trim(); // (a title that is all brackets keeps them)
+}
+// Artist names as a set of keys, each name split at commas, "&", "and", "x", "vs", "feat." and "with":
+// "Simon & Garfunkel" gives {simon, garfunkel} however it's written.
+function spArtists(a) {
+  const out = new Set();
+  for (const name of Array.isArray(a) ? a : [a]) {
+    for (const part of spFold(name).split(/,|;|\/|\band\b|\bx\b|\bvs\b\.?|\bfeat\b\.?|\bft\b\.?|\bfeaturing\b|\bwith\b/)) {
+      const k = part.replace(/^\s*the\s+/, '').replace(/[^a-z0-9]+/g, '');
+      if (k.length > 1) out.add(k);
+    }
+  }
+  return out;
+}
+const normIsrc = (s) => { const v = String(s || '').toUpperCase().replace(/[^A-Z0-9]/g, ''); return /^[A-Z]{2}[A-Z0-9]{3}\d{7}$/.test(v) ? v : ''; };
+// The library, indexed once: songs by title core, and by ISRC (from MP3, FLAC and AIFF tags).
+function spIndex(items) {
+  const byTitle = new Map(), byIsrc = new Map();
+  for (const it of items) {
+    const t = spCoreTitle(it.title);
+    if (t) { if (!byTitle.has(t)) byTitle.set(t, []); byTitle.get(t).push(it); }
+    const i = normIsrc(it.isrc);
+    if (i && !byIsrc.has(i)) byIsrc.set(i, it);
+  }
+  return { byTitle, byIsrc };
+}
+// The library song a Spotify song is, or null: { item, how, sure }. The same ISRC, or the same title with an artist in
+// common (and about the same length, when both lengths are known). A title alone counts only when one song has it
+// and its length matches to 3 seconds; with no length to check it's a "probably".
+function spFind(idx, tr) {
+  const i = normIsrc(tr.isrc);
+  if (i && idx.byIsrc.has(i)) return { item: idx.byIsrc.get(i), how: 'isrc', sure: true };
+  const c = idx.byTitle.get(spCoreTitle(tr.name)) || [];
+  if (!c.length) return null;
+  const want = spArtists(tr.artists || []);
+  const near = (it, tol) => !tr.duration || !it.duration || Math.abs(it.duration - tr.duration) <= tol;
+  const shared = (it) => { for (const a of spArtists(it.artist || '')) if (want.has(a)) return true; return false; };
+  const a = c.find((it) => shared(it) && near(it, 8));
+  if (a) return { item: a, how: 'title and artist', sure: true };
+  if (c.length === 1) {
+    const it = c[0], known = tr.duration && it.duration;
+    if (known && Math.abs(it.duration - tr.duration) <= 3) return { item: it, how: 'title and length', sure: true };
+    if (!known && !(it.artist && spArtists(it.artist).size)) return { item: it, how: 'title', sure: false };
+  }
+  return null;
+}
+// Where to look for a song you don't have (links to search those stores).
+function spShopLinks(tr) {
+  const q = encodeURIComponent(`${(tr.artists || [])[0] || ''} ${spCoreTitle(tr.name) || tr.name}`.trim());
+  return [['Bandcamp', `https://bandcamp.com/search?q=${q}&item_type=t`], ['Beatport', `https://www.beatport.com/search?q=${q}`], ['Amazon', `https://www.amazon.com/s?k=${q}&i=digital-music`]];
 }
 </script>
 
@@ -4488,7 +4627,7 @@ function songShape(x, sr, t, vocals) {
     const end = Math.min(b.length, 10 + size);
     if (flags & 0x40) { const ext = ver === 4 ? (((b[p] & 0x7F) << 21) | ((b[p + 1] & 0x7F) << 14) | ((b[p + 2] & 0x7F) << 7) | (b[p + 3] & 0x7F)) : ((b[p] << 24) | (b[p + 1] << 16) | (b[p + 2] << 8) | b[p + 3]) + 4; p += ext; }
     const out = {};
-    const want = ver === 2 ? { TT2: 'title', TP1: 'artist', TAL: 'album', TBP: 'bpm', TKE: 'key' } : { TIT2: 'title', TPE1: 'artist', TALB: 'album', TBPM: 'bpm', TKEY: 'key' };
+    const want = ver === 2 ? { TT2: 'title', TP1: 'artist', TAL: 'album', TBP: 'bpm', TKE: 'key', TRC: 'isrc' } : { TIT2: 'title', TPE1: 'artist', TALB: 'album', TBPM: 'bpm', TKEY: 'key', TSRC: 'isrc' };
     while (p + (ver === 2 ? 6 : 10) <= end) {
       let id, fs, hdr;
       if (ver === 2) { id = String.fromCharCode(b[p], b[p + 1], b[p + 2]); fs = (b[p + 3] << 16) | (b[p + 4] << 8) | b[p + 5]; hdr = 6; }
@@ -4521,7 +4660,7 @@ function songShape(x, sr, t, vocals) {
           const eq = s.indexOf('='); if (eq < 0) continue;
           const name = s.slice(0, eq).toUpperCase(), val = s.slice(eq + 1).trim();
           if (name === 'TITLE') out.title = val; else if (name === 'ARTIST') out.artist = val; else if (name === 'ALBUM') out.album = val;
-          else if (name === 'BPM' || name === 'TBPM') out.bpm = val; else if (name === 'INITIALKEY' || name === 'KEY') out.key = val;
+          else if (name === 'BPM' || name === 'TBPM') out.bpm = val; else if (name === 'INITIALKEY' || name === 'KEY') out.key = val; else if (name === 'ISRC') out.isrc = val;
         }
         return out;
       }
@@ -4570,11 +4709,11 @@ function songShape(x, sr, t, vocals) {
           const key = `${it.path}|${file.size}|${file.lastModified}`;
           const cached = await DB.get('tracks', key);
           const fromCache = (c) => Object.assign(it, { title: c.title || it.title, artist: c.artist != null ? c.artist : it.artist, album: c.album || '', bpm: c.bpm || it.bpm, duration: c.duration || it.duration,
-            tagKey: c.tagKey || '', match: c.match && c.match.v ? c.match : it.match || null, matchFail: c.matchFail || 0 });
-          if (cached && 'tagKey' in cached) fromCache(cached);
-          else { // (songs read before step 7 are read again once, for their key tags)
+            tagKey: c.tagKey || '', isrc: c.isrc || '', match: c.match && c.match.v ? c.match : it.match || null, matchFail: c.matchFail || 0 });
+          if (cached && 'isrc' in cached) fromCache(cached);
+          else { // (songs read before are read again once, for their key and ISRC tags)
             const t = await readTags(file);
-            const rec = Object.assign(cached || {}, { title: t.title || (cached && cached.title) || it.title, artist: t.artist || (cached && cached.artist) || it.artist, album: t.album || (cached && cached.album) || '', tagKey: t.key || '' });
+            const rec = Object.assign(cached || {}, { title: t.title || (cached && cached.title) || it.title, artist: t.artist || (cached && cached.artist) || it.artist, album: t.album || (cached && cached.album) || '', tagKey: t.key || '', isrc: t.isrc || '' });
             const bpm = parseFloat(t.bpm); if (!rec.bpm && bpm > 40 && bpm < 250) rec.bpm = bpm; // (a measured BPM wins over the tag)
             DB.set('tracks', key, rec);
             fromCache(rec);
@@ -4588,8 +4727,10 @@ function songShape(x, sr, t, vocals) {
     await Promise.all([workerFn(), workerFn(), workerFn()]);
     if (run !== tagRun) return;
     $('libStatus').textContent = total ? `${total} song${total === 1 ? '' : 's'} ready.` : '';
+    Lib.tagsV = (Lib.tagsV || 0) + 1; // (titles and artists changed: the Spotify matching indexes them again)
     refreshView();
     matchChanged(true);
+    if (Sp.view === 'spotify') paintSp();
   }
 
   async function chooseFolder() {
@@ -6277,6 +6418,279 @@ function songShape(x, sr, t, vocals) {
   });
   $('splitClose').onclick = () => { Split.offer = Split.retry = null; Lyr.pending.length = 0; splitUI(null); };
 
+  // ---------- Spotify playlists (extra)
+  // Your Spotify playlists and liked songs, matched to the songs in your music folder: the ones you have load on a
+  // deck, the ones you don't are marked, with links to find them. Spotify doesn't let apps mix its songs, so nothing
+  // plays from Spotify. Sign-in is Spotify's own (Authorization Code with PKCE): you make a free developer app on
+  // Spotify's site once and paste its Client ID here; the app keeps the sign-in in this browser.
+  var SPX = new Function($('src-spotify').textContent + '\nreturn { spFold, spCoreTitle, spArtists, normIsrc, spIndex, spFind, spShopLinks };')();
+  const SP_SCOPES = 'playlist-read-private playlist-read-collaborative user-library-read';
+  const SP_PAGE = 'https://mad-samurai.github.io/fudprn/spotify/'; // the sign-in page Spotify comes back to (GitHub Pages)
+  const spAccounts = () => window.FUD_SPOTIFY_ACCOUNTS || 'https://accounts.spotify.com'; // (FUD_SPOTIFY_*: for tests)
+  const spApi = () => window.FUD_SPOTIFY_API || 'https://api.spotify.com/v1';
+  const spRedirect = () => settings.spotifyRedirect || SP_PAGE;
+  const spPageOrigin = () => { try { return new URL(spRedirect()).origin; } catch (e) { return ''; } };
+  var Sp = { view: 'songs', auth: null, me: null, lists: null, cur: 'liked', tracks: new Map(), show: 'all', busy: '', pending: null, popup: null, msg: '', limit: 300, idx: null, idxFor: null };
+  try { Sp.auth = JSON.parse(localStorage.getItem('fudprn.spotify') || 'null'); } catch (e) { Sp.auth = null; }
+  const saveSp = () => { try { localStorage.setItem('fudprn.spotify', JSON.stringify(Sp.auth)); } catch (e) { /* ignore */ } };
+  class SpError extends Error { constructor(kind, msg, wait) { super(msg || kind); this.kind = kind; this.wait = wait; } }
+  const spConnected = () => !!(Sp.auth && Sp.auth.refresh);
+  const b64url = (buf) => btoa(String.fromCharCode(...new Uint8Array(buf))).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
+  const randomText = (n) => { const a = new Uint8Array(n); crypto.getRandomValues(a); const c = 'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789-._~'; return Array.from(a, (x) => c[x % c.length]).join(''); };
+
+  // ---- signing in
+  async function spConnect() {
+    const id = $('spClient').value.trim();
+    if (!/^[0-9a-zA-Z]{32}$/.test(id)) { spSay("That doesn't look like a Client ID: it's 32 letters and numbers, on your Spotify app's page.", true); return; }
+    Sp.auth = Object.assign({}, Sp.auth && Sp.auth.clientId === id ? Sp.auth : {}, { clientId: id });
+    saveSp();
+    const verifier = randomText(64), state = randomText(16);
+    const challenge = b64url(await crypto.subtle.digest('SHA-256', new TextEncoder().encode(verifier)));
+    Sp.pending = { verifier, state, t: Date.now() };
+    try { localStorage.setItem('fudprn.spotify.pending', JSON.stringify(Sp.pending)); } catch (e) { /* ignore */ }
+    const url = spAccounts() + '/authorize?' + new URLSearchParams({ response_type: 'code', client_id: id, scope: SP_SCOPES, redirect_uri: spRedirect(), state, code_challenge_method: 'S256', code_challenge: challenge });
+    Sp.popup = window.open(url, 'fudprn-spotify', 'width=520,height=760');
+    Sp.authUrl = url;
+    spSay(Sp.popup ? 'Sign in to Spotify in the window that opened. If it ends on a page with a code, paste the code below.'
+      : 'The browser blocked the sign-in window. Allow pop-ups for this page and press Connect again, or open the sign-in link below.', !Sp.popup);
+    paintSp();
+  }
+  // The sign-in page hands back the code (or the code is pasted from it).
+  window.addEventListener('message', (e) => {
+    if (!e.data || e.data.type !== 'fudprn-spotify' || e.origin !== spPageOrigin()) return;
+    try { e.source.postMessage({ type: 'fudprn-spotify-ok' }, e.origin); } catch (err) { /* ignore */ }
+    spGotCode(e.data.code, e.data.state, e.data.error);
+  });
+  function spPasted() {
+    const v = $('spPaste').value.trim(), m = /^([A-Za-z0-9._~-]{8,}):([A-Za-z0-9_-]{8,})$/.exec(v);
+    if (!m) { spSay("That isn't the whole code: copy everything in the box on the sign-in page.", true); return; }
+    $('spPaste').value = '';
+    spGotCode(m[2], m[1]);
+  }
+  async function spGotCode(code, state, error) {
+    let p = Sp.pending;
+    if (!p) { try { p = JSON.parse(localStorage.getItem('fudprn.spotify.pending') || 'null'); } catch (e) { p = null; } }
+    if (error) { spSay(error === 'access_denied' ? "Spotify sign-in was cancelled, so nothing is connected." : `Spotify said: ${error}.`, true); paintSp(); return; }
+    if (!p || p.state !== state) { spSay("That code is from a different sign-in. Press Connect Spotify again.", true); return; }
+    Sp.busy = 'Signing in…'; paintSp();
+    try {
+      const r = await fetch(spAccounts() + '/api/token', { method: 'POST', headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
+        body: new URLSearchParams({ grant_type: 'authorization_code', code, redirect_uri: spRedirect(), client_id: Sp.auth.clientId, code_verifier: p.verifier }) });
+      const j = await r.json().catch(() => ({}));
+      if (!r.ok) throw new Error(j.error_description || j.error || 'HTTP ' + r.status);
+      spTokens(j);
+      Sp.pending = null; try { localStorage.removeItem('fudprn.spotify.pending'); } catch (e) { /* ignore */ }
+      try { if (Sp.popup && !Sp.popup.closed) Sp.popup.close(); } catch (e) { /* ignore */ }
+      Sp.busy = '';
+      spSay('');
+      await spStart(true);
+    } catch (e) {
+      Sp.busy = '';
+      spSay(`Signing in didn't work: ${spWhy(e)}`, true);
+      paintSp();
+    }
+  }
+  function spTokens(j) {
+    Sp.auth.access = j.access_token;
+    if (j.refresh_token) Sp.auth.refresh = j.refresh_token;
+    Sp.auth.exp = Date.now() + (j.expires_in || 3600) * 1000;
+    saveSp();
+  }
+  async function spToken() {
+    const a = Sp.auth;
+    if (a && a.access && Date.now() < (a.exp || 0) - 60000) return a.access;
+    if (!a || !a.refresh) throw new SpError('signin', 'not signed in');
+    const r = await fetch(spAccounts() + '/api/token', { method: 'POST', headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
+      body: new URLSearchParams({ grant_type: 'refresh_token', refresh_token: a.refresh, client_id: a.clientId }) });
+    const j = await r.json().catch(() => ({}));
+    if (!r.ok) {
+      if (j.error === 'invalid_grant' || j.error === 'invalid_client') { a.access = a.refresh = null; saveSp(); throw new SpError('signin', 'the sign-in ran out'); }
+      throw new Error(j.error_description || j.error || 'HTTP ' + r.status);
+    }
+    spTokens(j);
+    return a.access;
+  }
+  // A Web API request, with one retry after a refreshed sign-in and a few after "too many requests". The quota for
+  // personal apps isn't published; when it runs out the app stops asking and says when to try again.
+  async function spGet(path) {
+    const url = /^https?:/.test(path) ? path : spApi() + path;
+    for (let attempt = 0; attempt < 5; attempt++) {
+      const r = await fetch(url, { headers: { Authorization: 'Bearer ' + await spToken() } });
+      if (r.ok) return r.json();
+      const j = await r.json().catch(() => ({})), why = (j.error && j.error.message) || j.error_description || '';
+      if (r.status === 401 && attempt === 0) { Sp.auth.exp = 0; continue; }
+      if (r.status === 429) {
+        const wait = +(r.headers.get('Retry-After') || 0) || 5, reason = j.reason || (j.error && j.error.reason);
+        if (reason === 'QUOTA_EXCEEDED') throw new SpError('quota', why, wait);
+        if (attempt < 4) { await new Promise((res) => setTimeout(res, Math.min(wait, 20) * 1000)); continue; }
+      }
+      if (r.status === 403) throw new SpError('forbidden', why || 'not allowed');
+      if (r.status === 404) throw new SpError('notfound', why || 'not found');
+      throw new Error(why || 'HTTP ' + r.status);
+    }
+    throw new Error('Spotify is busy');
+  }
+  function spWhy(e) {
+    if (e instanceof SpError) {
+      if (e.kind === 'quota') return `the app has used up what Spotify allows personal apps for now. Try again in ${fmtLong(e.wait || 60)}; what's loaded is kept.`;
+      if (e.kind === 'signin') return 'the Spotify sign-in ran out. Press Connect Spotify again.';
+      if (e.kind === 'forbidden') return `Spotify refused (${e.message}). Your developer app needs a Premium owner, and your account added in its User Management if it isn't yours.`;
+    }
+    return (e && e.message) || String(e);
+  }
+
+  // ---- getting your playlists and their songs (kept in the app, so each is fetched once until you refresh)
+  const trackOf = (e) => {
+    const t = e && (e.item || e.track);
+    if (!t || (t.type && t.type !== 'track')) return null;
+    return { id: t.id || '', name: t.name || '', artists: (t.artists || []).map((x) => x.name).filter(Boolean), album: (t.album && t.album.name) || '',
+      duration: t.duration_ms ? t.duration_ms / 1000 : 0, isrc: (t.external_ids && t.external_ids.isrc) || '', url: (t.external_urls && t.external_urls.spotify) || '', local: !!(e.is_local || t.is_local) };
+  };
+  async function spStart(fresh) {
+    if (!spConnected()) { paintSp(); return; }
+    try {
+      Sp.busy = 'Getting your playlists…'; paintSp();
+      if (fresh || !Sp.me) Sp.me = await spGet('/me');
+      let lists = fresh ? null : await DB.get('kv', 'spotify.lists');
+      if (!lists || lists.user !== Sp.me.id) {
+        const all = [];
+        for (let next = '/me/playlists?limit=50'; next;) { const page = await spGet(next); all.push(...page.items.filter(Boolean)); next = page.next; }
+        lists = { user: Sp.me.id, at: Date.now(), items: all.map((p) => ({ id: p.id, name: p.name, total: ((p.items || p.tracks) || {}).total || 0, snap: p.snapshot_id || '', owner: (p.owner && p.owner.display_name) || '', url: (p.external_urls && p.external_urls.spotify) || '' })) };
+        DB.set('kv', 'spotify.lists', lists);
+      }
+      Sp.lists = lists;
+      Sp.busy = '';
+      await spOpen(Sp.cur, false);
+    } catch (e) { Sp.busy = ''; spSay(spWhy(e), true); paintSp(); }
+  }
+  async function spOpen(id, fresh) {
+    Sp.cur = id; Sp.limit = 300; paintSp();
+    const meta = id === 'liked' ? null : (Sp.lists && Sp.lists.items.find((p) => p.id === id));
+    if (id !== 'liked' && !meta) { Sp.cur = 'liked'; return spOpen('liked', fresh); }
+    let got = !fresh && (Sp.tracks.get(id) || await DB.get('kv', 'spotify.items.' + id));
+    if (got && meta && got.snap !== meta.snap) got = null; // the playlist changed since
+    if (got && id === 'liked' && Date.now() - got.at > 6 * 3600 * 1000 && fresh !== false) got = null;
+    if (!got) {
+      try {
+        const tracks = [];
+        let next = id === 'liked' ? '/me/tracks?limit=50' : `/playlists/${encodeURIComponent(id)}/items?limit=100`, total = 0;
+        while (next) {
+          Sp.busy = `Getting ${id === 'liked' ? 'your liked songs' : `“${meta.name}”`}… ${tracks.length}${total ? ` of ${total}` : ''}`; paintSp();
+          const page = await spGet(next);
+          total = page.total || total;
+          for (const e of page.items || []) { const t = trackOf(e); if (t) tracks.push(t); }
+          next = page.next;
+          if (Sp.cur !== id) return;
+        }
+        got = { at: Date.now(), snap: meta ? meta.snap : '', tracks };
+        DB.set('kv', 'spotify.items.' + id, got);
+      } catch (e) {
+        Sp.busy = '';
+        spSay(id !== 'liked' && e instanceof SpError && (e.kind === 'forbidden' || e.kind === 'notfound') ? `Spotify doesn't share the songs of “${meta.name}” with apps (playlists made by Spotify are like that).` : spWhy(e), true);
+        paintSp();
+        return;
+      }
+    }
+    Sp.tracks.set(id, got);
+    Sp.busy = ''; spSay('');
+    paintSp();
+  }
+  function spDisconnect() {
+    const keep = Sp.auth && Sp.auth.clientId;
+    Sp.auth = keep ? { clientId: keep } : null; saveSp();
+    Sp.me = Sp.lists = null; Sp.tracks.clear();
+    DB.keys('kv').then((keys) => keys.forEach((k) => { if (typeof k === 'string' && k.startsWith('spotify.')) DB.del('kv', k); }));
+    spSay('Disconnected. Your Spotify playlists are no longer kept in the app.');
+    paintSp();
+  }
+
+  // ---- the view
+  function spIndexNow() {
+    if (Sp.idx && Sp.idxFor === Lib.items && Sp.idxN === Lib.items.length && Sp.idxV === Lib.tagsV) return Sp.idx;
+    Sp.idx = SPX.spIndex(Lib.items); Sp.idxFor = Lib.items; Sp.idxN = Lib.items.length; Sp.idxV = Lib.tagsV;
+    return Sp.idx;
+  }
+  function spRows() {
+    const got = Sp.tracks.get(Sp.cur);
+    if (!got) return [];
+    const idx = spIndexNow();
+    return got.tracks.map((t) => ({ t, hit: SPX.spFind(idx, t) }));
+  }
+  function spSay(text, bad) { Sp.msg = text; Sp.msgBad = !!bad; const el = $('spMsg'); if (el) { el.textContent = text; el.classList.toggle('err', !!bad); } }
+  function paintSp() {
+    $('library').classList.toggle('sp', Sp.view === 'spotify');
+    $('libTabs').querySelectorAll('button').forEach((b) => b.classList.toggle('on', b.dataset.v === Sp.view));
+    if (Sp.view !== 'spotify') return;
+    const on = spConnected();
+    $('spSetup').hidden = on; $('spMain').hidden = !on;
+    $('spRedirShow').textContent = spRedirect();
+    if (!on) {
+      if (Sp.auth && Sp.auth.clientId && !$('spClient').value) $('spClient').value = Sp.auth.clientId;
+      $('spPasteRow').hidden = !Sp.pending;
+      $('spOpenLink').hidden = !Sp.pending; $('spOpenLink').href = Sp.authUrl || '#';
+      $('spBusy').textContent = Sp.busy;
+      return;
+    }
+    $('spWho').textContent = Sp.me ? `Connected as ${Sp.me.display_name || Sp.me.id}` : '';
+    const sel = $('spList'), opts = [['liked', 'Liked songs']].concat(((Sp.lists && Sp.lists.items) || []).map((p) => [p.id, `${p.name} (${p.total})`]));
+    const sig = opts.map((o) => o.join('\u0001')).join('\u0002');
+    if (sel.dataset.sig !== sig) { sel.innerHTML = opts.map(([v, l]) => `<option value="${escapeHTML(v)}">${escapeHTML(l)}</option>`).join(''); sel.dataset.sig = sig; }
+    sel.value = Sp.cur;
+    $('spShow').querySelectorAll('button').forEach((b) => b.classList.toggle('on', b.dataset.show === Sp.show));
+    const rows = spRows(), have = rows.filter((r) => r.hit).length;
+    const meta = Sp.cur === 'liked' ? null : Sp.lists && Sp.lists.items.find((p) => p.id === Sp.cur);
+    $('spSum').innerHTML = Sp.busy ? escapeHTML(Sp.busy) : !Sp.tracks.get(Sp.cur) ? ''
+      : `<b>${have} of ${rows.length}</b> song${rows.length === 1 ? '' : 's'} ${Sp.cur === 'liked' ? 'you liked on Spotify are' : `in “${escapeHTML(meta ? meta.name : '')}” are`} in your music folder${rows.length - have ? `; ${rows.length - have} missing` : ''}.${meta && meta.url ? ` <a href="${escapeHTML(meta.url)}" target="_blank" rel="noopener">Open the playlist in Spotify ↗</a>` : ''}`;
+    const list = rows.filter((r) => Sp.show === 'all' || (Sp.show === 'have' ? r.hit : !r.hit));
+    const to = (n) => `<button data-load="${n}">▸ ${n}</button>`;
+    let html = list.slice(0, Sp.limit).map((r, i) => {
+      const t = r.t, h = r.hit, mc = h && Mx ? matchCell(h.item) : null;
+      const sub = [t.artists.join(', '), t.album, t.duration ? fmtLong(t.duration) : ''].filter(Boolean).join(' · ');
+      const state = h ? `<span class="spin ${h.sure ? '' : 'maybe'}" title="${escapeHTML(`${h.sure ? 'In your music folder' : 'Probably in your music folder (same title)'}: ${h.item.path} (matched by ${h.how})`)}">${h.sure ? '✓' : '✓?'} ${escapeHTML(h.item.title)}</span>`
+        : `<span class="spout">Not in your folder</span>`;
+      const act = h ? `<span class="spact">${to(1)}${to(2)}</span>`
+        : `<span class="spact">${SPX.spShopLinks(t).map(([n, u]) => `<a href="${escapeHTML(u)}" target="_blank" rel="noopener">${n}</a>`).join('')}</span>`;
+      return `<div class="sprow ${h ? 'have' : 'miss'}" data-i="${rows.indexOf(r)}">${mc ? `<span class="mscore ${mc.cls}" title="${escapeHTML(mc.title)}">${mc.score}</span>` : '<span class="mscore none"></span>'}
+        <div class="spwho"><b>${escapeHTML(t.name)}</b><small>${escapeHTML(sub)}</small></div>${state}${act}
+        ${t.url ? `<a class="splink" href="${escapeHTML(t.url)}" target="_blank" rel="noopener" title="Open this song in Spotify">Spotify ↗</a>` : '<span class="splink muted" title="A local file in your Spotify app">local file</span>'}</div>`;
+    }).join('');
+    if (list.length > Sp.limit) html += `<div class="spmore"><button id="spMore">Show ${Math.min(300, list.length - Sp.limit)} more (of ${list.length - Sp.limit})</button></div>`;
+    if (!list.length && Sp.tracks.get(Sp.cur) && !Sp.busy) html = `<div class="pcempty">${rows.length ? (Sp.show === 'have' ? 'None of these songs are in your music folder yet.' : 'You have every song in this list.') : 'No songs here.'}</div>`;
+    if (!Lib.items.length && rows.length) html = `<div class="pcempty">Choose your music folder in the Songs tab to see which of these songs you have.</div>` + html;
+    $('spRows').innerHTML = html;
+    $('spMsg').textContent = Sp.msg; $('spMsg').classList.toggle('err', !!Sp.msgBad);
+  }
+  function spRowAt(el) { const row = el.closest('.sprow'); return row ? spRows()[+row.dataset.i] : null; }
+
+  $('libTabs').addEventListener('click', (e) => {
+    const b = e.target.closest('button');
+    if (!b) return;
+    Sp.view = b.dataset.v;
+    paintSp();
+    if (Sp.view === 'spotify' && spConnected() && !Sp.lists && !Sp.busy) spStart(false);
+    if (Sp.view === 'songs') renderList();
+  });
+  $('spConnect').onclick = spConnect;
+  $('spUsePaste').onclick = spPasted;
+  $('spPaste').addEventListener('keydown', (e) => { if (e.key === 'Enter') spPasted(); });
+  $('spCopyRedir').onclick = () => { navigator.clipboard.writeText(spRedirect()).then(() => toast('Copied the Redirect URI.')).catch(() => toast(spRedirect())); };
+  $('spList').addEventListener('change', (e) => spOpen(e.target.value, false));
+  $('spShow').addEventListener('click', (e) => { const b = e.target.closest('button'); if (!b) return; Sp.show = b.dataset.show; Sp.limit = 300; paintSp(); });
+  $('spRefresh').onclick = async () => { if (Sp.busy) return; await spStart(true); if (Sp.cur) await spOpen(Sp.cur, true); };
+  $('spOut').onclick = spDisconnect;
+  $('spCopyMiss').onclick = () => {
+    const miss = spRows().filter((r) => !r.hit).map((r) => `${r.t.artists.join(', ')} - ${r.t.name}`);
+    if (!miss.length) { toast('Nothing is missing from this list.'); return; }
+    navigator.clipboard.writeText(miss.join('\n')).then(() => toast(`Copied ${miss.length} missing song${miss.length === 1 ? '' : 's'} (Artist - Title), one a line.`)).catch(() => toast("The browser didn't allow copying."));
+  };
+  $('spRows').addEventListener('click', (e) => {
+    if (e.target.id === 'spMore') { Sp.limit += 300; paintSp(); return; }
+    const b = e.target.closest('button[data-load]');
+    if (b) { const r = spRowAt(b); if (r && r.hit) loadTrack(decks[+b.dataset.load - 1], r.hit.item); return; }
+    const pick = e.target.closest('.spin');
+    if (pick) { const r = spRowAt(pick); if (r && r.hit) { Sp.view = 'songs'; paintSp(); Lib.query = ''; $('search').value = ''; refreshView(); const i = Lib.view.indexOf(r.hit.item); if (i >= 0) select(i); } }
+  });
+
   // ---------- match score (step 7)
   // How well two songs mix, worked out from what the app measures in them: tempo, key, energy, sections and (for split
   // songs) where the vocals are. No AI listens. It fills the Key, Energy and Match columns of the library, the Next song
@@ -7641,7 +8055,8 @@ function songShape(x, sr, t, vocals) {
     needsClean, runClean, CLEAN_STRENGTH,
     seek, Lyr, LYR, SPEECH_PLANS, loadLyrics, findLyrics, lookupOnline, runWords, needsWords, requestWords, setWordLoop, jumpToWord, openLyrics, closeLyrics,
     lyrKey, lrcPathOf, readSideLrc, writeSideLrc, lyricsInFile, refreshLyrInfo, useLyrics, choosePlan, stopSpeech, snapLoop, nudgeLoop, popOut, dockPanel,
-    MX, Mx, MATCH_V, songOf, keyCell, refDeck, pairDecks, refreshScores, matchChanged, analyzeAll, measure, cuePair, loadMashup, cueHTMLNow, blendMarks, paintMatch, deckVocals };
+    MX, Mx, MATCH_V, songOf, keyCell, refDeck, pairDecks, refreshScores, matchChanged, analyzeAll, measure, cuePair, loadMashup, cueHTMLNow, blendMarks, paintMatch, deckVocals,
+    SPX, Sp, spConnect, spGotCode, spStart, spOpen, spRows, paintSp, spDisconnect };
 })();
 </script>
 </body>

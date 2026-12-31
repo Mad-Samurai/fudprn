@@ -15,6 +15,7 @@ It's built step by step for the **Pioneer DJ DDJ-FLX4** controller on Windows. F
 | 5 | Song splitting into vocals, drums, bass and melody | Done, tried on a DDJ-FLX4 |
 | 6 | Timed lyrics: jump to a line or word, and set loops by lyrics | Done, tried on the PC |
 | 7 | Match score for picking songs and mashups | Done |
+| + | Spotify playlists, matched to the songs in your music folder | Done |
 | 8 | DJ score with live hints and a report after each mix | Planned |
 
 Details are in [docs/ROADMAP.md](docs/ROADMAP.md).
@@ -79,6 +80,23 @@ The app measures each song's tempo, key, energy (1 to 10) and sections, and, for
 - With a song on each deck, the **pair card** shows their score and why (tempo, key, energy, vocals over vocals), and a blend plan. The plan says when to start the next song, when to swap the bass and how long the blend takes, on 8-bar phrases. Pick the blend length under it: 8, 16 (to start with) or 32 bars. The next song starts at the playing song's outro, or right after its last words when its vocals are known, or earlier when the song hasn't that long left. **Cue it** puts the next song on its first bar and turns on its SYNC. **⇄** plans the mix the other way round.
 - The plan shows on the waveforms: **▶ IN**, **BASS ⇄** and **OUT** on the playing deck, and **▶ START**, **BASS ⇄** and **FULL** on the other. While the playing deck plays, a countdown under the waveforms says what's next. First comes "Start deck 2 in 12 bars" with a list for getting deck 2 ready that ticks itself off: cued on its first bar, SYNC, LOW all the way down, and listening in your headphones. The bar fills up over the last 8 bars, then counts 4, 3, 2, 1, GO. After that it says "Swap the bass in 8 bars" and "Fade out deck 1".
 
+### Spotify playlists
+
+**Library → Spotify** shows your Spotify playlists and liked songs, matched to the songs in your music folder. Songs you have load on a deck with **▸ 1** or **▸ 2**, and show their Match score. Songs you don't have are marked, with links to search for them on Bandcamp, Beatport and Amazon. Spotify songs themselves don't play in the app, because Spotify's developer rules don't let any app mix its songs with other audio.
+
+Connecting takes about 5 minutes, once. Spotify allows this for personal projects when the developer app's owner has Spotify Premium.
+
+1. Open [developer.spotify.com/dashboard](https://developer.spotify.com/dashboard), log in and press **Create app**.
+2. Give it a name and description. Under **Redirect URIs**, add `https://mad-samurai.github.io/fudprn/spotify/` exactly, with the `/` at the end. Tick **Web API**, agree to the terms and save.
+3. Copy the app's **Client ID**, paste it into the app's Spotify tab and press **Connect Spotify**, then sign in to Spotify in the window that opens.
+
+The sign-in comes back to a small page on this project's GitHub Pages ([`pages/spotify/`](pages/spotify/index.html)), which hands it to the app. If the browser has cut the link between the two windows, that page shows a code to paste into the app instead.
+
+- A song counts as yours when its ISRC matches (from MP3, FLAC and AIFF tags), or its title and an artist match, ignoring "feat.", brackets, "Remastered" and "Radio Edit" endings, accents and case. A title alone counts only when one of your songs has it and the lengths match. A title with nothing to check against shows as **✓?**.
+- **In my folder** and **Missing** filter the list, and **Copy missing** copies the songs you don't have as Artist - Title, one per line. Click a matched song's name to find it in the Songs tab.
+- The app keeps each playlist once it has it, and asks Spotify again only when the playlist has changed or you press **↻ Refresh**. Spotify limits how much personal apps can ask for without saying how much; if the app hits that limit, it stops and says when to try again.
+- The sign-in stays in this browser, and the app talks to Spotify directly. **Disconnect** removes the sign-in and the playlists the app kept.
+
 [`labs/controller_lab.html`](labs/controller_lab.html) checks a controller before you use the app. It names every control you touch, runs a light show and tests the speaker and headphone outputs.
 
 ## What works so far
@@ -96,6 +114,7 @@ The app measures each song's tempo, key, energy (1 to 10) and sections, and, for
 - Song splitting into vocals, drums, bass and melody with the HTDemucs AI model, on the graphics card when there is one. Parts are saved as FLAC files next to your music and switched on and off from the decks, the screen or the FLX4's pads.
 - Timed lyrics from .lrc files, song tags, LRCLIB and the Whisper speech AI, shown under the decks and in a big view. Click a word to jump there, drag across words to loop them, and fix words by hand.
 - A match score from measured tempo, key, energy, sections and vocals, with no AI: Key, Energy and Match columns, a next-song list, a mashup finder, and blend plans drawn on the waveforms with a countdown while you mix.
+- Spotify playlists and liked songs matched to the songs in your music folder, with the missing ones marked.
 
 ## Controllers
 
@@ -103,7 +122,7 @@ Only the DDJ-FLX4 so far. Its MIDI map is in [`controllers/ddj-flx4.json`](contr
 
 ## Tests
 
-The tests run the pages in headless Chrome with a simulated FLX4 and generated test songs. They need Node.js, Python 3 with numpy, and ffmpeg. The song-splitting tests use a tiny stand-in for the AI model with the same inputs and outputs ([`tests/mock-model.js`](tests/mock-model.js)), and run ONNX Runtime Web from `node_modules`, so they don't download anything. The lyrics tests use a stand-in LRCLIB server and a stand-in speech AI that "hears" given words, with made-up lyrics. The match tests use made-up songs with known tempos, keys, sections and vocals.
+The tests run the pages in headless Chrome with a simulated FLX4 and generated test songs. They need Node.js, Python 3 with numpy, and ffmpeg. The song-splitting tests use a tiny stand-in for the AI model with the same inputs and outputs ([`tests/mock-model.js`](tests/mock-model.js)), and run ONNX Runtime Web from `node_modules`, so they don't download anything. The lyrics tests use a stand-in LRCLIB server and a stand-in speech AI that "hears" given words, with made-up lyrics. The match tests use made-up songs with known tempos, keys, sections and vocals. The Spotify tests use a stand-in Spotify, with the real sign-in page.
 
 ```
 npm install
@@ -134,3 +153,5 @@ Timed lyrics use:
 The app doesn't come with any lyrics.
 
 The match score finds keys by comparing a song's notes with David Temperley's key profiles (from the Kostka-Payne corpus), and measures loudness the way ITU-R BS.1770 does.
+
+The Spotify tab gets playlist and song details from the [Spotify Web API](https://developer.spotify.com/documentation/web-api), and every song links back to Spotify. Spotify is a trademark of Spotify AB; this project isn't made or endorsed by Spotify.
