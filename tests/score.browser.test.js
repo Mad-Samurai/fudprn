@@ -250,7 +250,7 @@ const server = http.createServer((req, res) => {
   const ref = await app(page, () => window.__app.Sc.ref);
   check('a set from a WAV file: measured from its sound (about 3 songs in it)', /^Measured “DJ Example - Set”: about \d+ songs in [\d.]+ minutes\./.test(await text(page, 'aiText')) && ref && ref.songs >= 2 && ref.songs <= 4 && ref.ai === true, [await text(page, 'aiText'), ref && ref.songs]);
   check('…and your last mix with it: the message says the report puts them side by side', /Your last mix is measured the same way too: its report puts the two side by side/.test(await text(page, 'aiText')), await text(page, 'aiText'));
-  check('…its stats: tempo step, keys, vibe (the listening AI is on)', ref && ref.stats.tempoStep != null && ref.stats.keyMatch != null && ref.stats.vibe != null && near(ref.minutes, 4.1, 0.6), ref && Object.assign({ minutes: ref.minutes }, ref.stats));
+  check('…its stats: the music\'s length (the quiet intro and outro left out), tempo step, keys (8B → 9B → 10B all fit), vibe (the listening AI is on)', ref && near(ref.minutes, 3.3, 0.4) && ref.stats.tempoStep != null && ref.stats.keyMatch >= 50 && ref.stats.vibe != null, ref && Object.assign({ minutes: ref.minutes }, ref.stats));
   check('…kept, and named in the box', ((await kv(page, 'score:ref')) || {}).name === 'DJ Example - Set' && /Comparing with DJ Example - Set/.test(await text(page, 'cmpWith')) && !(await hidden(page, 'btnCmpOff')));
   await page.waitForFunction(() => window.__app.Sc.last && window.__app.Sc.last.cmp && window.__app.Sc.last.cmp.rows, null, { timeout: 30000 }).catch(() => {});
   const cmp = await app(page, () => window.__app.Sc.last.cmp);

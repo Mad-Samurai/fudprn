@@ -1,13 +1,13 @@
 {
   "name": "fudprn",
-  "version": "0.7.3",
+  "version": "0.8.0",
   "private": true,
   "description": "Free, open-source DJ and beat-making app for Chrome and Edge, built for the Pioneer DJ DDJ-FLX4",
   "license": "GPL-3.0-or-later",
   "scripts": {
     "test": "npm run test:lab && npm run test:browser",
-    "test:lab": "node tests/controller-lab.test.js labs/controller_lab.html && node tests/split-core.test.js index.html && node tests/lyrics-core.test.js index.html && node tests/match-core.test.js index.html && node tests/spotify-core.test.js index.html",
-    "test:browser": "node tests/controller-lab.browser.test.js labs/controller_lab.html test-output && npm run songs && node tests/app.browser.test.js index.html test-output/songs test-output && node tests/beat.browser.test.js index.html test-output && node tests/split.browser.test.js index.html test-output && node tests/lyrics.browser.test.js index.html test-output && node tests/match.browser.test.js index.html test-output && node tests/acapella.browser.test.js index.html test-output && node tests/names.browser.test.js index.html test-output && node tests/spotify.browser.test.js index.html test-output",
+    "test:lab": "node tests/controller-lab.test.js labs/controller_lab.html && node tests/split-core.test.js index.html && node tests/lyrics-core.test.js index.html && node tests/match-core.test.js index.html && node tests/spotify-core.test.js index.html && node tests/score-core.test.js index.html && node tests/listen-core.test.js index.html",
+    "test:browser": "node tests/controller-lab.browser.test.js labs/controller_lab.html test-output && npm run songs && node tests/app.browser.test.js index.html test-output/songs test-output && node tests/beat.browser.test.js index.html test-output && node tests/split.browser.test.js index.html test-output && node tests/lyrics.browser.test.js index.html test-output && node tests/match.browser.test.js index.html test-output && node tests/acapella.browser.test.js index.html test-output && node tests/names.browser.test.js index.html test-output && node tests/spotify.browser.test.js index.html test-output && node tests/score.browser.test.js index.html test-output",
     "songs": "python3 tools/make_test_songs.py test-output/songs"
   },
   "devDependencies": {

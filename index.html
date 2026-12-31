@@ -9412,7 +9412,8 @@ function shareOf(v, x) {
     let cmp = '';
     if (rep.cmp && rep.cmp.rows) {
       const fmt = (v, k) => (v == null ? '–' : k === 'vibe' ? v.toFixed(2) : String(v));
-      cmp = `<h2>You and ${esc(rep.cmp.name)}</h2><p class="muted">Both measured the same way, from the sound alone: ${esc(rep.cmp.name)} (${rep.cmp.minutes} min, about ${rep.cmp.songs} songs) and your mix (${rep.cmp.you.minutes} min, about ${rep.cmp.you.songs} songs).${rep.cmp.ai ? '' : ' Turn on the listening AI to compare the vibe too.'}</p>
+      const songs = (k) => `about ${k} song${k === 1 ? '' : 's'}`;
+      cmp = `<h2>You and ${esc(rep.cmp.name)}</h2><p class="muted">Both measured the same way, from the sound alone: ${esc(rep.cmp.name)} (${rep.cmp.minutes} min, ${songs(rep.cmp.songs)}) and your mix (${rep.cmp.you.minutes} min, ${songs(rep.cmp.you.songs)}).${rep.cmp.ai ? '' : ' Turn on the listening AI to compare the vibe too.'}</p>
         <table class="cmp"><tr><th></th><th class="r">You</th><th class="r">${esc(rep.cmp.name)}</th><th></th></tr>${rep.cmp.rows.map((r) => `<tr><td>${esc(r.label)}</td><td class="r">${fmt(r.you, r.key)}</td><td class="r">${fmt(r.them, r.key)}</td><td class="muted">${esc(r.note)}</td></tr>`).join('')}</table>
         <p class="muted"><small>From the sound alone the numbers are rough, the same way for both: a drop or a beat switch inside a song can count as a change of song, and a very smooth blend between two alike songs can be missed. The blend-by-blend scores above come from what the decks did, so they're exact.</small></p>`;
     } else if (rep.cmp && rep.cmp.pending) cmp = `<h2>You and ${esc(rep.cmp.name)}</h2><p class="muted">Being measured…</p>`;
