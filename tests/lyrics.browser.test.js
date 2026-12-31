@@ -184,7 +184,7 @@ const server = http.createServer((req, res) => {
   // ======================================================================================= Chrome
   console.log('-- Chrome: lyrics from files, LRCLIB and the speech AI');
   let { ctx, page, errs } = await open();
-  check('page loaded without errors, header says step 6', errs.length === 0 && /step 6/.test(await page.textContent('h1')), errs);
+  check('page loaded without errors, header says step 7', errs.length === 0 && /step 7/.test(await page.textContent('h1')), errs);
   check('each deck has a LYRICS strip with a big-view button, and the library a Time words switch (on)', await page.evaluate(() => [1, 2].every((n) => document.getElementById('lyrLines' + n) && document.getElementById('lyrBig' + n)) && document.getElementById('timeWords').checked));
   await openFolder(page);
   await page.waitForFunction(() => window.__app.Lib.items.length === 5, null, { timeout: 15000 });

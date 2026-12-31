@@ -301,7 +301,9 @@ const { FAKES, BRAVE, parseWav } = require('./fakes');
     await page.waitForFunction(() => window.__app.Rec.last, null, { timeout: 5000 });
   }
   const mixes = await page.evaluate(() => Object.keys(window.__files).filter((p) => p.startsWith('Music/Mixes/')));
-  check('recordings land in the Mixes folder with their own names', mixes.length === 2 && mixes.some((p) => / \(2\)\.wav$/.test(p)), mixes);
+  // the same minute gives " (2)"; if the clock ticked over to the next minute in between, the new time keeps them apart
+  const oneMinute = mixes.length === 2 && mixes[0].replace(/ \(2\)/, '') === mixes[1].replace(/ \(2\)/, '');
+  check('recordings land in the Mixes folder with their own names', mixes.length === 2 && mixes[0] !== mixes[1] && (!oneMinute || mixes.some((p) => / \(2\)\.wav$/.test(p))), mixes);
   check('a new mix shows up in the library', await page.evaluate(() => window.__app.Lib.items.some((i) => /^Mixes\/Mix .*\.wav$/.test(i.path))));
   check('the header light goes away after STOP', !(await page.isVisible('#recChip')));
   const picked = () => page.evaluate(() => window.__pickerCalls); // times the save box opened (same-minute names reuse a file)

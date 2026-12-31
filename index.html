@@ -43,9 +43,9 @@
 
   main { padding: 8px 16px 24px; display: grid; gap: 12px; max-width: 1800px;
     grid-template-columns: minmax(0, 1fr) 340px minmax(0, 1fr);
-    grid-template-areas: "waves waves waves" "deck1 mixer deck2" "lib lib lib"; }
-  @media (max-width: 1180px) { main { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); grid-template-areas: "waves waves" "deck1 deck2" "mixer mixer" "lib lib"; } }
-  @media (max-width: 820px) { main { grid-template-columns: minmax(0, 1fr); grid-template-areas: "waves" "deck1" "deck2" "mixer" "lib"; } }
+    grid-template-areas: "waves waves waves" "deck1 mixer deck2" "lib lib match"; }
+  @media (max-width: 1180px) { main { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); grid-template-areas: "waves waves" "deck1 deck2" "mixer mixer" "lib lib" "match match"; } }
+  @media (max-width: 820px) { main { grid-template-columns: minmax(0, 1fr); grid-template-areas: "waves" "deck1" "deck2" "mixer" "lib" "match"; } }
   section { background: var(--panel); border: 1px solid var(--line); border-radius: 12px; padding: 12px; min-width: 0; }
   section h2 { margin: 0 0 6px; font-size: 13px; color: var(--muted); font-weight: 600; text-transform: uppercase; letter-spacing: .06em; }
   canvas { display: block; width: 100%; border-radius: 8px; background: var(--field); }
@@ -112,9 +112,42 @@
   .opts { margin-top: 10px; font-size: 12.5px; color: var(--muted); display: flex; flex-direction: column; gap: 3px; }
 
   #library { grid-area: lib; }
+  .libtools { display: contents; }
+  #library.sp .libsongs { display: none !important; }
+  #library:not(.sp) #spView { display: none; }
+  #spView { margin-top: 8px; }
+  .spsetup { border: 1px solid var(--line); border-radius: 10px; background: var(--panel2); padding: 10px 14px; font-size: 13.5px; line-height: 1.5; }
+  .spsetup ol { margin: 4px 0 8px; padding-left: 22px; }
+  .spsetup code { background: #0b0d11; padding: 1px 5px; border-radius: 4px; font-size: 12.5px; }
+  .spsetup .small { font-size: 12px; margin: 6px 0 0; }
+  .spsetup a, #spSum a { color: #9ecbff; }
+  .sprow2 { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; margin: 6px 0; }
+  .sprow2 input { flex: 1; min-width: 220px; }
+  button.mini { padding: 1px 8px; font-size: 12px; }
+  .sptools { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
+  .sptools select { max-width: 320px; }
+  .sptools .grow { flex: 1; }
+  #spSum { font-size: 13px; margin: 8px 2px 6px; min-height: 18px; }
+  #spRows { height: 320px; overflow-y: auto; border: 1px solid var(--line); border-radius: 8px; background: var(--field); }
+  .sprow { display: flex; align-items: center; gap: 10px; padding: 5px 10px; border-bottom: 1px solid #161a21; font-size: 13.5px; }
+  .sprow.miss .spwho b { color: #b9bfca; font-weight: 500; }
+  .spwho { flex: 1; min-width: 0; }
+  .spwho small { display: block; color: var(--muted); font-size: 12px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .spin { color: var(--ok); font-size: 12.5px; max-width: 30%; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; cursor: pointer; }
+  .spin.maybe { color: #f2c14e; }
+  .spout { color: var(--muted); font-size: 12.5px; }
+  .spact { display: flex; gap: 4px; }
+  .spact button { padding: 2px 8px; }
+  .spact a, .splink { font-size: 12px; color: #9ecbff; text-decoration: none; white-space: nowrap; }
+  .spact a { padding: 2px 6px; border: 1px solid var(--line); border-radius: 6px; }
+  .splink { min-width: 64px; text-align: right; }
+  .mscore.none { visibility: hidden; }
+  .spmore { padding: 8px; text-align: center; }
+  #spMsg { font-size: 13px; margin-top: 6px; color: var(--muted); }
+  #spMsg.err { color: #ffb48a; }
   .libbar { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
   .libbar input[type=search] { flex: 1; min-width: 180px; }
-  .thead, .row { display: grid; grid-template-columns: minmax(0, 3fr) minmax(0, 2fr) 70px 70px; gap: 10px; align-items: center; padding: 0 10px; }
+  .thead, .row { display: grid; grid-template-columns: minmax(0, 3fr) minmax(0, 2fr) 52px 40px 50px 52px 46px; gap: 8px; align-items: center; padding: 0 10px; }
   .thead { color: var(--muted); font-size: 12px; text-transform: uppercase; letter-spacing: .05em; margin-top: 8px; height: 26px; }
   .thead span { cursor: pointer; }
   .thead span.sorted { color: var(--accent); }
@@ -124,6 +157,9 @@
   .row span { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
   .row .num { font-family: ui-monospace, Consolas, monospace; color: var(--muted); text-align: right; }
   .row.sel { background: #2a1d12; box-shadow: inset 3px 0 0 var(--accent); }
+  .row .num.unsure { color: #5d6470; }
+  .row .mcell { text-align: right; }
+  .row .mscore { min-width: 30px; height: 19px; font-size: 11.5px; }
   .row .badge { display: inline-block; margin-left: 6px; padding: 0 5px; border-radius: 4px; font: 700 11px ui-monospace, Consolas, monospace; background: var(--ok); color: #082015; }
   .empty { padding: 30px; text-align: center; color: var(--muted); }
   .row .pbadge { display: inline-block; margin-left: 6px; padding: 0 5px; border-radius: 4px; font: 600 11px ui-monospace, Consolas, monospace; background: #2e2546; color: #d6c6ff; }
@@ -135,6 +171,47 @@
   .pbar { flex: 0 0 150px; height: 8px; background: var(--field); border: 1px solid var(--line); border-radius: 4px; overflow: hidden; position: relative; }
   .pbar i { position: absolute; left: 0; top: 0; bottom: 0; width: 0; background: #a77bff; }
   .splitchip { color: #d6c6ff; border-color: #4a3d6b; }
+  #anaBar { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-top: 8px; padding: 8px 10px; border: 1px solid #2b5a6b; border-radius: 8px; background: #11202a; font-size: 13px; }
+  #anaText { flex: 1; min-width: 220px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  #anaFill { background: #4fd1ff !important; }
+  #btnAnaAll.on { background: #4fd1ff; border-color: #4fd1ff; color: #06202b; font-weight: 600; }
+
+  #matchSec { grid-area: match; display: flex; flex-direction: column; gap: 8px; }
+  #matchSec .libbar .grow { flex: 1; }
+  #pairCard { border: 1px solid var(--line); border-radius: 10px; background: var(--panel2); padding: 10px 12px; }
+  .pchead { display: flex; align-items: center; gap: 10px; }
+  .pcwho { flex: 1; min-width: 0; }
+  .pcwho small { display: block; color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .pcrows { display: grid; grid-template-columns: 14px 64px minmax(0, 1fr); gap: 3px 6px; margin-top: 8px; font-size: 13px; align-items: baseline; }
+  .pcrows b { font-weight: 600; color: var(--muted); font-size: 11.5px; text-transform: uppercase; letter-spacing: .05em; }
+  .pcrows i { font-style: normal; font-weight: 700; text-align: center; }
+  i.ok { color: var(--ok); } i.no { color: var(--bad); } i.mid { color: var(--muted); }
+  .pcplan { margin-top: 8px; padding-top: 7px; border-top: 1px solid var(--line); font-size: 13px; line-height: 1.45; }
+  .pcempty { color: var(--muted); font-size: 13px; padding: 8px 10px; line-height: 1.45; }
+  .mscore { display: inline-flex; align-items: center; justify-content: center; flex: 0 0 auto; min-width: 34px; height: 22px; border-radius: 6px; font: 700 12.5px ui-monospace, Consolas, monospace; color: #0b0d11; }
+  .mscore.big { min-width: 46px; height: 34px; font-size: 18px; border-radius: 8px; }
+  .mscore.acap::after { content: '🎤'; font-size: 0.78em; margin-left: 2px; } /* (an acapella: over the beat, not after it) */
+  .s4 { background: #4cc38a; } .s3 { background: #a8d65a; } .s2 { background: #f2c14e; } .s1 { background: #ef7b5b; }
+  .mxlist { overflow-y: auto; height: 268px; border: 1px solid var(--line); border-radius: 8px; background: var(--field); }
+  .mxhead { padding: 7px 10px; font-size: 13px; border-bottom: 1px solid #161a21; position: sticky; top: 0; background: var(--field); z-index: 1; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .mxrow { display: flex; align-items: center; gap: 10px; padding: 6px 10px; border-bottom: 1px solid #161a21; }
+  .mxwho { flex: 1; min-width: 0; font-size: 13.5px; }
+  .mxwho b { font-weight: 600; }
+  .mxwho small { display: block; color: var(--muted); font-size: 12px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .mxwho small.why { color: #b9bfca; }
+  .mxfoot { padding: 7px 10px; font-size: 12.5px; }
+  .mxhead .mxjump { float: right; margin: -3px 0 -3px 8px; padding: 1px 8px; font-size: 12px; }
+  .mxsec { padding: 9px 10px 5px; font-size: 12px; font-weight: 600; letter-spacing: .03em; color: #cfd6e2; border-bottom: 1px solid #161a21; background: #12161d; }
+  .mxtools { margin-bottom: 6px; font-size: 13px; }
+  #mixCue { display: flex; align-items: center; gap: 8px 10px; flex-wrap: wrap; padding: 5px 12px; min-height: 34px; border-radius: 8px; border: 1px solid #2b5a6b; font-size: 14px;
+    background: linear-gradient(90deg, #17475a var(--fill, 0%), #102028 var(--fill, 0%)); } /* (fills over the last 8 bars before the start) */
+  #mixCue .rdy { font-size: 12.5px; padding: 1px 7px; border-radius: 10px; background: #0b1820; white-space: nowrap; }
+  #mixCue .rdy.ok { color: var(--ok); } #mixCue .rdy.no { color: #ffb48a; } #mixCue .rdy.opt { color: var(--muted); }
+  .pclen { margin-top: 6px; display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
+  .pclen .seg button { padding: 2px 9px; }
+  #mixCue.now { border-color: #4fd1ff; background: #0f2a36; }
+  #mixCue .cnt { font: 800 22px/1 ui-monospace, Consolas, monospace; color: #4fd1ff; min-width: 44px; }
+  #mixCue .go { color: #ffd24f; }
   .parts .plab { font: 700 11px ui-monospace, Consolas, monospace; color: var(--muted); letter-spacing: .06em; }
   .part { min-width: 62px; }
   .part.on { color: #14101d; font-weight: 600; }
@@ -145,6 +222,8 @@
   .pset.on { background: #2e2546; border-color: #a77bff; color: #e6dcff; }
   .pnote { font-size: 12px; color: var(--muted); }
   .cleanchip { display: inline-flex; align-items: center; gap: 5px; cursor: pointer; }
+  .namechip { display: inline-flex; align-items: center; gap: 6px; }
+  .namechip select { padding: 1px 4px; font-size: 12.5px; }
   .cleanchip input { margin: 0; accent-color: #a77bff; }
   #libStatus { font-size: 12.5px; color: var(--muted); margin-top: 6px; min-height: 18px; }
   .row .lbadge { display: inline-block; margin-left: 6px; padding: 0 5px; border-radius: 4px; font: 600 11px ui-monospace, Consolas, monospace; background: #13332a; color: #8ff0c4; }
@@ -269,7 +348,7 @@
 </head>
 <body>
 <header>
-  <h1>Füd Prn DJ <span>step 6 · lyrics</span></h1>
+  <h1>Füd Prn DJ <span>step 7 · match score</span></h1>
   <span class="views"><button id="viewDJ" class="on" title="Decks and mixer">DJ</button><button id="viewBeat" title="Make beats">Beat maker</button></span>
   <span class="chip" id="midiChip">Controller: not connected</span>
   <button id="btnMidi">Connect FLX4</button>
@@ -287,6 +366,7 @@
   <section id="waves">
     <div class="wave"><canvas id="zoom1"></canvas><span class="wl">1</span></div>
     <div class="wave"><canvas id="zoom2"></canvas><span class="wl">2</span></div>
+    <div id="mixCue" hidden></div>
   </section>
 
   <section class="deck" id="deck1"></section>
@@ -336,6 +416,8 @@
   <section id="library">
     <div class="libbar">
       <h2 style="margin:0 8px 0 0">Library</h2>
+      <span class="seg" id="libTabs"><button data-v="songs" class="on">Songs</button><button data-v="spotify" title="Your Spotify playlists and liked songs, matched to the songs in your music folder">Spotify</button></span>
+      <span class="libsongs libtools">
       <button class="primary" id="btnFolder">Choose music folder</button>
       <button id="btnReopen" hidden>Reopen</button>
       <button id="btnRescan" hidden>Rescan</button>
@@ -343,18 +425,68 @@
       <span class="chip" id="libCount">0 songs</span>
       <button id="btnSplit" title="Split the selected song into vocals, drums, bass and melody">✂ Split</button>
       <button id="btnSplitAll" title="Split every song that isn't split yet, one after another">Split all</button>
+      <button id="btnAnaAll" title="Measure every song's tempo, key, energy and sections (and, for split songs, where the vocals are), for the Match scores. A few seconds a song, on this computer; no AI.">Analyze all</button>
+      <label class="chip namechip" title="How the app reads a song's title and artist from its file name, for songs whose tags don't say (tags always win)">Names <select id="nameOrder"><option value="artist-title">Artist - Title</option><option value="title-artist">Title - Artist</option></select></label>
       <label class="chip cleanchip" title="When splitting, turn down melody that leaks into the vocals; what's taken out goes back into the melody part. Songs split before get cleaned by ✂ Split or Split all, in a few seconds, without the AI."><input type="checkbox" id="cleanVocals"> Clean vocals</label>
       <label class="chip cleanchip" title="After a song is split, a speech AI (Whisper by OpenAI) listens to its vocals and times every word of its lyrics, or writes down the words when no lyrics are found. A one-time download the first time (240 to 725 MB, depending on your computer)."><input type="checkbox" id="timeWords"> Time words</label>
+      </span>
     </div>
     <div id="splitBar" hidden><span id="splitText"></span><span class="pbar" id="splitProg"><i id="splitFill"></i></span>
       <button id="splitGo" class="primary" hidden>Download and split</button><button id="lyrGo" class="primary" hidden>Download and time the words</button><button id="splitFile" hidden>Choose the model file…</button>
       <button id="splitRetry" hidden>Try again</button><button id="splitCancel" hidden>Cancel</button><button id="splitClose" hidden>OK</button></div>
+    <div id="anaBar" hidden><span id="anaText"></span><span class="pbar"><i id="anaFill"></i></span><button id="anaStop">Stop</button></div>
     <input type="file" id="modelInput" accept=".onnx" hidden>
-    <div class="thead"><span data-sort="title">Title</span><span data-sort="artist">Artist</span><span data-sort="bpm" style="text-align:right">BPM</span><span data-sort="duration" style="text-align:right">Time</span></div>
+    <div class="libsongs">
+    <div class="thead"><span data-sort="title">Title</span><span data-sort="artist">Artist</span><span data-sort="bpm" style="text-align:right">BPM</span><span data-sort="key" style="text-align:right" title="Key, as a Camelot code: the same number, a number next to it, or the same number with the other letter mix well. ? = not sure">Key</span><span data-sort="energy" style="text-align:right" title="Energy, from 1 (calm) to 10 (peak time)">Energy</span><span data-sort="duration" style="text-align:right">Time</span><span data-sort="match" style="text-align:right" title="How well the song mixes after the song on the deck that's playing (or the deck the keyboard is on), from 0 to 100">Match</span></div>
     <div id="list" tabindex="0"><div id="spacer"></div><div class="empty" id="libEmpty">Choose the folder where your songs live. Nothing is copied or uploaded; the app reads the files where they are.</div></div>
     <div id="libStatus"></div>
     <div class="help">On the FLX4: turn the browse knob to pick a song (SHIFT + turn jumps 10), then press <b>LOAD</b> on the deck you want. Press <b>BEAT SYNC</b> to make a deck follow the other deck's tempo with its beats lined up.
       Keyboard (works on the deck with the orange number; <kbd>Tab</kbd> switches decks): <kbd>↑</kbd><kbd>↓</kbd> pick, <kbd>Enter</kbd> load, <kbd>Space</kbd> play, <kbd>C</kbd> cue, <kbd>1</kbd>–<kbd>8</kbd> hot cues, <kbd>I</kbd>/<kbd>O</kbd>/<kbd>L</kbd> loop, <kbd>S</kbd> sync, <kbd>K</kbd> key lock, <kbd>H</kbd> headphones, <kbd>Y</kbd> lyrics.</div>
+    </div>
+    <div id="spView">
+      <div id="spSetup" class="spsetup">
+        <p><b>See your Spotify playlists and liked songs here</b>, matched to the songs in your music folder. Songs you have load on a deck; songs you don't have are marked, with links to find them. Spotify songs themselves don't play here: Spotify's rules for apps built on its developer tools, like this one, don't allow mixing them. (rekordbox, Serato and djay can stream Spotify through their own deals with Spotify.)</p>
+        <p class="muted">One-time setup, about 5 minutes (Spotify asks for a Premium account for this):</p>
+        <ol>
+          <li>Open <a href="https://developer.spotify.com/dashboard" target="_blank" rel="noopener">developer.spotify.com/dashboard</a>, log in with your Spotify account and press <b>Create app</b>.</li>
+          <li>App name <code>Füd Prn DJ</code>, description <code>My DJ app</code>. Under <b>Redirect URIs</b> add <code id="spRedirShow"></code> <button id="spCopyRedir" class="mini">Copy</button> (exactly that, with the / at the end). Tick <b>Web API</b>, agree to the terms and press <b>Save</b>.</li>
+          <li>On your app's page, copy the <b>Client ID</b> and paste it here:</li>
+        </ol>
+        <div class="sprow2"><input type="text" id="spClient" placeholder="Client ID: 32 letters and numbers" spellcheck="false" autocomplete="off"><button id="spConnect" class="primary">Connect Spotify</button></div>
+        <div id="spPasteRow" class="sprow2" hidden><span>Sign-in page shows a code?</span><input type="text" id="spPaste" placeholder="Paste the code here" spellcheck="false" autocomplete="off"><button id="spUsePaste">Use code</button><a id="spOpenLink" target="_blank" rel="noopener" hidden>Open the sign-in page</a></div>
+        <div id="spBusy" class="muted"></div>
+        <p class="muted small">If Spotify says “Invalid redirect URI”, the Redirect URI in your Spotify app isn't exactly the one above. The sign-in stays in this browser; Disconnect removes it.</p>
+      </div>
+      <div id="spMain" hidden>
+        <div class="sptools">
+          <select id="spList" title="A playlist, or your liked songs"></select>
+          <span class="seg" id="spShow"><button data-show="all" class="on">All</button><button data-show="have">In my folder</button><button data-show="miss">Missing</button></span>
+          <button id="spRefresh" title="Get the latest from Spotify">↻ Refresh</button>
+          <button id="spCopyMiss" title="Copy the songs you don't have, as Artist - Title, one a line">Copy missing</button>
+          <span class="grow"></span>
+          <span class="muted" id="spWho"></span><button id="spOut" title="Forget the Spotify sign-in and the playlists kept in the app">Disconnect</button>
+        </div>
+        <div id="spSum"></div>
+        <div id="spRows"></div>
+        <div class="help">Playlists and song details come from Spotify; each song's <b>Spotify ↗</b> link opens it there. Matched songs show their Match score after the song that's playing. Click a matched song's name to find it in the Songs tab.</div>
+      </div>
+      <div id="spMsg"></div>
+    </div>
+  </section>
+
+  <section id="matchSec">
+    <div class="libbar">
+      <h2 style="margin:0 8px 0 0">Match</h2>
+      <span class="seg" id="mxTabs"><button data-tab="next" class="on">Next song</button><button data-tab="mash">Mashups</button></span>
+      <span class="grow"></span>
+    </div>
+    <div id="pairCard"></div>
+    <div id="mxNext" class="mxlist"></div>
+    <div id="mxMash" hidden>
+      <div class="mxtools"><label class="muted">Pairs <select id="mxMashFrom"><option value="all">from the whole library</option><option value="1">with deck 1's song</option><option value="2">with deck 2's song</option></select></label></div>
+      <div id="mxMashList" class="mxlist"></div>
+    </div>
+    <div class="help" style="margin-top:0">Scores come from what the app measures in the songs: tempo, key, energy, sections and, for split songs, where the vocals are. No AI listens. 80 and up mix easily; under 50, expect a clash.</div>
   </section>
 </main>
 
@@ -1947,12 +2079,300 @@ self.onmessage = (e) => {
 };
 </script>
 
+<script type="text/plain" id="src-match">
+// ---- match score (step 7): how well two songs go together, and how to blend them. Plain arithmetic on what the
+// analysis measured (tempo, key, energy, sections and vocals). A song here is
+//   { bpm, key (0-23, majors then minors, -1 unknown), keyConf (0-1), energy (1-10), shape (bars and sections), vocals,
+//     acap }
+// where vocals is a string with a character a bar (1 = a voice), from a split song's vocals part (or, for an acapella,
+// from the song itself), and acap is true for an acapella: a song that is only a voice.
+const MATCH_W = { tempo: 0.3, key: 0.3, energy: 0.2, vocals: 0.2 };
+const KEY_SURE = 0.15; // keys measured less surely than this count as unknown (keys from song tags are sure)
+
+function camelotOf(k) {
+  if (k == null || k < 0) return null;
+  const minor = k >= 12, pc = k % 12, major = minor ? (pc + 3) % 12 : pc;
+  return { n: (major * 7 + 7) % 12 + 1, ab: minor ? 'A' : 'B' };
+}
+const camelotText = (k) => { const c = camelotOf(k); return c ? c.n + c.ab : ''; };
+// Song tags write keys in many ways: "Am", "A minor", "F#m", "Gb", "8A" (Camelot), "1m"/"1d" (Open Key).
+function parseKeyTag(s) {
+  s = String(s || '').trim();
+  if (!s) return -1;
+  let m = /^(\d{1,2})\s*([AB])$/i.exec(s);
+  if (m) { const n = +m[1], minor = m[2].toUpperCase() === 'A'; if (n < 1 || n > 12) return -1; const major = ((n - 8) * 7 % 12 + 12) % 12; return minor ? 12 + (major + 9) % 12 : major; }
+  m = /^(\d{1,2})\s*([dm])$/i.exec(s); // Open Key: 1d = C major, 1m = A minor; each step is a fifth
+  if (m) { const n = +m[1], minor = m[2].toLowerCase() === 'm'; if (n < 1 || n > 12) return -1; const major = ((n - 1) * 7) % 12; return minor ? 12 + (major + 9) % 12 : major; }
+  m = /^([A-G])\s*(#|♯|b|♭)?\s*(m|min|minor|maj|major|M)?$/.exec(s.replace(/\s+/g, ' '));
+  if (!m) return -1;
+  let pc = { C: 0, D: 2, E: 4, F: 5, G: 7, A: 9, B: 11 }[m[1]];
+  if (m[2] === '#' || m[2] === '♯') pc++; else if (m[2] === 'b' || m[2] === '♭') pc--;
+  pc = (pc + 12) % 12;
+  const minor = m[3] && /^(m|min|minor)$/.test(m[3]);
+  return minor ? 12 + pc : pc;
+}
+
+// ---- acapellas: songs that are only a voice. They're named so: "Song (Acapella)", "[A Cappella]", "(Vocals Only)",
+// "Song Acapella", "Song - Acapella Version". A song called just "Acapella" is a song, though. What's measured beats the
+// name: a split song whose vocals part holds nearly all of it (share 0.85 or more) is an acapella, and one whose
+// vocals part holds under half of it isn't.
+const ACAP_W = 'a[ -]?c{1,2}ap{1,2}el{1,2}as?|vocals?[ -]only|vox[ -]only|isolated[ -]vocals?';
+const ACAP_IN = new RegExp(`[(\\[{][^)\\]}]*\\b(?:${ACAP_W})\\b[^)\\]}]*[)\\]}]`, 'i'); // in brackets
+const ACAP_END = new RegExp(`\\S\\s+(?:${ACAP_W})(?:[ -](?:version|edit|mix))?\\s*$`, 'i'); // at the end, after other words
+const ACAP_VER = new RegExp(`\\b(?:${ACAP_W})[ -](?:version|edit)\\b`, 'i'); // "Acapella Version"
+function isAcapella(title, name, share) {
+  if (share != null) { if (share >= 0.85) return true; if (share < 0.5) return false; }
+  const parts = [String(title || '')].concat(String(name || '').replace(/^.*\//, '').replace(/\.[^.]+$/, '').split(/\s+[-–]\s+/));
+  return parts.some((t) => ACAP_IN.test(t) || ACAP_END.test(t.trim()) || ACAP_VER.test(t));
+}
+
+// ---- the four parts of a match, each 0-100 with a few words about it
+function keyFit(a, b) {
+  const sure = (s) => s && s.key >= 0 && (s.keyConf == null || s.keyConf >= KEY_SURE);
+  if (!sure(a) || !sure(b)) return { score: 50, rel: 'unknown', ok: null, text: 'key not known for sure' };
+  const ca = camelotOf(a.key), cb = camelotOf(b.key);
+  let dn = (cb.n - ca.n + 12) % 12;
+  if (dn > 6) dn -= 12;
+  const same = ca.ab === cb.ab, A = ca.n + ca.ab, B = cb.n + cb.ab;
+  if (same && dn === 0) return { score: 100, rel: 'same', ok: true, text: `same key (${A})` };
+  if (!same && dn === 0) return { score: 90, rel: 'relative', ok: true, text: `relative keys (${A} → ${B})` };
+  if (same && Math.abs(dn) === 1) return { score: 90, rel: 'neighbour', ok: true, text: `neighbour keys (${A} → ${B})` };
+  if (!same && Math.abs(dn) === 1) return { score: 65, rel: 'diagonal', ok: true, text: `close keys (${A} → ${B})` };
+  if (same && Math.abs(dn) === 2) return { score: 50, rel: 'two', ok: null, text: `${A} → ${B}: a key change you'll hear; keep the blend short` };
+  return { score: 15, rel: 'clash', ok: false, text: `keys clash (${A} → ${B})` };
+}
+// B's tempo against A's: the change B needs (in %) to match A, allowing half and double time. range: the deck's
+// tempo slider range (0.10 = ±10%).
+function tempoFit(a, b, range = 0.1) {
+  if (!a || !b || !a.bpm || !b.bpm) return { score: 50, pct: null, ok: null, reach: null, text: 'tempo not known' };
+  let best = null;
+  for (const [mult, how] of [[1, ''], [2, ' (double time)'], [0.5, ' (half time)']]) {
+    const pct = (a.bpm / (b.bpm * mult) - 1) * 100;
+    if (!best || Math.abs(pct) < Math.abs(best.pct)) best = { pct, how };
+  }
+  const p = Math.abs(best.pct), r = Math.round(best.pct * 10) / 10;
+  if (p > range * 100 + 0.05) return { score: 0, pct: r, ok: false, reach: false, text: `${Math.round(b.bpm)} vs ${Math.round(a.bpm)} BPM is out of reach at ±${Math.round(range * 100)}%` };
+  const score = Math.round(100 * Math.exp(-Math.pow(p / 5, 2))); // (more than about 6% changes the sound a lot, even with key lock)
+  const text = p < 0.3 ? `same tempo${best.how}` : `${r > 0 ? '+' : ''}${r}% tempo${best.how}`;
+  return { score, pct: r, ok: p <= 3, reach: true, text };
+}
+function energyFit(a, b) {
+  if (!a || !b || !a.energy || !b.energy) return { score: 50, diff: null, ok: null, text: 'energy not known' };
+  const d = b.energy - a.energy, score = Math.round(Math.max(0, 100 - 15 * Math.pow(Math.abs(d), 1.3)));
+  const text = d === 0 ? `same energy (${a.energy})` : `energy ${a.energy} → ${b.energy}${d > 0 ? ' (lifts it)' : ' (calms it)'}`;
+  return { score, diff: d, ok: Math.abs(d) <= 2, text };
+}
+
+// ---- how to blend A into B: where B starts, when to swap the bass, how long it takes
+//   opts.bars: how long the blend lasts (8, 16 or 32 bars; 16 to start with, which leaves time to work the EQ).
+//   aBar: the bar of A where B starts: A's outro, or right after A's last vocals, or earlier, on a phrase, when A
+//   hasn't that long left. Times in each song's own seconds: startA/bassA/endA on A, startB/bassB/endB on B.
+function blendPlan(a, b, opts = {}) {
+  const sa = a && a.shape, sb = b && b.shape;
+  if (!sa || !sb) return null;
+  const want = [8, 16, 32].includes(opts.bars) ? opts.bars : 16;
+  let aOut = sa.outBar;
+  const lastVocal = a.vocals ? a.vocals.lastIndexOf('1') : -1;
+  if (lastVocal >= 0 && sa.bars - (lastVocal + 1) >= 4) {
+    aOut = lastVocal + 1; // right after the last words
+    const toPhrase = ((sa.phase - aOut) % 8 + 8) % 8; // move onto a phrase start if one is a bar away
+    if (toPhrase === 1 && sa.bars - (aOut + 1) >= 4) aOut += 1;
+  }
+  if (aOut + want > sa.bars) { // not enough song left for the blend: start earlier, on a phrase
+    aOut = Math.max(0, sa.bars - want);
+    aOut = Math.max(0, aOut - ((aOut - sa.phase) % 8 + 8) % 8);
+  }
+  const outBars = sa.bars - aOut, bars = Math.max(1, Math.min(want, outBars));
+  const startA = sa.bar0 + aOut * sa.barLen, startB = sb.bar0;
+  return {
+    aBar: aOut, bars, startA: r3(startA), bassA: r3(startA + bars / 2 * sa.barLen), endA: r3(startA + bars * sa.barLen),
+    startB: r3(startB), bassB: r3(startB + bars / 2 * sb.barLen), endB: r3(startB + bars * sb.barLen),
+    outBars
+  };
+}
+function r3(v) { return Math.round(v * 1000) / 1000; }
+// Do the vocals of both songs overlap while they're blended?
+function vocalFit(a, b, plan) {
+  if (!a || !b || !a.vocals || !b.vocals || !plan) return { score: 60, ok: null, text: 'split both songs to check their vocals' };
+  let both = 0;
+  for (let i = 0; i < plan.bars; i++) if (a.vocals[plan.aBar + i] === '1' && b.vocals[i] === '1') both++;
+  if (!both) return { score: 100, ok: true, text: 'no vocals over vocals in the blend' };
+  return { score: Math.round(100 * (1 - both / plan.bars) * 0.8), ok: false, text: `vocals over vocals for ${both} bar${both === 1 ? '' : 's'}: blend over the instrumental, or keep it short` };
+}
+
+// The match of B after A, 0-100, with its parts and the blend plan. null when either song isn't analyzed.
+function matchScore(a, b, opts = {}) {
+  if (!a || !b || !a.bpm || !b.bpm || !a.energy || !b.energy) return null;
+  const tempo = tempoFit(a, b, opts.range), key = keyFit(a, b), energy = energyFit(a, b);
+  const plan = blendPlan(a, b, opts), vocals = vocalFit(a, b, plan);
+  let score = MATCH_W.tempo * tempo.score + MATCH_W.key * key.score + MATCH_W.energy * energy.score + MATCH_W.vocals * vocals.score;
+  if (tempo.reach === false) score = Math.min(score, 30); // can't be beat-matched
+  if (key.rel === 'clash') score = Math.min(score, 55);
+  return { score: Math.round(score), tempo, key, energy, vocals, plan };
+}
+
+// ---- one song's vocals over another's beat (the beat plays without its own vocals): a mashup, or an acapella on top
+//   v is an acapella, or a split song with vocals (its vocals part plays). The tempo must be close (the vocals get
+//   stretched) and the keys must agree (the voice sings over the beat's chords). The vocals need words for at least
+//   16 bars; a song that isn't split scores a bit lower (its vocals aren't measured). An acapella's energy is only its
+//   voice's, so it isn't counted for one. An acapella can't be the beat.
+function overScore(v, beat, opts = {}) {
+  if (!v || !beat || !v.bpm || !beat.bpm || beat.acap) return null;
+  const tempo = tempoFit(beat, v, Math.min(opts.range || 0.1, 0.08)), key = keyFit(beat, v), energy = energyFit(beat, v);
+  const words = v.vocals ? (v.vocals.match(/1/g) || []).length : null;
+  let score = v.acap ? 0.4 * tempo.score + 0.6 * key.score : 0.35 * tempo.score + 0.45 * key.score + 0.2 * energy.score;
+  if (tempo.reach === false) score = Math.min(score, 25);
+  if (key.rel === 'clash' || key.rel === 'two') score = Math.min(score, 45);
+  if (words != null && words < 16) score = Math.min(score, 35);
+  if (words == null && !v.acap) score *= 0.85; // not split: its vocals aren't measured, so it might not even have any
+  return { score: Math.round(score), vocalsFrom: v, beatFrom: beat, tempo, key, energy, words, acap: !!v.acap, needSplit: !v.vocals && !v.acap, plan: overPlan(v, beat) };
+}
+// Where the vocals come in over the beat: the vocals song from where its singing starts (voiceAt, on a beat; else the
+// phrase its singing starts in), on a phrase of the beat (the first one after the beat's intro; the countdown takes the
+// next one when that's gone by). aBar/startA: on the beat song; bBar/startB: on the vocals song (each in its own seconds).
+function overPlan(v, beat) {
+  const sv = v && v.shape, sb = beat && beat.shape;
+  if (!sv || !sb) return null;
+  const first = v.vocals ? v.vocals.indexOf('1') : -1;
+  const bBar = first >= 0 ? Math.max(0, first - ((first - sv.phase) % 8 + 8) % 8) : 0;
+  let aBar = sb.introBars || 0;
+  aBar += ((sb.phase - aBar) % 8 + 8) % 8; // onto a phrase start
+  if (aBar + 8 > sb.bars) aBar = Math.max(0, Math.min(sb.phase, sb.bars - 8));
+  return { aBar, bBar, startA: r3(sb.bar0 + aBar * sb.barLen), startB: r3(v.voiceAt != null ? v.voiceAt : sv.bar0 + bBar * sv.barLen) };
+}
+
+// ---- mashups: one song's vocals (from its split vocals part, or an acapella) over another's beat
+//   Both ways round are tried; the vocals come from the song known to have them. An acapella only ever gives the
+//   vocals, and two acapellas don't make a mashup (there's no beat).
+function mashupScore(x, y, opts = {}) {
+  if (!x || !y || (x.acap && y.acap)) return null;
+  if (x.acap) return overScore(x, y, opts);
+  if (y.acap) return overScore(y, x, opts);
+  const p = overScore(x, y, opts), q = overScore(y, x, opts);
+  if (!p) return q;
+  if (!q) return p;
+  const has = (m) => (m.words == null ? 0.5 : m.words >= 16 ? 1 : 0); // the vocals come from the song known to have them
+  if (has(p) !== has(q)) return has(p) > has(q) ? p : q;
+  if (p.words != null && q.words != null && p.words !== q.words && Math.abs(p.score - q.score) <= 8) return p.words > q.words ? p : q;
+  if (p.score !== q.score) return p.score > q.score ? p : q;
+  return String(x.id) <= String(y.id) ? p : q; // (the same answer whichever way round the two songs come)
+}
+// The best mashup pairs among songs (each { id, ...song }), best first. Only songs whose tempos are within about 8% of
+// each other (half and double time count) can pair, so the songs go round a circle of tempos (an octave of BPM once
+// round) and each is paired only with the ones just ahead of it: quick even for thousands of songs.
+function bestMashups(songs, opts = {}) {
+  const out = [], limit = opts.limit || 20, min = opts.min || 60, span = Math.log2(1.09); // (8% slower one way is 8.7% faster the other)
+  const ring = songs.map((s, i) => ({ i, p: s.bpm > 0 ? ((Math.log2(s.bpm) % 1) + 1) % 1 : -1 })).filter((e) => e.p >= 0).sort((a, b) => a.p - b.p);
+  const n = ring.length;
+  for (let a = 0; a < n; a++) {
+    for (let k = 1; k < n; k++) {
+      const b = (a + k) % n;
+      let d = ring[b].p - ring[a].p;
+      if (d < 0) d += 1;
+      if (d > span) break;
+      const m = mashupScore(songs[ring[a].i], songs[ring[b].i], opts);
+      if (m && m.score >= min) out.push(m);
+    }
+  }
+  out.sort((a, b) => b.score - a.score || (b.words || 0) - (a.words || 0));
+  return out.slice(0, limit);
+}
+</script>
+
+<script type="text/plain" id="src-spotify">
+// ---- Spotify playlists (extra): which songs of a Spotify playlist are in your music folder. Plain text work, no
+// network: the app hands it Spotify's song details ({ name, artists: [names], duration (s), isrc }) and the library's
+// songs ({ title, artist, duration, isrc }).
+function spFold(s) {
+  return String(s || '').normalize('NFKD').replace(/[\u0300-\u036f]/g, '').toLowerCase()
+    .replace(/[\u2018\u2019\u00b4`]/g, "'").replace(/[\u201c\u201d]/g, '"').replace(/&/g, ' and ').replace(/\$/g, 's');
+}
+const SP_NOISE = /\b(\d{4} )?(remaster(ed)?|remix(ed)? version|radio edit|radio version|original mix|album version|single version|explicit( version)?|clean( version)?|mono|stereo|bonus track|deluxe( edition)?)( \d{4})?\b/g;
+// A title down to its core: nothing in brackets, no " - 2011 Remaster" or " - Radio Edit" ending, no "feat. …" or
+// "prod. …" tail, no punctuation. "Arrangement (ft Gonage) prod Childish Gambino" and "Arrangement (feat. Gonage)"
+// both become "arrangement".
+function spCoreTitle(t) {
+  let s = spFold(t);
+  s = s.replace(/\([^)]*\)|\[[^\]]*\]|\{[^}]*\}/g, ' ');
+  s = s.replace(/\s[-\u2013\u2014]\s.*$/, ' ');
+  s = s.replace(/(^|\s)(feat|ft|featuring|prod|produced by)\b\.?.*$/, ' ');
+  s = s.replace(SP_NOISE, ' ');
+  s = s.replace(/'/g, '').replace(/[^a-z0-9]+/g, ' ').trim();
+  return s || spFold(t).replace(/[^a-z0-9]+/g, ' ').trim(); // (a title that is all brackets keeps them)
+}
+// Artist names as a set of keys, each name split at commas, "&", "and", "x", "vs", "feat." and "with":
+// "Simon & Garfunkel" gives {simon, garfunkel} however it's written.
+function spArtists(a) {
+  const out = new Set();
+  for (const name of Array.isArray(a) ? a : [a]) {
+    for (const part of spFold(name).split(/,|;|\/|\band\b|\bx\b|\bvs\b\.?|\bfeat\b\.?|\bft\b\.?|\bfeaturing\b|\bwith\b/)) {
+      const k = part.replace(/^\s*the\s+/, '').replace(/[^a-z0-9]+/g, '');
+      if (k.length > 1) out.add(k);
+    }
+  }
+  return out;
+}
+const normIsrc = (s) => { const v = String(s || '').toUpperCase().replace(/[^A-Z0-9]/g, ''); return /^[A-Z]{2}[A-Z0-9]{3}\d{7}$/.test(v) ? v : ''; };
+// The library, indexed once: songs by title core, and by ISRC (from MP3, FLAC and AIFF tags).
+function spIndex(items) {
+  const byTitle = new Map(), byIsrc = new Map();
+  for (const it of items) {
+    const t = spCoreTitle(it.title);
+    if (t) { if (!byTitle.has(t)) byTitle.set(t, []); byTitle.get(t).push(it); }
+    const i = normIsrc(it.isrc);
+    if (i && !byIsrc.has(i)) byIsrc.set(i, it);
+  }
+  return { byTitle, byIsrc };
+}
+// The library song a Spotify song is, or null: { item, how, sure }. The same ISRC, or the same title with an artist in
+// common (and about the same length, when both lengths are known). A title alone counts only when one song has it
+// and its length matches to 3 seconds; with no length to check it's a "probably".
+function spFind(idx, tr) {
+  const i = normIsrc(tr.isrc);
+  if (i && idx.byIsrc.has(i)) return { item: idx.byIsrc.get(i), how: 'isrc', sure: true };
+  const c = idx.byTitle.get(spCoreTitle(tr.name)) || [];
+  if (!c.length) return null;
+  const want = spArtists(tr.artists || []);
+  const near = (it, tol) => !tr.duration || !it.duration || Math.abs(it.duration - tr.duration) <= tol;
+  const shared = (it) => { for (const a of spArtists(it.artist || '')) if (want.has(a)) return true; return false; };
+  const a = c.find((it) => shared(it) && near(it, 8));
+  if (a) return { item: a, how: 'title and artist', sure: true };
+  if (c.length === 1) {
+    const it = c[0], known = tr.duration && it.duration;
+    if (known && Math.abs(it.duration - tr.duration) <= 3) return { item: it, how: 'title and length', sure: true };
+    if (!known && !(it.artist && spArtists(it.artist).size)) return { item: it, how: 'title', sure: false };
+  }
+  return null;
+}
+// Where to look for a song you don't have (links to search those stores).
+function spShopLinks(tr) {
+  const q = encodeURIComponent(`${(tr.artists || [])[0] || ''} ${spCoreTitle(tr.name) || tr.name}`.trim());
+  return [['Bandcamp', `https://bandcamp.com/search?q=${q}&item_type=t`], ['Beatport', `https://www.beatport.com/search?q=${q}`], ['Amazon', `https://www.amazon.com/s?k=${q}&i=digital-music`]];
+}
+</script>
+
 <script type="text/plain" id="src-worker">
-// Track analysis: waveform data and tempo (BPM + where the first beat lands).
+// Track analysis: waveform data and tempo (BPM + where the first beat lands), and the song's shape for matching (key,
+// energy, sections). `lite` (for Analyze all) skips the waveform; `vocals` is a split song's vocals part; `acap` says
+// the song is an acapella, so without a vocals part the song itself is the voice.
 self.onmessage = (e) => {
-  const { id, mono, sr } = e.data;
+  const { id, mono, sr, lite, vocals, grid, acap } = e.data;
+  const voice = vocals || (acap ? mono : null), voiceIsMix = !vocals && !!acap;
   try {
+    if (grid) { // where the vocals are, on a song whose bars are known already
+      const L = voiceLevels(vocals, sr);
+      self.postMessage({ id, ok: true, vocals: vocalsOf(vocals, sr, grid.bar0, grid.barLen, grid.bars, L), voiceAt: voiceStartOf(vocals, sr, grid.bar0, grid.barLen / 4, L) });
+      return;
+    }
+    if (lite) { // tempo and song shape, no waveform (Analyze all)
+      const t = tempo(mono, sr);
+      let match = null;
+      try { match = songShape(mono, sr, t, voice, voiceIsMix); } catch (err) { match = null; }
+      self.postMessage({ id, ok: true, duration: mono.length / sr, bpm: t.bpm, firstBeat: t.firstBeat, confidence: t.confidence, match });
+      return;
+    }
     const r = analyze(mono, sr);
+    try { r.match = songShape(mono, sr, r, voice, voiceIsMix); } catch (err) { r.match = null; }
     self.postMessage(Object.assign({ id, ok: true }, r), [r.peak.buffer, r.low.buffer, r.high.buffer, r.ovPeak.buffer, r.ovLow.buffer, r.ovHigh.buffer]);
   } catch (err) {
     self.postMessage({ id, ok: false, error: String(err && err.message || err) });
@@ -1990,7 +2410,7 @@ function analyze(x, sr) {
     ovPeak[o] = p; ovLow[o] = pl; ovHigh[o] = ph;
   }
   const t = tempo(x, sr);
-  return { duration: n / sr, colRate: sr / W, peak, low, high, ovPeak, ovLow, ovHigh, bpm: t.bpm, firstBeat: t.firstBeat, confidence: t.confidence };
+  return { duration: n / sr, colRate: sr / W, peak, low, high, ovPeak, ovLow, ovHigh, bpm: t.bpm, firstBeat: t.firstBeat, confidence: t.confidence, onsetRate: t.onsetRate };
 }
 
 function percentile(a, q) {
@@ -2004,7 +2424,7 @@ function percentile(a, q) {
 function tempo(x, sr) {
   const D = Math.max(1, Math.round(sr / 11025)), fs = sr / D, H = 128, hop = H / fs;
   const m = Math.floor(x.length / D), frames = Math.min(Math.floor(m / H), Math.floor(240 / hop));
-  if (frames < 300) return { bpm: null, firstBeat: 0, confidence: 0 };
+  if (frames < 300) return { bpm: null, firstBeat: 0, confidence: 0, onsetRate: 0 };
   const aL = Math.exp(-2 * Math.PI * 150 / fs), aH = Math.exp(-2 * Math.PI * 1500 / fs);
   const eL = new Float32Array(frames), eH = new Float32Array(frames);
   let l1 = 0, l2 = 0, h1 = 0, idx = 0;
@@ -2038,6 +2458,11 @@ function tempo(x, sr) {
     o2[f] = v > 0 ? v : 0;
   }
   on = o2;
+  // how busy the drums are: hits a second (clear jumps in loudness, at least 60 ms apart)
+  let hits = 0, lastHit = -1e9;
+  const gap = Math.round(0.06 / hop);
+  for (let f = 1; f < frames - 1; f++) if (on[f] > 0.25 && on[f] > on[f - 1] && on[f] >= on[f + 1] && f - lastHit >= gap) { hits++; lastHit = f; }
+  const onsetRate = hits / (frames * hop);
   const score = (bpm) => {
     const P = 60 / (bpm * hop);
     let best = -1, bestPh = 0;
@@ -2081,7 +2506,309 @@ function tempo(x, sr) {
   while (firstBeat - beatSec >= 0) firstBeat -= beatSec;
   all.sort((a, b) => a - b);
   const median = all[Math.floor(all.length / 2)] || 1e-9;
-  return { bpm, firstBeat, confidence: Math.min(1, (top.w / median - 1) / 3) };
+  return { bpm, firstBeat, confidence: Math.min(1, (top.w / median - 1) / 3), onsetRate };
+}
+
+// ---- song shape (step 7): key, energy, bars and sections, and where the vocals are, for matching songs.
+// Plain signal maths, no AI: a chromagram for the key, loudness and drums for the energy, the beat grid for bars and
+// 8-bar phrases, and energy changes between phrases for the sections.
+const KEY_NAMES = ['C', 'C♯', 'D', 'E♭', 'E', 'F', 'F♯', 'G', 'A♭', 'A', 'B♭', 'B'];
+// Key profiles (how often each note of the scale turns up in music in that key): Temperley's, from the Kostka-Payne
+// corpus of tonal music.
+const PROF_MAJ = [0.748, 0.060, 0.488, 0.082, 0.670, 0.460, 0.096, 0.715, 0.104, 0.366, 0.057, 0.400];
+const PROF_MIN = [0.712, 0.084, 0.474, 0.618, 0.049, 0.460, 0.105, 0.747, 0.404, 0.067, 0.133, 0.330];
+
+// A key as a number 0-23: 0-11 major (C..B), 12-23 minor (Cm..Bm). Camelot: majors are "B", minors "A"; neighbours on
+// the wheel are a fifth apart, and a key and its relative minor or major share a number.
+function camelot(k) {
+  if (k == null || k < 0) return null;
+  const minor = k >= 12, pc = k % 12, major = minor ? (pc + 3) % 12 : pc;
+  return ((major * 7 + 7) % 12 + 1) + (minor ? 'A' : 'B');
+}
+const keyName = (k) => (k == null || k < 0 ? '' : KEY_NAMES[k % 12] + (k >= 12 ? ' minor' : ' major'));
+
+// ---- small signal tools
+function biquad(type, f0, fs, q, gainDb) { // RBJ cookbook coefficients
+  const w = 2 * Math.PI * f0 / fs, cw = Math.cos(w), sw = Math.sin(w), al = sw / (2 * q), A = Math.pow(10, (gainDb || 0) / 40);
+  let b0, b1, b2, a0, a1, a2;
+  if (type === 'lp') { b0 = (1 - cw) / 2; b1 = 1 - cw; b2 = b0; a0 = 1 + al; a1 = -2 * cw; a2 = 1 - al; }
+  else if (type === 'hp') { b0 = (1 + cw) / 2; b1 = -(1 + cw); b2 = b0; a0 = 1 + al; a1 = -2 * cw; a2 = 1 - al; }
+  else { // high shelf
+    const s = 2 * Math.sqrt(A) * al;
+    b0 = A * ((A + 1) + (A - 1) * cw + s); b1 = -2 * A * ((A - 1) + (A + 1) * cw); b2 = A * ((A + 1) + (A - 1) * cw - s);
+    a0 = (A + 1) - (A - 1) * cw + s; a1 = 2 * ((A - 1) - (A + 1) * cw); a2 = (A + 1) - (A - 1) * cw - s;
+  }
+  return [b0 / a0, b1 / a0, b2 / a0, a1 / a0, a2 / a0];
+}
+function filt(x, c) {
+  const y = new Float32Array(x.length), [b0, b1, b2, a1, a2] = c;
+  let x1 = 0, x2 = 0, y1 = 0, y2 = 0;
+  for (let i = 0; i < x.length; i++) { const v = x[i], o = b0 * v + b1 * x1 + b2 * x2 - a1 * y1 - a2 * y2; x2 = x1; x1 = v; y2 = y1; y1 = o; y[i] = o; }
+  return y;
+}
+// To about `target` samples a second: a 4th-order low-pass, then every D-th sample.
+function decimate(x, sr, target) {
+  const D = Math.max(1, Math.floor(sr / target));
+  if (D === 1) return { y: x, fs: sr };
+  const fc = 0.42 * sr / D;
+  const z = filt(filt(x, biquad('lp', fc, sr, 0.5412)), biquad('lp', fc, sr, 1.3066));
+  const y = new Float32Array(Math.floor(z.length / D));
+  for (let i = 0; i < y.length; i++) y[i] = z[i * D];
+  return { y, fs: sr / D };
+}
+function makeFFT(n) { // in-place radix-2 complex FFT
+  const lev = Math.log2(n) | 0, cos = new Float64Array(n / 2), sin = new Float64Array(n / 2), rev = new Uint32Array(n);
+  for (let i = 0; i < n / 2; i++) { cos[i] = Math.cos(2 * Math.PI * i / n); sin[i] = Math.sin(2 * Math.PI * i / n); }
+  for (let i = 0; i < n; i++) { let r = 0; for (let b = 0, v = i; b < lev; b++, v >>= 1) r = (r << 1) | (v & 1); rev[i] = r; }
+  return (re, im) => {
+    for (let i = 0; i < n; i++) { const j = rev[i]; if (j > i) { let t = re[i]; re[i] = re[j]; re[j] = t; t = im[i]; im[i] = im[j]; im[j] = t; } }
+    for (let size = 2; size <= n; size <<= 1) {
+      const half = size >> 1, step = n / size;
+      for (let i = 0; i < n; i += size) {
+        for (let j = i, k = 0; j < i + half; j++, k += step) {
+          const l = j + half, tr = re[l] * cos[k] + im[l] * sin[k], ti = -re[l] * sin[k] + im[l] * cos[k];
+          re[l] = re[j] - tr; im[l] = im[j] - ti; re[j] += tr; im[j] += ti;
+        }
+      }
+    }
+  };
+}
+
+// ---- the key: spectral peaks between 80 Hz and 2.1 kHz, folded into the 12 notes (after finding how far the song is
+// tuned from A = 440 Hz), compared with the 24 key profiles. Also returns the notes heard in each frame, for chord changes.
+function keyOf(x, sr, tuneIn) { // (tuneIn: use this tuning, in semitones, instead of measuring it)
+  const { y, fs } = decimate(x, sr, 11025);
+  const N = 8192, hop = 4096, fft = makeFFT(N), win = new Float64Array(N);
+  for (let i = 0; i < N; i++) win[i] = 0.5 - 0.5 * Math.cos(2 * Math.PI * i / N);
+  const kLo = Math.ceil(80 * N / fs), kHi = Math.min(N / 2 - 2, Math.floor(2100 * N / fs));
+  const re = new Float64Array(N), im = new Float64Array(N), mag = new Float64Array(N / 2);
+  const frames = [], dev = new Float64Array(100);
+  for (let s = 0; s + N <= y.length; s += hop) {
+    for (let i = 0; i < N; i++) { re[i] = y[s + i] * win[i]; im[i] = 0; }
+    fft(re, im);
+    let mx = 0, e = 0;
+    for (let k = kLo - 1; k <= kHi + 1; k++) { const m = Math.sqrt(re[k] * re[k] + im[k] * im[k]); mag[k] = m; if (k >= kLo && k <= kHi) { e += m * m; if (m > mx) mx = m; } }
+    const pk = [];
+    if (mx > 0) {
+      const thr = mx * 0.03;
+      for (let k = kLo; k <= kHi; k++) {
+        const m = mag[k];
+        if (m <= thr || m < mag[k - 1] || m <= mag[k + 1]) continue;
+        const a = Math.log(mag[k - 1] + 1e-12), b = Math.log(m), c = Math.log(mag[k + 1] + 1e-12);
+        const den = a - 2 * b + c, d = den < 0 ? 0.5 * (a - c) / den : 0;
+        const midi = 69 + 12 * Math.log2(((k + d) * fs / N) / 440);
+        const w = Math.pow(m, 0.6);
+        pk.push(midi, w);
+        dev[(Math.round((midi - Math.round(midi)) * 100) + 150) % 100] += w;
+      }
+    }
+    frames.push({ t: (s + N / 2) / fs, e, pk });
+  }
+  if (!frames.length) return { key: -1, conf: 0, tune: 0, frames: [] };
+  // tuning: the deviation (in cents) most peaks share, from a smoothed histogram
+  let best = 0, bestW = -1;
+  for (let c = 0; c < 100; c++) { let w = 0; for (let j = -5; j <= 5; j++) w += dev[(c + j + 100) % 100] * (6 - Math.abs(j)); if (w > bestW) { bestW = w; best = c; } }
+  const tune = tuneIn != null ? tuneIn : (best - 50) / 100; // in semitones, -0.5..0.5 (index 50 is in tune)
+  const es = frames.map((f) => f.e).sort((a, b) => a - b), eMed = es[es.length >> 1] || 1e-12;
+  const total = new Float64Array(12);
+  for (const f of frames) {
+    const c = new Float64Array(12);
+    let sum = 0;
+    for (let i = 0; i < f.pk.length; i += 2) {
+      const p = f.pk[i] - tune, r = Math.round(p), w = f.pk[i + 1] * Math.pow(Math.cos(Math.PI * (p - r)), 2);
+      c[((r % 12) + 12) % 12] += w; sum += w;
+    }
+    f.chroma = c;
+    if (sum <= 0) continue;
+    const fw = Math.min(1, f.e / (eMed * 0.25)); // quiet frames count less
+    for (let j = 0; j < 12; j++) total[j] += fw * c[j] / sum;
+  }
+  const corr = (prof, root) => {
+    let mx = 0, mp = 0;
+    for (let j = 0; j < 12; j++) { mx += total[j]; mp += prof[j]; }
+    mx /= 12; mp /= 12;
+    let sxy = 0, sxx = 0, syy = 0;
+    for (let j = 0; j < 12; j++) { const a = total[(j + root) % 12] - mx, b = prof[j] - mp; sxy += a * b; sxx += a * a; syy += b * b; }
+    return sxx > 0 && syy > 0 ? sxy / Math.sqrt(sxx * syy) : 0;
+  };
+  const scores = [];
+  for (let k = 0; k < 24; k++) scores.push(corr(k < 12 ? PROF_MAJ : PROF_MIN, k % 12));
+  const order = scores.map((s, k) => k).sort((a, b) => scores[b] - scores[a]);
+  const k1 = order[0], r1 = scores[k1], r2 = scores[order[1]];
+  const conf = Math.max(0, Math.min(1, (r1 - 0.4) / 0.4)) * Math.max(0, Math.min(1, (r1 - r2) / 0.06 + 0.3));
+  return { key: r1 > 0.2 ? k1 : -1, conf: Math.round(conf * 100) / 100, tune: Math.round(tune * 100), scores, frames, chroma: Array.from(total) };
+}
+
+// ---- loudness (like ITU-R BS.1770: K-weighting, 400 ms blocks, gating), in LUFS for a mono mix
+function loudnessOf(x, sr) {
+  const y = filt(filt(x, biquad('shelf', 1681.97, sr, 0.7072, 4)), biquad('hp', 38.135, sr, 0.5003));
+  const B = Math.round(0.4 * sr), H = Math.round(0.1 * sr), ms = [];
+  const cs = new Float64Array(y.length + 1);
+  for (let i = 0; i < y.length; i++) cs[i + 1] = cs[i] + y[i] * y[i];
+  for (let s = 0; s + B <= y.length; s += H) ms.push((cs[s + B] - cs[s]) / B);
+  const lu = (m) => -0.691 + 10 * Math.log10(m + 1e-20);
+  const abs = ms.filter((m) => lu(m) > -70);
+  if (!abs.length) return -70;
+  const rel = lu(abs.reduce((a, b) => a + b, 0) / abs.length) - 10;
+  const g = abs.filter((m) => lu(m) > rel);
+  return Math.round(lu(g.reduce((a, b) => a + b, 0) / Math.max(1, g.length)) * 10) / 10;
+}
+
+// ---- energy 1-10 from how loud the song is, how busy its drums are, how bright it sounds, and its tempo
+function energyOf(x, sr, bpm, onsetRate) {
+  const lufs = loudnessOf(x, sr);
+  // brightness: the share of the sound above 2 kHz
+  const hp = filt(filt(x, biquad('hp', 2000, sr, 0.7071)), biquad('hp', 2000, sr, 0.7071));
+  let all = 0, hi = 0;
+  for (let i = 0; i < x.length; i += 2) { all += x[i] * x[i]; hi += hp[i] * hp[i]; }
+  const bright = all > 0 ? hi / all : 0;
+  const L = clamp01((lufs + 20) / 14), D = clamp01(((onsetRate || 0) - 1) / 7), Br = clamp01((bright - 0.01) / 0.14), T = clamp01(((bpm || 100) - 70) / 80);
+  const s = 0.45 * L + 0.3 * D + 0.15 * Br + 0.1 * T;
+  return { energy: Math.max(1, Math.min(10, 1 + Math.round(9 * s))), lufs, bright: Math.round(bright * 1000) / 1000, onsetRate: Math.round((onsetRate || 0) * 10) / 10 };
+}
+function clamp01(v) { return v < 0 ? 0 : v > 1 ? 1 : v; }
+
+// ---- bars, phrases and sections, from the beat grid
+// beats: the song's tempo and first beat. Bars start on the beat (of the first four) where the chords change most;
+// phrases are 8 bars, starting on the bar (of the first eight) where the sound changes most. Each 8-bar block is
+// low, mid or high energy; runs of the same kind make sections: Intro, Main, Peak, Break, Outro.
+function shapeOf(x, sr, bpm, firstBeat, keyFrames) {
+  const dur = x.length / sr;
+  if (!bpm || dur < 20) return null;
+  const beat = 60 / bpm, nBeats = Math.floor((dur - firstBeat) / beat);
+  if (nBeats < 32) return null;
+  const { y, fs } = decimate(x, sr, 5512);
+  const bass = filt(filt(y, biquad('lp', 150, fs, 0.7071)), biquad('lp', 150, fs, 0.7071));
+  const rmsAt = (sig, t0, t1) => { const a = Math.max(0, Math.floor(t0 * fs)), b = Math.min(sig.length, Math.floor(t1 * fs)); let s = 0; for (let i = a; i < b; i++) s += sig[i] * sig[i]; return b > a ? Math.sqrt(s / (b - a)) : 0; };
+  const db = (v) => 20 * Math.log10(v + 1e-9);
+  const beatT = (k) => firstBeat + k * beat;
+  // chroma per beat (from the key frames, which are about 0.37 s apart) and chord change at each beat
+  const chromaAt = (t0, t1) => {
+    const c = new Float64Array(12);
+    for (const f of keyFrames || []) if (f.t >= t0 && f.t < t1 && f.chroma) for (let j = 0; j < 12; j++) c[j] += f.chroma[j];
+    return c;
+  };
+  const cosDist = (a, b) => { let ab = 0, aa = 0, bb = 0; for (let j = 0; j < 12; j++) { ab += a[j] * b[j]; aa += a[j] * a[j]; bb += b[j] * b[j]; } return aa > 0 && bb > 0 ? 1 - ab / Math.sqrt(aa * bb) : 0; };
+  const harm = new Float64Array(nBeats), bassB = new Float64Array(nBeats);
+  let prevC = null;
+  for (let k = 0; k < nBeats; k++) {
+    const c = chromaAt(beatT(k) - beat, beatT(k) + beat); // two beats around it (the frames are coarse)
+    harm[k] = prevC ? cosDist(prevC, chromaAt(beatT(k), beatT(k) + 2 * beat)) : 0;
+    prevC = c;
+    bassB[k] = rmsAt(bass, beatT(k), beatT(k) + beat * 0.5);
+  }
+  // downbeat: which of the first four beats starts the bars
+  let down = 0, downS = -1;
+  for (let o = 0; o < 4; o++) {
+    let s = 0, n = 0;
+    for (let k = o; k < nBeats; k += 4) { s += harm[k] + 0.15 * Math.max(0, db(bassB[k]) - db(bassB[Math.max(0, k - 1)])) / 10; n++; }
+    s /= n || 1;
+    if (s > downS + 1e-9) { downS = s; down = o; }
+  }
+  const bar0 = firstBeat + down * beat, barLen = 4 * beat, nBars = Math.floor((dur - bar0) / barLen);
+  if (nBars < 8) return null;
+  const barE = new Float64Array(nBars), barBass = new Float64Array(nBars), barC = [];
+  for (let m = 0; m < nBars; m++) {
+    const t0 = bar0 + m * barLen, t1 = t0 + barLen;
+    barE[m] = db(rmsAt(y, t0, t1)); barBass[m] = db(rmsAt(bass, t0, t1)); barC.push(chromaAt(t0, t1));
+  }
+  // phrases: which of the first eight bars starts the 8-bar phrases (where the sound changes most)
+  const nov = new Float64Array(nBars);
+  for (let m = 1; m < nBars; m++) nov[m] = Math.abs(barE[m] - barE[m - 1]) + 0.5 * Math.abs(barBass[m] - barBass[m - 1]) + 4 * cosDist(barC[m - 1], barC[m]);
+  let phase = 0, phaseS = -1, meanNov = 0;
+  for (let m = 1; m < nBars; m++) meanNov += nov[m];
+  meanNov /= Math.max(1, nBars - 1);
+  for (let q = 0; q < 8; q++) {
+    let s = 0, n = 0;
+    for (let m = q === 0 ? 8 : q; m < nBars; m += 8) { s += nov[m]; n++; }
+    s /= n || 1;
+    if (s > phaseS + 1e-9) { phaseS = s; phase = q; }
+  }
+  if (phaseS < meanNov * 1.2) phase = 0; // no clear phrase changes: count from the first bar
+  // 8-bar blocks, labelled by energy against the song's own levels
+  const blocks = [];
+  if (phase > 0) blocks.push([0, phase]);
+  for (let m = phase; m < nBars; m += 8) blocks.push([m, Math.min(nBars, m + 8)]);
+  const mean = (a, i0, i1) => { let s = 0; for (let i = i0; i < i1; i++) s += a[i]; return s / Math.max(1, i1 - i0); };
+  const bE = blocks.map(([a, b]) => mean(barE, a, b)), bB = blocks.map(([a, b]) => mean(barBass, a, b));
+  const sorted = (a) => a.slice().sort((p, q) => p - q), pct = (a, q) => sorted(a)[Math.min(a.length - 1, Math.floor(q * a.length))];
+  const eMed = pct(bE, 0.5), eHi = pct(bE, 0.8), bMed = pct(bB, 0.5);
+  const kindOf = (i) => (bE[i] < eMed - 4 || bB[i] < bMed - 9 ? 'low' : bE[i] >= eHi - 0.75 && bB[i] >= bMed - 3 ? 'high' : 'mid');
+  const raw = [];
+  blocks.forEach(([a, b], i) => { const k = kindOf(i); if (raw.length && raw[raw.length - 1].k === k) raw[raw.length - 1].b = b; else raw.push({ k, a, b }); });
+  const sections = raw.map((r, i) => {
+    let kind = r.k === 'high' ? 'Peak' : r.k === 'low' ? 'Break' : 'Main';
+    if (i === 0 && r.k !== 'high' && raw.length > 1) kind = 'Intro';
+    else if (i === raw.length - 1 && r.k !== 'high' && raw.length > 1) kind = 'Outro';
+    return { kind, a: r.a, b: r.b, t0: round2(bar0 + r.a * barLen), t1: round2(Math.min(dur, bar0 + r.b * barLen)), db: Math.round(mean(barE, r.a, r.b) * 10) / 10 };
+  });
+  // where to mix: the next song comes in from its first bar; this one goes out at its outro, or 32 bars from the end
+  const intro = sections[0].kind === 'Intro' ? sections[0].b - sections[0].a : 0;
+  const last = sections[sections.length - 1];
+  let outBar = last.kind === 'Outro' && last.b - last.a >= 8 ? last.a : Math.max(phase, nBars - 32 - ((nBars - 32 - phase) % 8 + 8) % 8);
+  if (outBar < 0 || outBar >= nBars) outBar = Math.max(0, nBars - 16);
+  return {
+    bar0: round2(bar0), barLen: Math.round(barLen * 10000) / 10000, bars: nBars, phase, down,
+    sections, introBars: intro, outBar, outBars: nBars - outBar,
+    barDb: Array.from(barE, (v) => Math.round(v)), // (rounded: kept with the song)
+    harmonicChange: Math.round(downS * 1000) / 1000
+  };
+}
+function round2(v) { return Math.round(v * 100) / 100; }
+
+// ---- where the vocals are: from a split song's vocals part (or an acapella), which bars have a voice in them
+// The voice's level every 50 ms, and the level that counts as a voice (30 dB under its loud parts).
+function voiceLevels(v, sr) {
+  const { y, fs } = decimate(v, sr, 5512);
+  const F = Math.round(0.05 * fs), n = Math.floor(y.length / F), rms = new Float32Array(n);
+  for (let i = 0; i < n; i++) { let s = 0; for (let j = i * F; j < (i + 1) * F; j++) s += y[j] * y[j]; rms[i] = Math.sqrt(s / F); }
+  const srt = Float32Array.from(rms).sort(), peak = srt[Math.floor(n * 0.98)] || 0;
+  return { rms, step: F / fs, thr: Math.max(peak * Math.pow(10, -30 / 20), 3e-4) };
+}
+function vocalsOf(v, sr, bar0, barLen, nBars, L) {
+  const { rms, step, thr } = L || voiceLevels(v, sr), n = rms.length;
+  let bits = '';
+  for (let m = 0; m < nBars; m++) {
+    const a = Math.floor((bar0 + m * barLen) / step), b = Math.floor((bar0 + (m + 1) * barLen) / step);
+    let on = 0, c = 0;
+    for (let i = Math.max(0, a); i < Math.min(n, b); i++) { c++; if (rms[i] >= thr) on++; }
+    bits += c && on / c > 0.2 ? '1' : '0';
+  }
+  return bits; // one character a bar: 1 = a voice, 0 = none
+}
+// When the singing starts, on the nearest beat (seconds): where an acapella waits, so its first words land on the beat
+// it's started on. (Its beats are sure; which beat starts a bar is less sure in a song that's only a voice.)
+function voiceStartOf(v, sr, bar0, beatLen, L) {
+  const { rms, step, thr } = L || voiceLevels(v, sr);
+  for (let i = 0; i + 2 < rms.length; i++) {
+    if (rms[i] < thr || rms[i + 1] < thr || rms[i + 2] < thr) continue; // (a voice, not a click)
+    const k = Math.round((i * step - bar0) / beatLen);
+    return Math.max(0, Math.round((bar0 + k * beatLen) * 1000) / 1000);
+  }
+  return null;
+}
+
+// Everything for matching, from a song's mono mix and its vocals part, if it's split. For an acapella that isn't split
+// (vocalsIsMix), the song itself is the voice: its vocals map comes from the mix.
+function songShape(x, sr, t, vocals, vocalsIsMix) {
+  const k = keyOf(x, sr);
+  const e = energyOf(x, sr, t.bpm, t.onsetRate);
+  const s = shapeOf(x, sr, t.bpm, t.firstBeat, k.frames);
+  const out = { v: 2, bpm: t.bpm, firstBeat: t.firstBeat, key: k.key, keyConf: k.conf, camelot: camelot(k.key), tune: k.tune, energy: e.energy, lufs: e.lufs, bright: e.bright, onsetRate: e.onsetRate, shape: s };
+  if (vocals && s) {
+    const L = voiceLevels(vocals, sr);
+    out.vocals = vocalsOf(vocals, sr, s.bar0, s.barLen, s.bars, L);
+    out.voiceAt = voiceStartOf(vocals, sr, s.bar0, s.barLen / 4, L);
+  }
+  if (vocals && !vocalsIsMix) out.vocalShare = shareOf(vocals, x);
+  return out;
+}
+// How much of the song its vocals part holds (its share of the sound's energy): nearly all of it for an acapella.
+function shareOf(v, x) {
+  const n = Math.min(v.length, x.length);
+  let ev = 0, ex = 0;
+  for (let i = 0; i < n; i++) { ev += v[i] * v[i]; ex += x[i] * x[i]; }
+  return ex > 0 ? Math.round(Math.min(1.5, ev / ex) * 100) / 100 : null;
 }
 </script>
 
@@ -2180,7 +2907,7 @@ function tempo(x, sr) {
       <div class="lyrlines" id="lyrLines${n}"></div>
     </div>
     <div class="help">Pads: <b>HOT CUE</b> sets and plays cue points (SHIFT + pad deletes), <b>BEAT LOOP</b> loops, <b>BEAT JUMP</b> jumps, <b>SAMPLER</b> plays ${n === 1 ? 'drum rows 1–8 from the beat maker' : 'soundboard pads R1–R8 from the beat maker'}.
-      <b>KEYBOARD</b> (SHIFT + HOT CUE) switches the parts of a split song: pads 1–4 vocals, drums, bass, melody (SHIFT + pad: only that part), 5 acapella, 6 instrumental, 7 drums + bass, 8 all.
+      <b>KEYBOARD</b> (press SHIFT + HOT CUE once, then let go of SHIFT) switches the parts of a split song: tap pads 1–4 to switch vocals, drums, bass and melody on or off (hold SHIFT on a pad for only that part), 5 acapella, 6 instrumental, 7 drums + bass, 8 all.
       Touch the top of the jog wheel to scratch; turn the edge to nudge. <b>KEY</b> keeps the key when you change the tempo.
       <b>LYRICS</b>: click a word to jump there, drag across words to loop them; <kbd>Y</kbd> opens the big view.</div>`;
   }
@@ -2188,7 +2915,7 @@ function tempo(x, sr) {
   $('deck2').innerHTML = deckHTML(2);
 
   // ---------- settings
-  const settings = Object.assign({ outputId: 'default', tempoRange: 0.10, tempoFlip: false, vinyl: true, hpMix: 0.25, masterVol: 0.9, keylock: [true, true], cleanVocals: true, timeWords: true, lyricsOnline: true },
+  const settings = Object.assign({ outputId: 'default', tempoRange: 0.10, tempoFlip: false, vinyl: true, hpMix: 0.25, masterVol: 0.9, keylock: [true, true], cleanVocals: true, timeWords: true, lyricsOnline: true, blendBars: 16, nameOrder: 'artist-title' },
     safeJSON(localStorage.getItem('fudprn.settings')));
   if (!Array.isArray(settings.keylock)) settings.keylock = [true, true];
   function saveSettings() { try { localStorage.setItem('fudprn.settings', JSON.stringify(settings)); } catch (e) { /* ignore */ } }
@@ -3034,6 +3761,7 @@ function tempo(x, sr) {
   function play(d) {
     if (!d.track || d.loading) return;
     if (d.sync) alignPhase(d);
+    if (!d.playing) d.playSince = performance.now();
     d.playing = true; post(d, { type: 'play' }); refreshDeck(d);
   }
   function pause(d) { d.playing = false; post(d, { type: 'pause' }); refreshDeck(d); }
@@ -3340,9 +4068,9 @@ function tempo(x, sr) {
   let jobId = 0;
   const jobs = new Map();
   worker.onmessage = (e) => { const j = jobs.get(e.data.id); if (j) { jobs.delete(e.data.id); j(e.data); } };
-  const analyze = (mono, sr) => new Promise((res) => { const id = ++jobId; jobs.set(id, res); worker.postMessage({ id, mono, sr }, [mono.buffer]); });
+  const analyze = (mono, sr, acap) => new Promise((res) => { const id = ++jobId; jobs.set(id, res); worker.postMessage({ id, mono, sr, acap: !!acap }, [mono.buffer]); });
 
-  async function loadTrack(d, item, force) {
+  async function loadTrack(d, item, force, opts) {
     if (!item || d.loading) return;
     if (d.track === item) { toast(`That song is already on deck ${d.id}.`, 2000); return; }
     if (d.playing && !force) { toast(`Deck ${d.id} is playing. Press LOAD again (or hold Shift) to replace the song.`); return 'blocked'; }
@@ -3366,10 +4094,10 @@ function tempo(x, sr) {
       toast(AIFF_RE.test(item.name) ? `Couldn't play "${item.name}": ${e.message}.` : `Couldn't play "${item.name}". Chrome can't decode this file type.`);
       return;
     }
-    return installBuffer(d, item, buf, `${item.path}|${file.size}|${file.lastModified}`);
+    return installBuffer(d, item, buf, `${item.path}|${file.size}|${file.lastModified}`, opts);
   }
 
-  async function installBuffer(d, item, buf, key) {
+  async function installBuffer(d, item, buf, key, opts) {
     if (d.playing) pause(d);
     const L = buf.getChannelData(0).slice();
     const R = (buf.numberOfChannels > 1 ? buf.getChannelData(1) : buf.getChannelData(0)).slice();
@@ -3380,7 +4108,8 @@ function tempo(x, sr) {
     Object.assign(d, { track: item, key, duration: buf.duration, pos: 0, v: 0, reportT: now(), playing: false,
       cue: 0, hot: Array(8).fill(null), loop: { on: false, in: null, out: null }, loopBeats: null,
       bpm: null, firstBeat: 0, an: null, cuePreview: false, hotPreview: -1, playLatch: false, scratching: false, bend: 0, phaseAdj: 0,
-      parts: { ready: false, loading: false, on: [true, true, true, true] } });
+      parts: { ready: false, loading: false, on: opts && opts.parts ? opts.parts.map(Boolean) : [true, true, true, true] }, vocMono: null });
+    if (item.match && item.match.v === MATCH_V && item.match.bpm) { d.bpm = item.match.bpm; d.firstBeat = item.match.firstBeat || 0; } // (measured before: the BPM is known right away)
     updateTempo(d);
     d.loading = false;
     { const k = String(key).split('|'), size = +k[k.length - 2] || 0; loadParts(d, item, size); loadLyrics(d, item, size); }
@@ -3392,7 +4121,8 @@ function tempo(x, sr) {
     renderList();
     sendLed(0x9F, d.id - 1, 0x7F, true); // jog ring "track loaded" animation
     d.overviewDirty = true;
-    const r = await analyze(mono, d.sr);
+    matchChanged(true);
+    const r = await analyze(mono, d.sr, acapOf(item));
     if (d.key !== key) return; // another song was loaded meanwhile
     if (r.ok) {
       d.an = r;
@@ -3400,9 +4130,7 @@ function tempo(x, sr) {
       updateTempo(d); // a deck synced to this one follows the new BPM right away
       if (!saved || !saved.cue) { if (r.bpm && Math.abs(posNow(d)) < 0.001 && !d.playing) { d.cue = r.firstBeat; seek(d, d.cue); } }
       item.bpm = r.bpm; item.duration = r.duration;
-      const cached = (await DB.get('tracks', key)) || {};
-      DB.set('tracks', key, Object.assign(cached, { title: item.title, artist: item.artist, album: item.album || '', bpm: r.bpm, firstBeat: r.firstBeat, duration: r.duration }));
-      renderList();
+      await deckMeasured(d, item, key, r); // (saves the BPM and the match measurements with the song)
     }
     d.overviewDirty = true;
     updateTempo(d);
@@ -3500,6 +4228,7 @@ function tempo(x, sr) {
       g.fillStyle = d.loop.on ? 'rgba(63,212,138,0.28)' : 'rgba(63,212,138,0.12)';
       g.fillRect((d.loop.in / d.duration) * W, 0, Math.max(2, ((d.loop.out - d.loop.in) / d.duration) * W), H);
     }
+    drawBlendOverview(d, g, W, H);
     d.hot.forEach((h, i) => { if (h != null) { g.fillStyle = HOT_COLORS[i]; g.fillRect((h / d.duration) * W - 1, 0, 2, H); } });
     g.fillStyle = '#ff8a3d'; g.fillRect((d.cue / d.duration) * W - 1, 0, 3, H * 0.35);
     g.fillStyle = '#fff'; g.fillRect(xp - 1, 0, 2, H);
@@ -3547,6 +4276,7 @@ function tempo(x, sr) {
     } else {
       g.fillStyle = '#9aa0aa'; g.font = `${13 * dpr}px system-ui`; g.fillText('Reading the waveform and BPM…', 28 * dpr, mid + 4 * dpr);
     }
+    drawBlendZoom(d, g, tx, W, H, dpr);
     g.fillStyle = 'rgba(0,0,0,0.28)'; g.fillRect(0, 0, W / 2, H);
     d.hot.forEach((h, i) => {
       if (h == null) return;
@@ -3569,25 +4299,38 @@ function tempo(x, sr) {
   const peakOf = (an) => { an.getFloatTimeDomainData(vuBuf); let pk = 0; for (let i = 0; i < vuBuf.length; i++) { const a = Math.abs(vuBuf[i]); if (a > pk) pk = a; } return pk; };
   const levelOf = (pk) => clamp((20 * Math.log10(pk + 1e-6) + 48) / 48, 0, 1);
   let masterVu = 0, recPaint = 0;
-  function frame() {
-    for (const d of decks) {
-      drawZoom(d);
-      drawOverview(d);
-      const p = posNow(d);
-      lyrFrame(d, p);
-      $('elapsed' + d.id).textContent = fmt(p);
-      $('remain' + d.id).textContent = '-' + fmt((d.duration || 0) - p);
-      if (d.ch) {
-        d.vu = Math.max(levelOf(peakOf(d.ch.meter)), d.vu * 0.9);
-        $('meter' + d.id).style.height = (d.vu * 100).toFixed(1) + '%';
-        const t = performance.now();
-        if (!Beat.active && t - d.lastVu > 50) { d.lastVu = t; sendLed(0xB0 + d.id - 1, 0x02, Math.round(d.vu * 127)); }
-      }
+  // Each part of the screen update runs on its own: if one runs into a problem, the rest (and REC) keep going, and the
+  // problem is reported once.
+  function framePart(name, fn) {
+    try { if (window.FUD_FRAME_FAIL === name) throw new Error('a test problem'); fn(); } catch (e) { // (FUD_FRAME_FAIL: for tests)
+      frame.fails = frame.fails || new Set();
+      if (frame.fails.has(name)) return;
+      frame.fails.add(name);
+      console.error('screen update: ' + name, e);
+      toast(`Part of the screen (${name}) ran into a problem: ${(e && e.message) || e}. Everything else keeps going; tell Claude what this says.`, 12000);
     }
-    if (A.masterMeter) { masterVu = Math.max(levelOf(peakOf(A.masterMeter)), masterVu * 0.9); $('meterM').style.width = (masterVu * 100).toFixed(1) + '%'; }
-    if (Rec.on && performance.now() - recPaint > 250) { recPaint = performance.now(); paintRec(); }
-    bmFrame();
-    requestAnimationFrame(frame);
+  }
+  function frame() {
+    try {
+      for (const d of decks) {
+        framePart('waveforms', () => { drawZoom(d); drawOverview(d); });
+        const p = posNow(d);
+        framePart('lyrics', () => lyrFrame(d, p));
+        $('elapsed' + d.id).textContent = fmt(p);
+        $('remain' + d.id).textContent = '-' + fmt((d.duration || 0) - p);
+        if (d.ch) {
+          d.vu = Math.max(levelOf(peakOf(d.ch.meter)), d.vu * 0.9);
+          $('meter' + d.id).style.height = (d.vu * 100).toFixed(1) + '%';
+          const t = performance.now();
+          if (!Beat.active && t - d.lastVu > 50) { d.lastVu = t; sendLed(0xB0 + d.id - 1, 0x02, Math.round(d.vu * 127)); }
+        }
+      }
+      if (A.masterMeter) { masterVu = Math.max(levelOf(peakOf(A.masterMeter)), masterVu * 0.9); $('meterM').style.width = (masterVu * 100).toFixed(1) + '%'; }
+      if (Rec.on && performance.now() - recPaint > 250) { recPaint = performance.now(); paintRec(); }
+      if (performance.now() - (frame.mx || 0) > 200) { frame.mx = performance.now(); framePart('match', watchRef); }
+      framePart('countdown', cueFrame);
+      framePart('beat maker', bmFrame);
+    } finally { requestAnimationFrame(frame); }
   }
 
   // ---------- recording the mix
@@ -3677,6 +4420,8 @@ function tempo(x, sr) {
       Object.assign(Rec, { on: true, mode, writer, handle, bytes: 0, chain: Promise.resolve(), sr: A.ctx.sampleRate, where, name, err: null, started: performance.now(), inLibrary, rebuilt: false, last: null, parts: [], partBytes: 0, blobs: [] });
       A.recNode.port.postMessage('start');
       paintRec();
+      clearInterval(Rec.timer);
+      Rec.timer = setInterval(() => { if (Rec.on) paintRec(); else clearInterval(Rec.timer); }, 500); // (also when the screen isn't drawn)
     } catch (e) {
       recMessage('Recording could not start: ' + ((e && e.message) || e), true);
     } finally { Rec.opening = false; }
@@ -3732,7 +4477,7 @@ function tempo(x, sr) {
         downloadMix(Rec.url, Rec.name);
         Lib.items.push(makeItem(Rec.name, 'Mixes/' + Rec.name, { file }));
         refreshView();
-        toast(`Saved your mix (${fmtLong(secs)}). It downloaded as “${Rec.name}”.`, 10000);
+        toast(`Saved your mix (${fmtLong(secs)}). It downloaded as “${Rec.name}”. Not in your Downloads? Press “Download again” under REC.`, 10000);
       } else {
         if (Rec.err) throw Rec.err;
         await Rec.writer.write({ type: 'write', position: 0, data: wavHeader(Rec.bytes, Rec.sr) });
@@ -3814,12 +4559,35 @@ function tempo(x, sr) {
   const ROW_H = 30;
   const listEl = $('list'), spacer = $('spacer');
 
+  // The title and artist from a file name, for songs whose tags don't say: "Artist - Title.mp3", or "Title - Artist.mp3"
+  // with that setting (Names in the library). A track number in front ("01 - ", "01. ") is dropped. A title can have
+  // " - " in it ("Song - Radio Edit"), so with "Title - Artist" the artist is what follows the last one.
   function parseName(name) {
     let base = name.replace(/\.[^.]+$/, '').replace(/_/g, ' ').trim();
     base = base.replace(/^\d{1,3}[\s.\-]+(?=\S)/, '');
-    const k = base.indexOf(' - ');
-    return k > 0 ? { artist: base.slice(0, k).trim(), title: base.slice(k + 3).trim() } : { artist: '', title: base };
+    const back = settings.nameOrder === 'title-artist', k = back ? base.lastIndexOf(' - ') : base.indexOf(' - ');
+    if (k <= 0) return { artist: '', title: base };
+    const a = base.slice(0, k).trim(), b = base.slice(k + 3).trim();
+    return back ? { artist: b, title: a } : { artist: a, title: b };
   }
+  // The Names setting changed: songs whose tags don't give a title or artist take them from their file names again.
+  function applyNameOrder() {
+    for (const it of Lib.items) {
+      const p = parseName(it.name);
+      if (!it.tagTitle) it.title = p.title;
+      if (!it.tagArtist) it.artist = p.artist;
+    }
+    Lib.tagsV = (Lib.tagsV || 0) + 1; // (the Spotify matching indexes titles and artists again)
+    refreshView();
+    if (Sp.view === 'spotify') paintSp();
+    decks.forEach((d) => { if (d.track) $('artist' + d.id).textContent = d.track.artist ? `${d.track.title} · ${d.track.artist}` : d.track.title; });
+  }
+  $('nameOrder').value = settings.nameOrder === 'title-artist' ? 'title-artist' : 'artist-title';
+  $('nameOrder').addEventListener('change', (e) => {
+    settings.nameOrder = e.target.value; saveSettings();
+    applyNameOrder();
+    toast(settings.nameOrder === 'title-artist' ? 'File names now read as "Title - Artist" (for songs whose tags don\'t say).' : 'File names now read as "Artist - Title" (for songs whose tags don\'t say).', 5000);
+  });
 
   function makeItem(name, path, src) {
     const p = parseName(name);
@@ -3858,16 +4626,20 @@ function tempo(x, sr) {
   }
 
   function refreshView() {
-    const q = Lib.query.trim().toLowerCase();
+    const q = Lib.query.trim().toLowerCase(), was = Lib.view[Lib.sel];
     let v = q ? Lib.items.filter((it) => (it.title + ' ' + it.artist + ' ' + it.name).toLowerCase().includes(q)) : Lib.items.slice();
     const key = Lib.sort, dir = Lib.asc ? 1 : -1;
-    v.sort((a, b) => {
+    if (sortValue && sortValue[key]) { // (songs with no value yet sort last either way)
+      const val = new Map(v.map((it) => [it, sortValue[key](it)]));
+      v.sort((a, b) => { const x = val.get(a), y = val.get(b); return x < 0 || y < 0 ? (x < 0) - (y < 0) : (x - y) * dir; });
+    } else v.sort((a, b) => {
       const x = a[key], y = b[key];
       if (key === 'bpm' || key === 'duration') return ((x || 0) - (y || 0)) * dir;
       return String(x || '').localeCompare(String(y || ''), undefined, { sensitivity: 'base', numeric: true }) * dir;
     });
     Lib.view = v;
-    Lib.sel = clamp(Lib.sel, 0, Math.max(0, v.length - 1));
+    const at = was ? v.indexOf(was) : -1;
+    Lib.sel = at >= 0 ? at : clamp(Lib.sel, 0, Math.max(0, v.length - 1));
     $('libCount').textContent = `${Lib.items.length} song${Lib.items.length === 1 ? '' : 's'}` + (q ? ` · ${v.length} match` : '');
     document.querySelectorAll('.thead span').forEach((s) => s.classList.toggle('sorted', s.dataset.sort === Lib.sort));
     renderList();
@@ -3888,8 +4660,13 @@ function tempo(x, sr) {
       row.className = 'row' + (i === Lib.sel ? ' sel' : '');
       row.style.top = i * ROW_H + 'px';
       row.dataset.i = i;
-      const cells = [[it.title, 't'], [it.artist, ''], [it.bpm ? (Math.round(it.bpm * 10) / 10).toString() : '', 'num'], [it.duration ? fmt(it.duration).replace(/\.\d$/, '') : '', 'num']];
-      cells.forEach(([txt, cls]) => { const s = document.createElement('span'); s.textContent = txt; if (cls) s.className = cls; row.append(s); });
+      const kc = MX ? keyCell(it) : { text: '' }, en = it.match && it.match.v === MATCH_V ? it.match.energy : '';
+      const cells = [[it.title, 't'], [it.artist, ''], [it.bpm ? (Math.round(it.bpm * 10) / 10).toString() : '', 'num'], [kc.text, 'num' + (kc.unsure ? ' unsure' : ''), kc.title],
+        [en ? String(en) : '', 'num'], [it.duration ? fmt(it.duration).replace(/\.\d$/, '') : '', 'num']];
+      cells.forEach(([txt, cls, tip]) => { const s = document.createElement('span'); s.textContent = txt; if (cls) s.className = cls; if (tip) s.title = tip; row.append(s); });
+      { const mc = Mx ? matchCell(it) : null, s = document.createElement('span'); s.className = 'mcell';
+        if (mc) { const b = document.createElement('span'); b.className = 'mscore ' + mc.cls; b.textContent = mc.score; s.title = mc.title; s.append(b); }
+        row.append(s); }
       decks.forEach((d) => { if (d.track === it) { const bd = document.createElement('span'); bd.className = 'badge'; bd.textContent = d.id; bd.title = `On deck ${d.id}`; row.firstChild.append(bd); } });
       const ps = Split.status.get(it.path);
       if (ps || Split.have.has(it.path)) {
@@ -3925,7 +4702,7 @@ function tempo(x, sr) {
   listEl.addEventListener('pointerdown', (e) => { const r = e.target.closest('.row'); if (r) select(+r.dataset.i, false); });
   listEl.addEventListener('dblclick', (e) => { const r = e.target.closest('.row'); if (r) loadTrack(kbDeck, Lib.view[+r.dataset.i], e.shiftKey); });
   document.querySelectorAll('.thead span').forEach((s) => s.addEventListener('click', () => {
-    if (Lib.sort === s.dataset.sort) Lib.asc = !Lib.asc; else { Lib.sort = s.dataset.sort; Lib.asc = true; }
+    if (Lib.sort === s.dataset.sort) Lib.asc = !Lib.asc; else { Lib.sort = s.dataset.sort; Lib.asc = !(s.dataset.sort === 'match' || s.dataset.sort === 'energy'); } // (best matches first)
     refreshView();
   }));
   $('search').addEventListener('input', (e) => { Lib.query = e.target.value; Lib.sel = 0; refreshView(); listEl.scrollTop = 0; });
@@ -3948,7 +4725,7 @@ function tempo(x, sr) {
     const end = Math.min(b.length, 10 + size);
     if (flags & 0x40) { const ext = ver === 4 ? (((b[p] & 0x7F) << 21) | ((b[p + 1] & 0x7F) << 14) | ((b[p + 2] & 0x7F) << 7) | (b[p + 3] & 0x7F)) : ((b[p] << 24) | (b[p + 1] << 16) | (b[p + 2] << 8) | b[p + 3]) + 4; p += ext; }
     const out = {};
-    const want = ver === 2 ? { TT2: 'title', TP1: 'artist', TAL: 'album', TBP: 'bpm', TKE: 'key' } : { TIT2: 'title', TPE1: 'artist', TALB: 'album', TBPM: 'bpm', TKEY: 'key' };
+    const want = ver === 2 ? { TT2: 'title', TP1: 'artist', TAL: 'album', TBP: 'bpm', TKE: 'key', TRC: 'isrc' } : { TIT2: 'title', TPE1: 'artist', TALB: 'album', TBPM: 'bpm', TKEY: 'key', TSRC: 'isrc' };
     while (p + (ver === 2 ? 6 : 10) <= end) {
       let id, fs, hdr;
       if (ver === 2) { id = String.fromCharCode(b[p], b[p + 1], b[p + 2]); fs = (b[p + 3] << 16) | (b[p + 4] << 8) | b[p + 5]; hdr = 6; }
@@ -3981,7 +4758,7 @@ function tempo(x, sr) {
           const eq = s.indexOf('='); if (eq < 0) continue;
           const name = s.slice(0, eq).toUpperCase(), val = s.slice(eq + 1).trim();
           if (name === 'TITLE') out.title = val; else if (name === 'ARTIST') out.artist = val; else if (name === 'ALBUM') out.album = val;
-          else if (name === 'BPM' || name === 'TBPM') out.bpm = val; else if (name === 'INITIALKEY' || name === 'KEY') out.key = val;
+          else if (name === 'BPM' || name === 'TBPM') out.bpm = val; else if (name === 'INITIALKEY' || name === 'KEY') out.key = val; else if (name === 'ISRC') out.isrc = val;
         }
         return out;
       }
@@ -4008,11 +4785,42 @@ function tempo(x, sr) {
     }
     return out;
   }
+  async function readWavTags(file) {
+    // WAV: an ID3 chunk (Serato, rekordbox, Mp3tag), or a LIST INFO chunk (Windows); the chunks are often at the end.
+    const out = {}, info = {};
+    let p = 12;
+    for (let k = 0; k < 64 && p + 8 <= file.size; k++) {
+      const h = new Uint8Array(await file.slice(p, p + 8).arrayBuffer());
+      const id = String.fromCharCode(h[0], h[1], h[2], h[3]);
+      const size = (h[4] | (h[5] << 8) | (h[6] << 16)) + h[7] * 16777216;
+      if ((id === 'id3 ' || id === 'ID3 ') && size < 8388608) {
+        const b = new Uint8Array(await file.slice(p + 8, p + 8 + size).arrayBuffer());
+        if (b[0] === 0x49 && b[1] === 0x44 && b[2] === 0x33) Object.assign(out, parseID3(b));
+      } else if (id === 'LIST' && size < 1048576) {
+        const b = new Uint8Array(await file.slice(p + 8, p + 8 + size).arrayBuffer());
+        if (String.fromCharCode(b[0], b[1], b[2], b[3]) === 'INFO') {
+          for (let q = 4; q + 8 <= b.length;) {
+            const sid = String.fromCharCode(b[q], b[q + 1], b[q + 2], b[q + 3]), n = b[q + 4] | (b[q + 5] << 8) | (b[q + 6] << 16) | (b[q + 7] << 24);
+            if (n < 0 || q + 8 + n > b.length) break;
+            info[sid] = new TextDecoder('utf-8').decode(b.subarray(q + 8, q + 8 + n)).replace(/\u0000+$/g, '').trim();
+            q += 8 + n + (n & 1);
+          }
+        }
+      }
+      if (size < 0) break;
+      p += 8 + size + (size & 1);
+    }
+    if (!out.title && info.INAM) out.title = info.INAM;
+    if (!out.artist && info.IART) out.artist = info.IART;
+    if (!out.album && info.IPRD) out.album = info.IPRD;
+    return out;
+  }
   async function readTags(file) {
     const head = new Uint8Array(await file.slice(0, 262144).arrayBuffer());
     if (head[0] === 0x49 && head[1] === 0x44 && head[2] === 0x33) return parseID3(head);
     if (head[0] === 0x66 && head[1] === 0x4C && head[2] === 0x61 && head[3] === 0x43) return parseFLAC(head);
     if (isFORM(head)) return readAiffTags(file);
+    if (String.fromCharCode(head[0], head[1], head[2], head[3]) === 'RIFF' && String.fromCharCode(head[8], head[9], head[10], head[11]) === 'WAVE') return readWavTags(file);
     return {};
   }
 
@@ -4029,14 +4837,15 @@ function tempo(x, sr) {
           const file = it.file || await it.handle.getFile();
           const key = `${it.path}|${file.size}|${file.lastModified}`;
           const cached = await DB.get('tracks', key);
-          if (cached && 'album' in cached) Object.assign(it, { title: cached.title || it.title, artist: cached.artist != null ? cached.artist : it.artist, album: cached.album || '', bpm: cached.bpm || it.bpm, duration: cached.duration || it.duration });
-          else {
+          const fromCache = (c) => { const p = parseName(it.name); return Object.assign(it, { tagTitle: c.tagTitle || '', tagArtist: c.tagArtist || '', title: c.tagTitle || p.title, artist: c.tagArtist || p.artist,
+            album: c.album || '', bpm: c.bpm || it.bpm, duration: c.duration || it.duration, tagKey: c.tagKey || '', isrc: c.isrc || '', match: c.match && c.match.v ? c.match : it.match || null, matchFail: c.matchFail || 0 }); };
+          if (cached && 'tagTitle' in cached) fromCache(cached);
+          else { // (songs read before are read again once: for their key and ISRC tags, and to keep what their tags say apart from their file names)
             const t = await readTags(file);
-            if (t.title) it.title = t.title;
-            if (t.artist) it.artist = t.artist;
-            if (t.album) it.album = t.album;
-            const bpm = parseFloat(t.bpm); if (bpm > 40 && bpm < 250) it.bpm = bpm;
-            DB.set('tracks', key, Object.assign(cached || {}, { title: it.title, artist: it.artist, album: it.album || '', bpm: it.bpm || null }));
+            const rec = Object.assign(cached || {}, { tagTitle: t.title || '', tagArtist: t.artist || '', title: t.title || it.title, artist: t.artist || it.artist, album: t.album || (cached && cached.album) || '', tagKey: t.key || '', isrc: t.isrc || '' });
+            const bpm = parseFloat(t.bpm); if (!rec.bpm && bpm > 40 && bpm < 250) rec.bpm = bpm; // (a measured BPM wins over the tag)
+            DB.set('tracks', key, rec);
+            fromCache(rec);
           }
           it.tagged = true;
         } catch (e) { /* unreadable file: keep the file name */ }
@@ -4047,7 +4856,10 @@ function tempo(x, sr) {
     await Promise.all([workerFn(), workerFn(), workerFn()]);
     if (run !== tagRun) return;
     $('libStatus').textContent = total ? `${total} song${total === 1 ? '' : 's'} ready.` : '';
+    Lib.tagsV = (Lib.tagsV || 0) + 1; // (titles and artists changed: the Spotify matching indexes them again)
     refreshView();
+    matchChanged(true);
+    if (Sp.view === 'spotify') paintSp();
   }
 
   async function chooseFolder() {
@@ -4088,7 +4900,7 @@ function tempo(x, sr) {
   $('btnRescan').onclick = () => { if (Lib.dir) scanDir(Lib.dir); };
 
   // ---------- FLX4 controller
-  const M = { access: null, in: null, out: null, sysex: false, ka: null, msb: new Map(), shift: [false, false], leds: new Map(), blink: false, loadArmed: null };
+  const M = { access: null, in: null, out: null, sysex: false, ka: null, msb: new Map(), shift: [false, false], shiftUsed: [false, false], soloTips: 0, leds: new Map(), blink: false, loadArmed: null };
 
   function sendLed(st, d1, v, force) {
     if (!M.out) return;
@@ -4210,7 +5022,7 @@ function tempo(x, sr) {
   function onNote(ch, n, down, vel) {
     if (ch === 0 || ch === 1) {
       const d = decks[ch];
-      if (n === 0x3F) { M.shift[ch] = down; return; }
+      if (n === 0x3F) { M.shift[ch] = down; M.shiftUsed[ch] = false; return; }
       switch (n) {
         case 0x0B: if (down) playPress(d); break;
         case 0x0C: down ? cueDown(d) : cueUp(d); break;
@@ -4226,8 +5038,9 @@ function tempo(x, sr) {
         case 0x53: if (down) scaleLoop(d, 2); break;
         case 0x54: if (down) togglePfl(d); break;
         case 0x1B: case 0x1E: case 0x20: case 0x22: case 0x69: case 0x6B: case 0x6D: case 0x6F:
-          // Pad mode change: light the mode button and repaint the pads for the new mode.
-          if (down) { sendLed(0x90 + ch, n, 0x7F, true); setTimeout(() => repaintPads(d), 60); }
+          // Pad mode change: light the mode button and repaint the pads for the new mode. A SHIFT press that switched
+          // the mode (SHIFT + HOT CUE = KEYBOARD) is used up: pads pressed while it's still held count as plain presses.
+          if (down) { if (n >= 0x69) M.shiftUsed[ch] = true; sendLed(0x90 + ch, n, 0x7F, true); setTimeout(() => repaintPads(d), 60); }
           break;
       }
       return;
@@ -4250,7 +5063,7 @@ function tempo(x, sr) {
       if (base === 0x00) { down ? hotDown(d, i, shift) : hotUp(d, i); return; }
       if (base === 0x60 && down && !shift) { beatLoop(d, BEAT_LOOPS[i]); return; }
       if (base === 0x20 && down && !shift) { beatJump(d, BEAT_JUMPS[i]); return; }
-      if (base === 0x40) { if (down) partsPad(d, i, shift); return; }
+      if (base === 0x40) { if (down) partsPad(d, i, M.shift[deckNo - 1] && !M.shiftUsed[deckNo - 1], true); return; } // (SHIFT: the button, as held now)
     }
   }
 
@@ -5638,9 +6451,11 @@ function tempo(x, sr) {
     if (!files) { p.loading = false; paintParts(d); return; }
     try {
       const P = [];
+      const wantVoc = !(item.match && item.match.vocals);
       for (const name of PARTS) {
         const buf = await A.ctx.decodeAudioData(await files[name].arrayBuffer());
         if (d.loadId !== id) return;
+        if (name === 'vocals' && wantVoc) d.vocMono = monoOf(buf); // (for the match score: which bars have vocals)
         for (let c = 0; c < 2; c++) {
           const x = buf.getChannelData(Math.min(c, buf.numberOfChannels - 1)), q = new Int16Array(x.length);
           for (let i = 0; i < x.length; i++) { const v = Math.round(x[i] * 32768); q[i] = v > 32767 ? 32767 : v < -32768 ? -32768 : v; }
@@ -5651,6 +6466,7 @@ function tempo(x, sr) {
       if (d.loadId !== id) return;
       d.node.port.postMessage({ type: 'parts', id, P, on: p.on }, P.map((a) => a.buffer));
       p.ready = true;
+      deckVocals(d);
     } catch (e) {
       toast(`Couldn't open the parts of “${item.title}”: ${e.message}`);
     }
@@ -5675,9 +6491,12 @@ function tempo(x, sr) {
   }
   // FLX4 KEYBOARD mode (SHIFT + HOT CUE): pads 1-4 switch vocals, drums, bass and melody on and off (SHIFT: only that part);
   // pad 5 vocals only, 6 everything but vocals, 7 drums and bass, 8 the whole song.
-  function partsPad(d, i, shift) {
-    if (i < 4) { if (shift) soloPart(d, i); else togglePart(d, i); }
-    else setParts(d, [PRESETS.acapella, PRESETS.instrumental, PRESETS.beat, PRESETS.all][i - 4]);
+  function partsPad(d, i, shift, fromPad) {
+    if (i < 4) {
+      if (!shift) { togglePart(d, i); return; }
+      soloPart(d, i);
+      if (fromPad && partsOf(d).ready && M.soloTips++ < 3) toast(`Only the ${PARTS[i]} (SHIFT + pad). To add or take away a part, tap its pad without SHIFT.`, 5000);
+    } else setParts(d, [PRESETS.acapella, PRESETS.instrumental, PRESETS.beat, PRESETS.all][i - 4]);
   }
   function partsLed(d, i) {
     const p = partsOf(d);
@@ -5727,6 +6546,915 @@ function tempo(x, sr) {
       : "Songs you split from now on keep the vocals as the AI made them. Songs already cleaned stay cleaned.", 7000);
   });
   $('splitClose').onclick = () => { Split.offer = Split.retry = null; Lyr.pending.length = 0; splitUI(null); };
+
+  // ---------- Spotify playlists (extra)
+  // Your Spotify playlists and liked songs, matched to the songs in your music folder: the ones you have load on a
+  // deck, the ones you don't are marked, with links to find them. Spotify's developer rules don't let apps like this mix its songs, so nothing
+  // plays from Spotify. Sign-in is Spotify's own (Authorization Code with PKCE): you make a free developer app on
+  // Spotify's site once and paste its Client ID here; the app keeps the sign-in in this browser.
+  var SPX = new Function($('src-spotify').textContent + '\nreturn { spFold, spCoreTitle, spArtists, normIsrc, spIndex, spFind, spShopLinks };')();
+  const SP_SCOPES = 'playlist-read-private playlist-read-collaborative user-library-read';
+  const SP_PAGE = 'https://mad-samurai.github.io/fudprn/spotify/'; // the sign-in page Spotify comes back to (spotify/ on GitHub Pages)
+  const spAccounts = () => window.FUD_SPOTIFY_ACCOUNTS || 'https://accounts.spotify.com'; // (FUD_SPOTIFY_*: for tests)
+  const spApi = () => window.FUD_SPOTIFY_API || 'https://api.spotify.com/v1';
+  const spRedirect = () => settings.spotifyRedirect || SP_PAGE;
+  const spPageOrigin = () => { try { return new URL(spRedirect()).origin; } catch (e) { return ''; } };
+  var Sp = { view: 'songs', auth: null, me: null, lists: null, cur: 'liked', tracks: new Map(), show: 'all', busy: '', pending: null, popup: null, msg: '', limit: 300, idx: null, idxFor: null };
+  try { Sp.auth = JSON.parse(localStorage.getItem('fudprn.spotify') || 'null'); } catch (e) { Sp.auth = null; }
+  const saveSp = () => { try { localStorage.setItem('fudprn.spotify', JSON.stringify(Sp.auth)); } catch (e) { /* ignore */ } };
+  class SpError extends Error { constructor(kind, msg, wait) { super(msg || kind); this.kind = kind; this.wait = wait; } }
+  const spConnected = () => !!(Sp.auth && Sp.auth.refresh);
+  const b64url = (buf) => btoa(String.fromCharCode(...new Uint8Array(buf))).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
+  const randomText = (n) => { const a = new Uint8Array(n); crypto.getRandomValues(a); const c = 'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789-._~'; return Array.from(a, (x) => c[x % c.length]).join(''); };
+
+  // ---- signing in
+  async function spConnect() {
+    const id = $('spClient').value.trim();
+    if (!/^[0-9a-zA-Z]{32}$/.test(id)) { spSay("That doesn't look like a Client ID: it's 32 letters and numbers, on your Spotify app's page.", true); return; }
+    Sp.auth = Object.assign({}, Sp.auth && Sp.auth.clientId === id ? Sp.auth : {}, { clientId: id });
+    saveSp();
+    const verifier = randomText(64), state = randomText(16);
+    const challenge = b64url(await crypto.subtle.digest('SHA-256', new TextEncoder().encode(verifier)));
+    Sp.pending = { verifier, state, t: Date.now() };
+    try { localStorage.setItem('fudprn.spotify.pending', JSON.stringify(Sp.pending)); } catch (e) { /* ignore */ }
+    const url = spAccounts() + '/authorize?' + new URLSearchParams({ response_type: 'code', client_id: id, scope: SP_SCOPES, redirect_uri: spRedirect(), state, code_challenge_method: 'S256', code_challenge: challenge });
+    Sp.popup = window.open(url, 'fudprn-spotify', 'width=520,height=760');
+    Sp.authUrl = url;
+    spSay(Sp.popup ? 'Sign in to Spotify in the window that opened. If it ends on a page with a code, paste the code below.'
+      : 'The browser blocked the sign-in window. Allow pop-ups for this page and press Connect again, or open the sign-in link below.', !Sp.popup);
+    paintSp();
+  }
+  // The sign-in page hands back the code: by message to this window, or (when the app runs from the same site as the
+  // sign-in page) through the site's storage, or it's pasted from the page.
+  window.addEventListener('message', (e) => {
+    if (!e.data || e.data.type !== 'fudprn-spotify' || e.origin !== spPageOrigin()) return;
+    try { e.source.postMessage({ type: 'fudprn-spotify-ok' }, e.origin); } catch (err) { /* ignore */ }
+    spGotCode(e.data.code, e.data.state, e.data.error);
+  });
+  const spStored = () => {
+    let d = null;
+    try { d = JSON.parse(localStorage.getItem('fudprn.spotify.code') || 'null'); } catch (err) { d = null; }
+    if (!d || d.type !== 'fudprn-spotify' || Date.now() - (d.t || 0) > 10 * 60 * 1000) return false;
+    try { localStorage.removeItem('fudprn.spotify.code'); } catch (err) { /* ignore */ }
+    spGotCode(d.code, d.state, d.error);
+    return true;
+  };
+  window.addEventListener('storage', (e) => { if (e.key === 'fudprn.spotify.code' && e.newValue) spStored(); });
+  function spPasted() {
+    const v = $('spPaste').value.trim(), m = /^([A-Za-z0-9._~-]{8,}):([A-Za-z0-9_-]{8,})$/.exec(v);
+    if (!m) { spSay("That isn't the whole code: copy everything in the box on the sign-in page.", true); return; }
+    $('spPaste').value = '';
+    spGotCode(m[2], m[1]);
+  }
+  async function spGotCode(code, state, error) {
+    const once = code || error;
+    if (once && Sp.lastCode === once) return; // (the same sign-in can arrive two ways)
+    let p = Sp.pending;
+    if (!p) { try { p = JSON.parse(localStorage.getItem('fudprn.spotify.pending') || 'null'); } catch (e) { p = null; } }
+    if (error) { Sp.lastCode = once; spSay(error === 'access_denied' ? "Spotify sign-in was cancelled, so nothing is connected." : `Spotify said: ${error}.`, true); paintSp(); return; }
+    if (!p || p.state !== state) { spSay("That code is from a different sign-in. Press Connect Spotify again.", true); return; }
+    Sp.lastCode = once;
+    Sp.busy = 'Signing in…'; paintSp();
+    try {
+      const r = await fetch(spAccounts() + '/api/token', { method: 'POST', headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
+        body: new URLSearchParams({ grant_type: 'authorization_code', code, redirect_uri: spRedirect(), client_id: Sp.auth.clientId, code_verifier: p.verifier }) });
+      const j = await r.json().catch(() => ({}));
+      if (!r.ok) throw new Error(j.error_description || j.error || 'HTTP ' + r.status);
+      spTokens(j);
+      Sp.pending = null; try { localStorage.removeItem('fudprn.spotify.pending'); } catch (e) { /* ignore */ }
+      try { if (Sp.popup && !Sp.popup.closed) Sp.popup.close(); } catch (e) { /* ignore */ }
+      Sp.busy = '';
+      spSay('');
+      await spStart(true);
+    } catch (e) {
+      Sp.busy = '';
+      spSay(`Signing in didn't work: ${spWhy(e)}`, true);
+      paintSp();
+    }
+  }
+  function spTokens(j) {
+    Sp.auth.access = j.access_token;
+    if (j.refresh_token) Sp.auth.refresh = j.refresh_token;
+    Sp.auth.exp = Date.now() + (j.expires_in || 3600) * 1000;
+    saveSp();
+  }
+  // One refresh at a time: Spotify replaces the refresh token each time it's used, so two refreshes at once would
+  // leave the second one holding a used-up token (and sign you out).
+  let spRefreshing = null;
+  async function spToken() {
+    const a = Sp.auth;
+    if (a && a.access && Date.now() < (a.exp || 0) - 60000) return a.access;
+    if (!a || !a.refresh) throw new SpError('signin', 'not signed in');
+    if (!spRefreshing) spRefreshing = spRefresh(a).finally(() => { spRefreshing = null; });
+    return spRefreshing;
+  }
+  async function spRefresh(a) {
+    const used = a.refresh;
+    const r = await fetch(spAccounts() + '/api/token', { method: 'POST', headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
+      body: new URLSearchParams({ grant_type: 'refresh_token', refresh_token: used, client_id: a.clientId }) });
+    const j = await r.json().catch(() => ({}));
+    if (Sp.auth !== a) throw new SpError('signin', 'not signed in'); // (disconnected, or signed in again, meanwhile)
+    if (!r.ok) {
+      if (a.refresh !== used && a.access) return a.access; // (refreshed another way meanwhile)
+      if (j.error === 'invalid_grant' || j.error === 'invalid_client') { a.access = a.refresh = null; saveSp(); throw new SpError('signin', 'the sign-in ran out'); }
+      throw new Error(j.error_description || j.error || 'HTTP ' + r.status);
+    }
+    spTokens(j);
+    return a.access;
+  }
+  // A Web API request, with one retry after a refreshed sign-in and a few after "too many requests". The quota for
+  // personal apps isn't published; when it runs out the app stops asking and says when to try again.
+  async function spGet(path) {
+    const url = /^https?:/.test(path) ? path : spApi() + path;
+    for (let attempt = 0; attempt < 5; attempt++) {
+      const tok = await spToken();
+      const r = await fetch(url, { headers: { Authorization: 'Bearer ' + tok } });
+      if (r.ok) return r.json();
+      const j = await r.json().catch(() => ({})), why = (j.error && j.error.message) || j.error_description || '';
+      if (r.status === 401 && attempt === 0) { if (Sp.auth && Sp.auth.access === tok) Sp.auth.exp = 0; continue; } // (only if no one has refreshed it yet)
+      if (r.status === 429) {
+        const wait = +(r.headers.get('Retry-After') || 0) || 5, reason = j.reason || (j.error && j.error.reason);
+        if (reason === 'QUOTA_EXCEEDED') throw new SpError('quota', why, wait);
+        if (attempt < 4) { await new Promise((res) => setTimeout(res, Math.min(wait, 20) * 1000)); continue; }
+      }
+      if (r.status === 403) throw new SpError('forbidden', why || 'not allowed');
+      if (r.status === 404) throw new SpError('notfound', why || 'not found');
+      throw new Error(why || 'HTTP ' + r.status);
+    }
+    throw new Error('Spotify is busy');
+  }
+  function spWhy(e) {
+    if (e instanceof SpError) {
+      if (e.kind === 'quota') return `the app has used up what Spotify allows personal apps for now. Try again in ${fmtLong(e.wait || 60)}; what's loaded is kept.`;
+      if (e.kind === 'signin') return 'the Spotify sign-in ran out. Press Connect Spotify again.';
+      if (e.kind === 'forbidden') return `Spotify refused (${e.message}). Your developer app needs a Premium owner, and your account added in its User Management if it isn't yours.`;
+    }
+    return (e && e.message) || String(e);
+  }
+
+  // ---- getting your playlists and their songs (kept in the app, so each is fetched once until you refresh)
+  const trackOf = (e) => {
+    const t = e && (e.item || e.track);
+    if (!t || (t.type && t.type !== 'track')) return null;
+    return { id: t.id || '', name: t.name || '', artists: (t.artists || []).map((x) => x.name).filter(Boolean), album: (t.album && t.album.name) || '',
+      duration: t.duration_ms ? t.duration_ms / 1000 : 0, isrc: (t.external_ids && t.external_ids.isrc) || '', url: (t.external_urls && t.external_urls.spotify) || '', local: !!(e.is_local || t.is_local) };
+  };
+  async function spStart(fresh) {
+    if (!spConnected()) { paintSp(); return; }
+    try {
+      Sp.busy = 'Getting your playlists…'; paintSp();
+      if (fresh || !Sp.me) Sp.me = await spGet('/me');
+      let lists = fresh ? null : await DB.get('kv', 'spotify.lists');
+      if (!lists || lists.user !== Sp.me.id) {
+        const all = [];
+        for (let next = '/me/playlists?limit=50'; next;) { const page = await spGet(next); all.push(...page.items.filter(Boolean)); next = page.next; }
+        lists = { user: Sp.me.id, at: Date.now(), items: all.map((p) => ({ id: p.id, name: p.name, total: ((p.items || p.tracks) || {}).total || 0, snap: p.snapshot_id || '', owner: (p.owner && p.owner.display_name) || '', url: (p.external_urls && p.external_urls.spotify) || '' })) };
+        DB.set('kv', 'spotify.lists', lists);
+      }
+      Sp.lists = lists;
+      Sp.busy = '';
+      await spOpen(Sp.cur, false);
+    } catch (e) { Sp.busy = ''; spSay(spWhy(e), true); paintSp(); }
+  }
+  async function spOpen(id, fresh) {
+    Sp.cur = id; Sp.limit = 300; paintSp();
+    const meta = id === 'liked' ? null : (Sp.lists && Sp.lists.items.find((p) => p.id === id));
+    if (id !== 'liked' && !meta) { Sp.cur = 'liked'; return spOpen('liked', fresh); }
+    let got = !fresh && (Sp.tracks.get(id) || await DB.get('kv', 'spotify.items.' + id));
+    if (got && meta && got.snap !== meta.snap) got = null; // the playlist changed since
+    if (got && id === 'liked' && Date.now() - got.at > 6 * 3600 * 1000 && fresh !== false) got = null;
+    if (!got) {
+      try {
+        const tracks = [];
+        let next = id === 'liked' ? '/me/tracks?limit=50' : `/playlists/${encodeURIComponent(id)}/items?limit=100`, total = 0;
+        while (next) {
+          Sp.busy = `Getting ${id === 'liked' ? 'your liked songs' : `“${meta.name}”`}… ${tracks.length}${total ? ` of ${total}` : ''}`; paintSp();
+          const page = await spGet(next);
+          total = page.total || total;
+          for (const e of page.items || []) { const t = trackOf(e); if (t) tracks.push(t); }
+          next = page.next;
+          if (Sp.cur !== id) return;
+        }
+        got = { at: Date.now(), snap: meta ? meta.snap : '', tracks };
+        DB.set('kv', 'spotify.items.' + id, got);
+      } catch (e) {
+        Sp.busy = '';
+        spSay(id !== 'liked' && e instanceof SpError && (e.kind === 'forbidden' || e.kind === 'notfound') ? `Spotify doesn't share the songs of “${meta.name}” with apps (playlists made by Spotify are like that).` : spWhy(e), true);
+        paintSp();
+        return;
+      }
+    }
+    Sp.tracks.set(id, got);
+    Sp.busy = ''; spSay('');
+    paintSp();
+  }
+  function spDisconnect() {
+    const keep = Sp.auth && Sp.auth.clientId;
+    Sp.auth = keep ? { clientId: keep } : null; saveSp();
+    Sp.me = Sp.lists = null; Sp.tracks.clear();
+    DB.keys('kv').then((keys) => keys.forEach((k) => { if (typeof k === 'string' && k.startsWith('spotify.')) DB.del('kv', k); }));
+    spSay('Disconnected. Your Spotify playlists are no longer kept in the app.');
+    paintSp();
+  }
+
+  // ---- the view
+  function spIndexNow() {
+    if (Sp.idx && Sp.idxFor === Lib.items && Sp.idxN === Lib.items.length && Sp.idxV === Lib.tagsV) return Sp.idx;
+    Sp.idx = SPX.spIndex(Lib.items); Sp.idxFor = Lib.items; Sp.idxN = Lib.items.length; Sp.idxV = Lib.tagsV;
+    return Sp.idx;
+  }
+  function spRows() {
+    const got = Sp.tracks.get(Sp.cur);
+    if (!got) return [];
+    const idx = spIndexNow();
+    return got.tracks.map((t) => ({ t, hit: SPX.spFind(idx, t) }));
+  }
+  function spSay(text, bad) { Sp.msg = text; Sp.msgBad = !!bad; const el = $('spMsg'); if (el) { el.textContent = text; el.classList.toggle('err', !!bad); } }
+  function paintSp() {
+    $('library').classList.toggle('sp', Sp.view === 'spotify');
+    $('libTabs').querySelectorAll('button').forEach((b) => b.classList.toggle('on', b.dataset.v === Sp.view));
+    if (Sp.view !== 'spotify') return;
+    const on = spConnected();
+    $('spSetup').hidden = on; $('spMain').hidden = !on;
+    if (!on) $('spWho').textContent = '';
+    $('spRedirShow').textContent = spRedirect();
+    if (!on) {
+      if (Sp.auth && Sp.auth.clientId && !$('spClient').value) $('spClient').value = Sp.auth.clientId;
+      $('spPasteRow').hidden = !Sp.pending;
+      $('spOpenLink').hidden = !Sp.pending; $('spOpenLink').href = Sp.authUrl || '#';
+      $('spBusy').textContent = Sp.busy;
+      return;
+    }
+    $('spWho').textContent = Sp.me ? `Connected as ${Sp.me.display_name || Sp.me.id}` : '';
+    const sel = $('spList'), opts = [['liked', 'Liked songs']].concat(((Sp.lists && Sp.lists.items) || []).map((p) => [p.id, `${p.name} (${p.total})`]));
+    const sig = opts.map((o) => o.join('\u0001')).join('\u0002');
+    if (sel.dataset.sig !== sig) { sel.innerHTML = opts.map(([v, l]) => `<option value="${escapeHTML(v)}">${escapeHTML(l)}</option>`).join(''); sel.dataset.sig = sig; }
+    sel.value = Sp.cur;
+    $('spShow').querySelectorAll('button').forEach((b) => b.classList.toggle('on', b.dataset.show === Sp.show));
+    const rows = spRows(), have = rows.filter((r) => r.hit).length;
+    const meta = Sp.cur === 'liked' ? null : Sp.lists && Sp.lists.items.find((p) => p.id === Sp.cur);
+    $('spSum').innerHTML = Sp.busy ? escapeHTML(Sp.busy) : !Sp.tracks.get(Sp.cur) ? ''
+      : `<b>${have} of ${rows.length}</b> song${rows.length === 1 ? '' : 's'} ${Sp.cur === 'liked' ? 'you liked on Spotify are' : `in “${escapeHTML(meta ? meta.name : '')}” are`} in your music folder${rows.length - have ? `; ${rows.length - have} missing` : ''}.${meta && meta.url ? ` <a href="${escapeHTML(meta.url)}" target="_blank" rel="noopener">Open the playlist in Spotify ↗</a>` : ''}`;
+    const list = rows.filter((r) => Sp.show === 'all' || (Sp.show === 'have' ? r.hit : !r.hit));
+    const to = (n) => `<button data-load="${n}">▸ ${n}</button>`;
+    let html = list.slice(0, Sp.limit).map((r, i) => {
+      const t = r.t, h = r.hit, mc = h && Mx ? matchCell(h.item) : null;
+      const sub = [t.artists.join(', '), t.album, t.duration ? fmtLong(t.duration) : ''].filter(Boolean).join(' · ');
+      const state = h ? `<span class="spin ${h.sure ? '' : 'maybe'}" title="${escapeHTML(`${h.sure ? 'In your music folder' : 'Probably in your music folder (same title)'}: ${h.item.path} (matched by ${h.how})`)}">${h.sure ? '✓' : '✓?'} ${escapeHTML(h.item.title)}</span>`
+        : `<span class="spout">Not in your folder</span>`;
+      const act = h ? `<span class="spact">${to(1)}${to(2)}</span>`
+        : `<span class="spact">${SPX.spShopLinks(t).map(([n, u]) => `<a href="${escapeHTML(u)}" target="_blank" rel="noopener">${n}</a>`).join('')}</span>`;
+      return `<div class="sprow ${h ? 'have' : 'miss'}" data-i="${rows.indexOf(r)}">${mc ? `<span class="mscore ${mc.cls}" title="${escapeHTML(mc.title)}">${mc.score}</span>` : '<span class="mscore none"></span>'}
+        <div class="spwho"><b>${escapeHTML(t.name)}</b><small>${escapeHTML(sub)}</small></div>${state}${act}
+        ${t.url ? `<a class="splink" href="${escapeHTML(t.url)}" target="_blank" rel="noopener" title="Open this song in Spotify">Spotify ↗</a>` : '<span class="splink muted" title="A local file in your Spotify app">local file</span>'}</div>`;
+    }).join('');
+    if (list.length > Sp.limit) html += `<div class="spmore"><button id="spMore">Show ${Math.min(300, list.length - Sp.limit)} more (of ${list.length - Sp.limit})</button></div>`;
+    if (!list.length && Sp.tracks.get(Sp.cur) && !Sp.busy) html = `<div class="pcempty">${rows.length ? (Sp.show === 'have' ? 'None of these songs are in your music folder yet.' : 'You have every song in this list.') : 'No songs here.'}</div>`;
+    if (!Lib.items.length && rows.length) html = `<div class="pcempty">Choose your music folder in the Songs tab to see which of these songs you have.</div>` + html;
+    $('spRows').innerHTML = html;
+    $('spMsg').textContent = Sp.msg; $('spMsg').classList.toggle('err', !!Sp.msgBad);
+  }
+  function spRowAt(el) { const row = el.closest('.sprow'); return row ? spRows()[+row.dataset.i] : null; }
+
+  $('libTabs').addEventListener('click', (e) => {
+    const b = e.target.closest('button');
+    if (!b) return;
+    Sp.view = b.dataset.v;
+    paintSp();
+    if (Sp.view === 'spotify' && !spConnected() && spStored()) return; // (a sign-in that finished while the app was away)
+    if (Sp.view === 'spotify' && spConnected() && !Sp.lists && !Sp.busy) spStart(false);
+    if (Sp.view === 'songs') renderList();
+  });
+  $('spConnect').onclick = spConnect;
+  $('spUsePaste').onclick = spPasted;
+  $('spPaste').addEventListener('keydown', (e) => { if (e.key === 'Enter') spPasted(); });
+  $('spCopyRedir').onclick = () => { navigator.clipboard.writeText(spRedirect()).then(() => toast('Copied the Redirect URI.')).catch(() => toast(spRedirect())); };
+  $('spList').addEventListener('change', (e) => spOpen(e.target.value, false));
+  $('spShow').addEventListener('click', (e) => { const b = e.target.closest('button'); if (!b) return; Sp.show = b.dataset.show; Sp.limit = 300; paintSp(); });
+  $('spRefresh').onclick = async () => { if (Sp.busy) return; await spStart(true); if (Sp.cur) await spOpen(Sp.cur, true); };
+  $('spOut').onclick = spDisconnect;
+  $('spCopyMiss').onclick = () => {
+    const miss = spRows().filter((r) => !r.hit).map((r) => `${r.t.artists.join(', ')} - ${r.t.name}`);
+    if (!miss.length) { toast('Nothing is missing from this list.'); return; }
+    navigator.clipboard.writeText(miss.join('\n')).then(() => toast(`Copied ${miss.length} missing song${miss.length === 1 ? '' : 's'} (Artist - Title), one a line.`)).catch(() => toast("The browser didn't allow copying."));
+  };
+  $('spRows').addEventListener('click', (e) => {
+    if (e.target.id === 'spMore') { Sp.limit += 300; paintSp(); return; }
+    const b = e.target.closest('button[data-load]');
+    if (b) { const r = spRowAt(b); if (r && r.hit) loadTrack(decks[+b.dataset.load - 1], r.hit.item); return; }
+    const pick = e.target.closest('.spin');
+    if (pick) { const r = spRowAt(pick); if (r && r.hit) { Sp.view = 'songs'; paintSp(); Lib.query = ''; $('search').value = ''; refreshView(); const i = Lib.view.indexOf(r.hit.item); if (i >= 0) select(i); } }
+  });
+
+  // ---------- match score (step 7)
+  // How well two songs mix, worked out from what the app measures in them: tempo, key, energy, sections and (for split
+  // songs) where the vocals are. No AI listens. It fills the Key, Energy and Match columns of the library, the Next song
+  // list, the pair card for the two decks and the mashup finder, and draws the blend on the waveforms with a countdown.
+  var MX = new Function($('src-match').textContent + '\nreturn { camelotOf, camelotText, parseKeyTag, keyFit, tempoFit, energyFit, blendPlan, vocalFit, matchScore, mashupScore, bestMashups, overScore, overPlan, isAcapella, KEY_SURE };')();
+  var MATCH_V = 2; // the version of the measurements; songs measured by an older version are measured again
+  var Mx = { tab: 'next', scores: new Map(), scoreSig: null, dirty: true, ref: null, pair: null, pairSig: null, flip: null,
+    mashFrom: 'all', mash: null, mashSig: null, ana: null, cueHTML: null, paintT: 0, refSig: '' };
+  const KEY_NAMES_MX = ['C', 'C♯', 'D', 'E♭', 'E', 'F', 'F♯', 'G', 'A♭', 'A', 'B♭', 'B'];
+  const keyNameMx = (k) => (k == null || k < 0 ? '' : KEY_NAMES_MX[k % 12] + (k >= 12 ? ' minor' : ' major'));
+  const leftOut = (it) => /^([^/]+\/)?(Mixes|Beats)\//.test(it.path); // your recordings and exported beats
+
+  // An acapella: a song that is only a voice (its name says so, or its split parts show it). It doesn't follow a song
+  // on its own: it goes over a song's beat.
+  function acapOf(it) {
+    if (!it) return false;
+    const m = it.match && it.match.v === MATCH_V ? it.match : null;
+    return MX.isAcapella(it.title, it.name || it.path, m && m.vocalShare != null ? m.vocalShare : null);
+  }
+  // A song as the match score sees it, or null until it's analyzed. A key in the song's tags wins over the measured one.
+  function songOf(it) {
+    const m = it && it.match;
+    if (!m || m.v !== MATCH_V || !m.bpm) return null;
+    const tk = MX.parseKeyTag(it.tagKey);
+    return { id: it.path, item: it, bpm: m.bpm, key: tk >= 0 ? tk : m.key, keyConf: tk >= 0 ? 1 : m.keyConf, keyFrom: tk >= 0 ? 'tags' : 'measured',
+      energy: m.energy, shape: m.shape, vocals: m.vocals || null, voiceAt: m.voiceAt != null ? m.voiceAt : null, acap: acapOf(it) };
+  }
+  // What the Key column shows: the Camelot code, with ? when the app isn't sure.
+  function keyCell(it) {
+    const s = songOf(it), tk = MX.parseKeyTag(it && it.tagKey);
+    const k = s ? s.key : tk;
+    if (k == null || k < 0) return { text: '', title: '' };
+    const sure = !s || s.keyConf >= MX.KEY_SURE;
+    const from = tk >= 0 ? "from the song's tags" : sure ? 'measured' : "measured, but not sure: the music doesn't settle clearly on one key";
+    return { text: MX.camelotText(k) + (sure ? '' : '?'), title: `${keyNameMx(k)} (${from})`, unsure: !sure };
+  }
+  // Keeps the vocals map of an earlier analysis when the bars are the same (they are, for the same song on this computer).
+  // (and what the split parts showed: how much of the song is voice)
+  function keepVocals(m, old) {
+    if (!m || !old) return m;
+    if (m.vocalShare == null && old.vocalShare != null) m.vocalShare = old.vocalShare;
+    if (m.vocals || !old.vocals || !m.shape || !old.shape) return m;
+    const a = m.shape, b = old.shape;
+    if (Math.abs(a.bar0 - b.bar0) < 0.02 && Math.abs(a.barLen - b.barLen) < 0.001 && a.bars === b.bars) { m.vocals = old.vocals; if (m.voiceAt == null && old.voiceAt != null) m.voiceAt = old.voiceAt; }
+    return m;
+  }
+  // A deck measured its song as it loaded (decks always do); keep the result with the song.
+  async function deckMeasured(d, item, key, r) {
+    item.firstBeat = r.firstBeat;
+    if (r.match) item.match = keepVocals(Object.assign({}, r.match), item.match);
+    const cached = (await DB.get('tracks', key)) || {};
+    if (!r.match && cached.match) item.match = item.match || cached.match;
+    DB.set('tracks', key, Object.assign(cached, { title: item.title, artist: item.artist, album: item.album || '', bpm: r.bpm, firstBeat: r.firstBeat, duration: r.duration, match: item.match || null }));
+    matchChanged();
+    deckVocals(d);
+  }
+  // A split song on a deck: its vocals part is decoded anyway, so the deck also works out where its vocals are.
+  function deckVocals(d) {
+    const it = d.track, m = it && it.match;
+    if (!d.vocMono || !m || !m.shape) return;
+    const mono = d.vocMono, key = d.key, sr = d.sr;
+    d.vocMono = null;
+    if (m.vocals) return;
+    const id = ++jobId;
+    jobs.set(id, async (r) => {
+      if (!r.ok || !r.vocals || it.match !== m) return;
+      m.vocals = r.vocals; if (r.voiceAt != null) m.voiceAt = r.voiceAt;
+      const cached = (await DB.get('tracks', key)) || {};
+      if (cached.match && cached.match.shape) { cached.match.vocals = r.vocals; if (r.voiceAt != null) cached.match.voiceAt = r.voiceAt; DB.set('tracks', key, cached); }
+      matchChanged();
+    });
+    worker.postMessage({ id, vocals: mono, sr, grid: { bar0: m.shape.bar0, barLen: m.shape.barLen, bars: m.shape.bars } }, [mono.buffer]);
+  }
+  const monoOf = (buf) => {
+    const a = buf.getChannelData(0), b = buf.numberOfChannels > 1 ? buf.getChannelData(1) : a, m = new Float32Array(a.length);
+    for (let i = 0; i < a.length; i++) m[i] = (a[i] + b[i]) * 0.5;
+    return m;
+  };
+
+  // ---- which deck is "now": the next song follows it
+  // The deck that's playing (while both play, the one that started first); with neither playing, the deck the keyboard
+  // is on, if it has a song.
+  function refDeck() {
+    const on = decks.filter((d) => d.track && d.playing);
+    if (on.length === 1) return on[0];
+    if (on.length === 2) return (on[0].playSince || 0) <= (on[1].playSince || 0) ? on[0] : on[1];
+    if (kbDeck.track) return kbDeck;
+    return decks.find((d) => d.track) || null;
+  }
+  // The pair on the decks: A (now) into B (next). ⇄ turns it around until the deck that's "now" changes.
+  function pairDecks() {
+    const r = refDeck();
+    if (!r) return null;
+    const sig = decks.map((d) => (d.track ? d.track.path : '')).join('|');
+    if (Mx.flip && (Mx.flip.ref !== r.id || Mx.flip.sig !== sig)) Mx.flip = null;
+    const A = Mx.flip ? other(r) : r;
+    return { A, B: other(A), sig };
+  }
+
+  // ---- scores, worked out again when a song, a deck, the tempo range or the blend length changes
+  const mxOpts = () => ({ range: settings.tempoRange, bars: settings.blendBars || 16 });
+  function refreshScores() {
+    const r = refDeck(), a = r && songOf(r.track), pd = pairDecks();
+    const sig = [r ? r.id : 0, r && r.track ? r.track.path : '', a ? 1 : 0, settings.tempoRange, settings.blendBars].join('|');
+    if (sig !== Mx.scoreSig || Mx.dirty) {
+      Mx.scoreSig = sig; Mx.ref = r;
+      const scores = new Map(), kind = (m, k) => (m ? Object.assign(m, { kind: k }) : null);
+      if (a) for (const it of Lib.items) {
+        if (it === r.track || leftOut(it)) continue;
+        const b = songOf(it);
+        if (!b) continue;
+        const m = a.acap ? (b.acap ? null : kind(MX.overScore(a, b, mxOpts()), 'beat')) // a beat to go under the deck's acapella
+          : b.acap ? kind(MX.overScore(b, a, mxOpts()), 'over') // an acapella to go over the deck's song (not after it)
+          : kind(MX.matchScore(a, b, mxOpts()), 'next');
+        if (m) scores.set(it, m);
+      }
+      Mx.scores = scores;
+    }
+    const psig = pd ? [pd.A.id, pd.sig, settings.tempoRange, settings.blendBars, songOf(pd.A.track) ? 1 : 0, songOf(pd.B.track) ? 1 : 0].join('|') : '';
+    if (psig !== Mx.pairSig || Mx.dirty) {
+      Mx.pairSig = psig;
+      if (!pd) Mx.pair = null;
+      else {
+        const pa = songOf(pd.A.track), pb = songOf(pd.B.track);
+        let m = null, over = null;
+        if (pa && pb && pa.acap && pb.acap) over = { both: true };
+        else if (pa && pb && (pa.acap || pb.acap)) { // an acapella over the other deck's beat
+          over = pa.acap ? { V: pd.A, Bt: pd.B, v: pa, bt: pb } : { V: pd.B, Bt: pd.A, v: pb, bt: pa };
+          m = MX.overScore(over.v, over.bt, mxOpts());
+        } else if (pa && pb) m = MX.matchScore(pa, pb, mxOpts());
+        Mx.pair = { A: pd.A, B: pd.B, a: pa, b: pb, m, over };
+      }
+    }
+    Mx.dirty = false;
+  }
+  // Something changed: a song was measured, a deck loaded a song, started or stopped. Repaints soon (not every time).
+  function matchChanged(now) {
+    Mx.dirty = true; Mx.mashSig = null;
+    clearTimeout(Mx.paintTimer);
+    const go = () => { Mx.paintT = performance.now(); refreshScores(); if (Lib.sort === 'match' || Lib.sort === 'key' || Lib.sort === 'energy') refreshView(); else renderList(); paintMatch(); };
+    if (now || performance.now() - Mx.paintT > 400) go(); else Mx.paintTimer = setTimeout(go, 250);
+  }
+  // (called a few times a second: notices when the deck that's "now" changes, as decks start and stop)
+  function watchRef() {
+    const r = refDeck(), pd = pairDecks();
+    const sig = (r ? r.id + (r.track ? r.track.path : '') : '') + '|' + (pd ? pd.A.id : '') + '|' + settings.tempoRange + '|' + settings.blendBars;
+    if (sig !== Mx.refSig) { Mx.refSig = sig; matchChanged(true); }
+  }
+
+  // ---- the Match column and its colors
+  const scoreClass = (s) => (s >= 80 ? 's4' : s >= 65 ? 's3' : s >= 50 ? 's2' : 's1');
+  function matchCell(it) {
+    const m = Mx.scores.get(it);
+    if (!m) return null;
+    const r = Mx.ref;
+    if (m.kind === 'over') return { score: m.score, cls: scoreClass(m.score) + ' acap', title: `${m.score} as an acapella over the beat of deck ${r.id}'s song (not after it): ${[m.tempo.text, m.key.text].join(' · ')}` };
+    if (m.kind === 'beat') return { score: m.score, cls: scoreClass(m.score), title: `${m.score} as the beat under deck ${r.id}'s acapella: ${[m.tempo.text, m.key.text, Split.have.has(it.path) ? '' : 'not split, so its own vocals stay'].filter(Boolean).join(' · ')}` };
+    return { score: m.score, cls: scoreClass(m.score), title: `${m.score} after deck ${r.id}'s song: ${[m.tempo.text, m.key.text, m.energy.text, m.vocals.ok === false ? m.vocals.text : ''].filter(Boolean).join(' · ')}` };
+  }
+  var sortValue = {
+    match: (it) => { const m = Mx.scores.get(it); return m ? m.score : -1; },
+    energy: (it) => (it.match && it.match.v === MATCH_V ? it.match.energy : -1),
+    key: (it) => { const s = songOf(it), k = s ? s.key : MX.parseKeyTag(it.tagKey), c = MX.camelotOf(k); return c ? c.n * 2 + (c.ab === 'B' ? 1 : 0) : -1; }
+  };
+
+  // ---- the panel: pair card, next songs, mashups
+  const okMark = (ok) => (ok === true ? '<i class="ok">✓</i>' : ok === false ? '<i class="no">✗</i>' : '<i class="mid">•</i>');
+  const timeAt = (s) => fmtLong(s);
+  function pairHTML() {
+    const P = Mx.pair;
+    if (!P) return `<div class="pcempty">Load songs on both decks to see how well they mix.</div>`;
+    const { A, B, a, b, m } = P;
+    if (!A.track || !B.track) return `<div class="pcempty">Load a song on deck ${B.id} too, to see how well it mixes after deck ${A.id}'s song. The Next song list below suggests one.</div>`;
+    if (!a || !b) {
+      const busy = [A, B].filter((d) => !songOf(d.track)).map((d) => `deck ${d.id}`);
+      return `<div class="pcempty">Measuring ${busy.join(' and ')}'s song…</div>`;
+    }
+    if (P.over) return overHTML(P);
+    const pl = m.plan, synced = B.sync;
+    const tempoNote = m.tempo.ok === false ? '' : synced ? ` · deck ${B.id} is synced` : m.tempo.pct && Math.abs(m.tempo.pct) >= 0.3 ? ` · SYNC on deck ${B.id} matches it` : '';
+    let plan = '';
+    if (pl) {
+      const s = (bars) => `${bars} bar${bars === 1 ? '' : 's'}`, want = settings.blendBars || 16;
+      const lens = [8, 16, 32].map((n) => `<button data-bars="${n}" class="${n === want ? 'on' : ''}" title="${n === 8 ? 'Quick' : n === 16 ? 'Time to work the EQ' : 'Long and smooth'}">${n}</button>`).join('');
+      plan = `<div class="pcplan"><b>Blend:</b> start deck ${B.id} from its first bar when deck ${A.id} reaches <b>${timeAt(pl.startA)}</b> (bar ${pl.aBar + 1} of ${a.shape.bars}).
+        Swap the bass ${s(Math.floor(pl.bars / 2))} in (${timeAt(pl.bassA)}). Deck ${A.id} is out by ${timeAt(pl.endA)}: ${s(pl.bars)}, about ${Math.round(pl.bars * a.shape.barLen)} seconds.
+        <div class="pclen">Blend length <span class="seg">${lens}</span> bars${pl.bars < want ? ` <span class="muted">(deck ${A.id}'s song has only ${pl.bars} left)</span>` : ''}</div></div>`;
+    } else plan = `<div class="pcplan muted">No blend plan: one of the songs is too short to find its bars.</div>`;
+    return `<div class="pchead"><span class="mscore big ${scoreClass(m.score)}" title="Match score, 0 to 100">${m.score}</span>
+      <div class="pcwho"><b>Deck ${A.id} → Deck ${B.id}</b><small>${escapeHTML(A.track.title)} → ${escapeHTML(B.track.title)}</small></div>
+      <button id="pcSwap" title="Mix the other way: deck ${B.id} into deck ${A.id}">⇄</button>
+      <button id="pcCue" class="primary" ${pl ? '' : 'disabled'} title="Put deck ${B.id}'s cue on its first bar${m.tempo.ok !== false && !synced ? ` and turn on its SYNC` : ''}, ready to start">Cue it</button></div>
+      <div class="pcrows">
+        ${okMark(m.tempo.ok)}<b>Tempo</b><span>${escapeHTML(m.tempo.text)}${tempoNote}</span>
+        ${okMark(m.key.ok)}<b>Key</b><span>${escapeHTML(m.key.text)}</span>
+        ${okMark(m.energy.ok)}<b>Energy</b><span>${escapeHTML(m.energy.text)}</span>
+        ${okMark(m.vocals.ok)}<b>Vocals</b><span>${escapeHTML(m.vocals.text)}</span>
+      </div>${plan}`;
+  }
+  // The pair card when one deck has an acapella: it goes over the other deck's beat.
+  function overHTML(P) {
+    if (P.over.both) return `<div class="pcempty">Both decks have acapellas. An acapella goes over a beat: load a song on one of the decks. The Next song list shows beats for deck ${P.A.id}'s.</div>`;
+    const { V, Bt, bt } = P.over, m = P.m, pl = m.plan, synced = V.sync;
+    const split = Split.have.has(Bt.track.path), none = bt.vocals && !bt.vocals.includes('1');
+    const voc = none ? [true, `deck ${Bt.id}'s song has no vocals of its own`]
+      : split ? [null, `take deck ${Bt.id}'s vocals out (its VOCALS pad) before the acapella comes in`]
+      : [null, `deck ${Bt.id}'s song isn't split, so any vocals it has stay under the acapella. Split it to take them out`];
+    const tempoNote = m.tempo.ok === false ? '' : synced ? ` · deck ${V.id} is synced` : m.tempo.pct && Math.abs(m.tempo.pct) >= 0.3 ? ` · SYNC on deck ${V.id} matches it` : '';
+    const plan = pl ? `<div class="pcplan"><b>Over the beat:</b> start deck ${V.id} from where its singing starts (${timeAt(pl.startB)}), on a phrase of deck ${Bt.id}:
+        the first one after its intro is at <b>${timeAt(pl.startA)}</b> (bar ${pl.aBar + 1} of ${bt.shape.bars}), then every 8 bars. Both keep playing: there's no bass to swap.</div>`
+      : `<div class="pcplan muted">No plan: one of the songs is too short to find its bars.</div>`;
+    return `<div class="pchead"><span class="mscore big ${scoreClass(m.score)} acap" title="How well the acapella goes over the beat, 0 to 100">${m.score}</span>
+      <div class="pcwho"><b>Deck ${V.id}'s acapella over deck ${Bt.id}'s beat</b><small>${escapeHTML(V.track.title)} over ${escapeHTML(Bt.track.title)}</small></div>
+      <button id="pcCue" class="primary" ${pl ? '' : 'disabled'} title="Put deck ${V.id}'s cue where its singing starts${m.tempo.ok !== false && !synced ? ` and turn on its SYNC` : ''}, ready to start">Cue it</button></div>
+      <div class="pcrows">
+        ${okMark(m.tempo.ok)}<b>Tempo</b><span>${escapeHTML(m.tempo.text)}${tempoNote}</span>
+        ${okMark(m.key.ok)}<b>Key</b><span>${escapeHTML(m.key.text)}</span>
+        ${okMark(voc[0])}<b>Vocals</b><span>${escapeHTML(voc[1])}</span>
+      </div>${plan}`;
+  }
+  function chipsOf(s) {
+    const k = keyCell(s.item);
+    return `${s.bpm ? Math.round(s.bpm * 10) / 10 + ' BPM' : ''}${k.text ? ' · ' + k.text : ''}${s.energy ? ' · energy ' + s.energy : ''}`;
+  }
+  function nextHTML() {
+    if (!Lib.items.length) return `<div class="pcempty">Choose your music folder in the library first.</div>`;
+    const r = Mx.ref;
+    if (!r) return `<div class="pcempty">Load a song on a deck: this list shows the songs that mix best after it.</div>`;
+    const a = songOf(r.track);
+    if (!a) return `<div class="pcempty">Measuring deck ${r.id}'s song…</div>`;
+    const onDecks = new Set(decks.map((d) => d.track));
+    const all = [...Mx.scores.entries()].filter(([it]) => !onDecks.has(it)).sort((x, y) => y[1].score - x[1].score);
+    const analyzed = Lib.items.filter((it) => songOf(it) && !leftOut(it)).length;
+    const to = other(r);
+    const row = (it, m, kind, why, tip) => `<div class="mxrow" data-path="${escapeHTML(it.path)}"><span class="mscore ${scoreClass(m.score)}${kind === 'over' ? ' acap' : ''}">${m.score}</span>
+        <div class="mxwho"><b>${escapeHTML(it.title)}</b><small>${escapeHTML([it.artist, chipsOf(songOf(it))].filter(Boolean).join(' · '))}</small><small class="why">${escapeHTML(why)}</small></div>
+        <button data-load="${escapeHTML(it.path)}" data-kind="${kind}" title="${escapeHTML(tip)}">Load ▸ ${to.id}</button></div>`;
+    const more = analyzed < Lib.items.filter((it) => !leftOut(it)).length ? `<div class="mxfoot muted">${analyzed} of your songs are measured. <b>Analyze all</b> scores the rest.</div>` : '';
+    if (a.acap) { // an acapella on the deck: the songs whose beat it goes over
+      const best = all.filter(([, m]) => m.kind === 'beat').slice(0, 15);
+      const head = `<div class="mxhead">Beats for deck ${r.id}'s acapella: <b>${escapeHTML(r.track.title)}</b> <span class="muted">${escapeHTML(chipsOf(a))}</span></div>`;
+      if (!best.length) return head + `<div class="pcempty">No measured songs to put under it yet. Press <b>Analyze all</b> in the library to score your songs against it.</div>`;
+      return head + best.map(([it, m]) => row(it, m, 'beat', [m.key.text, m.tempo.text, Split.have.has(it.path) ? 'its own vocals come out' : 'not split: its own vocals stay'].join(' · '),
+        `Load it on deck ${to.id}${Split.have.has(it.path) ? ' without its vocals' : ''}, to go under the acapella`)).join('') + more;
+    }
+    const best = all.filter(([, m]) => m.kind === 'next').slice(0, 15), acaps = all.filter(([, m]) => m.kind === 'over' && m.score >= 45).slice(0, 8);
+    const jump = acaps.length ? `<button class="mxjump" data-jump="1" title="Acapellas that go over this song's beat: further down">🎤 ${acaps.length} over it ↓</button>` : '';
+    const head = `<div class="mxhead">${jump}After deck ${r.id}: <b>${escapeHTML(r.track.title)}</b> <span class="muted">${escapeHTML(chipsOf(a))}</span></div>`;
+    if (!best.length && !acaps.length) return head + `<div class="pcempty">${analyzed > 1 ? 'No other measured songs yet.' : 'No other songs are measured yet.'} Press <b>Analyze all</b> in the library to score your songs against it.</div>`;
+    const rows = best.map(([it, m]) => row(it, m, 'next', [m.key.ok !== null ? m.key.text : '', m.tempo.text, m.energy.diff ? m.energy.text : ''].filter(Boolean).join(' · '), `Load it on deck ${to.id}`)).join('');
+    const over = acaps.length ? `<div class="mxsec">Acapellas over this beat <span class="muted">· they go on top of deck ${r.id}'s song, not after it</span></div>`
+      + acaps.map(([it, m]) => row(it, m, 'over', [m.key.text, m.tempo.text, m.words != null ? `${m.words} bars of singing` : ''].filter(Boolean).join(' · '), `Load it on deck ${to.id}, ready where its singing starts`)).join('') : '';
+    return head + rows + over + more;
+  }
+  // Mashups: one song's vocals over another's beat, from the whole library or with a deck's song.
+  function mashList() {
+    const from = Mx.mashFrom, sig = from + '|' + (from === 'all' ? '' : (decks[+from - 1].track || {}).path) + '|' + settings.tempoRange;
+    if (Mx.mash && Mx.mashSig === sig) return Mx.mash;
+    const songs = Lib.items.filter((it) => !leftOut(it)).map(songOf).filter(Boolean);
+    let list = [];
+    if (from === 'all') list = MX.bestMashups(songs, { min: 55, limit: 25, range: settings.tempoRange });
+    else {
+      const d = decks[+from - 1], x = d.track && songOf(d.track);
+      if (x) list = songs.filter((s) => s.item !== d.track).map((s) => MX.mashupScore(x, s, { range: settings.tempoRange })).filter((m) => m && m.score >= 45).sort((p, q) => q.score - p.score).slice(0, 25);
+    }
+    Mx.mash = list; Mx.mashSig = sig;
+    return list;
+  }
+  function mashHTML() {
+    if (!Lib.items.length) return `<div class="pcempty">Choose your music folder in the library first.</div>`;
+    const from = Mx.mashFrom;
+    if (from !== 'all') {
+      const d = decks[+from - 1];
+      if (!d.track) return `<div class="pcempty">Deck ${d.id} has no song. Load one, or look for pairs in the whole library.</div>`;
+      if (!songOf(d.track)) return `<div class="pcempty">Measuring deck ${d.id}'s song…</div>`;
+    }
+    const list = mashList();
+    if (!list.length) {
+      const n = Lib.items.filter((it) => songOf(it)).length;
+      return `<div class="pcempty">${n < 2 ? 'Press <b>Analyze all</b> in the library first: mashups need measured songs.' : 'No good pairs yet. Pairs need tempos within 8% of each other and keys that agree. Analyze more songs, or split them so the app knows where their vocals are.'}</div>`;
+    }
+    return list.map((m, i) => {
+      const v = m.vocalsFrom.item, bt = m.beatFrom.item;
+      const need = (m.acap ? [bt] : [v, bt]).filter((it) => !Split.have.has(it.path)); // (an acapella is all voice already)
+      const btn = need.length ? `<button data-split="${i}" title="Split ${need.length === 2 ? 'both songs' : '“' + escapeHTML(need[0].title) + '”'} into vocals, drums, bass and melody first">✂ Split ${need.length === 2 ? 'both' : 'first'}</button>`
+        : `<button data-mash="${i}" title="Deck 1 plays the vocals of “${escapeHTML(v.title)}”, deck 2 the beat of “${escapeHTML(bt.title)}”">Load both</button>`;
+      const why = [m.key.text, m.tempo.text, m.acap ? `an acapella${m.words != null ? `: ${m.words} bars of singing` : ''}` : m.words != null ? `${m.words} bars of vocals` : 'not split yet: vocals not measured'].join(' · ');
+      return `<div class="mxrow"><span class="mscore ${scoreClass(m.score)}${m.acap ? ' acap' : ''}">${m.score}</span>
+        <div class="mxwho"><span class="muted">${m.acap ? 'Acapella' : 'Vocals of'}</span> <b>${escapeHTML(v.title)}</b> <span class="muted">over the beat of</span> <b>${escapeHTML(bt.title)}</b>
+        <small class="why">${escapeHTML(why)}</small></div>${btn}</div>`;
+    }).join('');
+  }
+  function paintMatch() {
+    if (!$('matchSec')) return;
+    $('pairCard').innerHTML = pairHTML();
+    $('mxTabs').querySelectorAll('button').forEach((b) => b.classList.toggle('on', b.dataset.tab === Mx.tab));
+    $('mxNext').hidden = Mx.tab !== 'next'; $('mxMash').hidden = Mx.tab !== 'mash';
+    if (Mx.tab === 'next') $('mxNext').innerHTML = nextHTML();
+    else $('mxMashList').innerHTML = mashHTML();
+  }
+  const itemByPath = (p) => Lib.items.find((it) => it.path === p);
+
+  // "Cue it": deck B waits on its first bar, synced, for the countdown.
+  function cuePair() {
+    refreshScores();
+    const P = Mx.pair;
+    if (!P || !P.m || !P.m.plan) return;
+    if (P.over) { // the acapella waits where its singing starts, synced to the beat
+      const { V, Bt } = P.over, pl = P.m.plan;
+      if (V.playing) { toast(`Deck ${V.id} is playing already.`); return; }
+      V.cue = pl.startB; seek(V, V.cue); saveCues(V);
+      if (P.m.tempo.ok !== false && !V.sync && V.bpm && Bt.bpm) toggleSync(V);
+      refreshDeck(V);
+      toast(`Deck ${V.id} is ready where its singing starts${V.sync ? ', synced to deck ' + Bt.id : ''}. Start it on a phrase of deck ${Bt.id}: the countdown under the waveforms counts you in.${Split.have.has(Bt.track.path) ? ` Take deck ${Bt.id}'s vocals out first.` : ''}`, 7000);
+      matchChanged(true);
+      return;
+    }
+    const { A, B, m } = P;
+    if (B.playing) { toast(`Deck ${B.id} is playing already.`); return; }
+    B.cue = m.plan.startB; seek(B, B.cue); saveCues(B);
+    if (m.tempo.ok !== false && !B.sync && B.bpm && A.bpm) toggleSync(B);
+    refreshDeck(B);
+    toast(`Deck ${B.id} is ready on its first bar${B.sync ? ', synced to deck ' + A.id : ''}. Start it when deck ${A.id} reaches ${timeAt(m.plan.startA)}: the countdown under the waveforms counts you in.`, 7000);
+    matchChanged(true);
+  }
+  // "Load both" for a mashup: vocals on deck 1, the beat on deck 2, lined up so the vocals start after the beat's intro.
+  async function loadMashup(m) {
+    const v = m.vocalsFrom, bt = m.beatFrom;
+    if (decks.some((d) => d.playing)) { toast('Stop both decks first: a mashup loads a song on each.'); return; }
+    if (decks.some((d) => d.loading)) return;
+    const put = async (d, it, parts) => {
+      if (d.track !== it) { await loadTrack(d, it, true, { parts }); return; }
+      const p = partsOf(d); // (already on that deck)
+      if (p.ready) setParts(d, parts); else p.on = parts.map(Boolean);
+    };
+    await put(deck1, v.item, PRESETS.acapella);
+    await put(deck2, bt.item, PRESETS.instrumental);
+    if (deck1.track !== v.item || deck2.track !== bt.item) return;
+    const sv = songOf(v.item), sb = songOf(bt.item);
+    if (sv && sb && sv.shape && sb.shape) {
+      const first = sv.vocals ? sv.vocals.indexOf('1') : -1;
+      let bar = first >= 0 ? first - (((first - sv.shape.phase) % 8) + 8) % 8 : 0; // the phrase the vocals start in
+      bar = Math.max(0, bar - (sb.shape.introBars || 0));
+      deck1.cue = sv.shape.bar0 + bar * sv.shape.barLen; seek(deck1, deck1.cue); saveCues(deck1);
+      deck2.cue = sb.shape.bar0; seek(deck2, deck2.cue); saveCues(deck2);
+    }
+    if (!deck1.sync && deck1.bpm && deck2.bpm) toggleSync(deck1);
+    decks.forEach(refreshDeck);
+    toast(`Deck 1: the vocals of “${v.item.title}”. Deck 2: the beat of “${bt.item.title}”. Press PLAY on both together; deck 1 follows deck 2's tempo.`, 8000);
+  }
+
+  $('mxTabs').addEventListener('click', (e) => { const b = e.target.closest('button'); if (!b) return; Mx.tab = b.dataset.tab; paintMatch(); });
+  $('mxMashFrom').addEventListener('change', (e) => { Mx.mashFrom = e.target.value; Mx.mashSig = null; paintMatch(); });
+  $('pairCard').addEventListener('click', (e) => {
+    const b = e.target.closest('button');
+    if (!b) return;
+    if (b.id === 'pcSwap') { const r = refDeck(), pd = pairDecks(); if (r && pd) { Mx.flip = Mx.flip ? null : { ref: r.id, sig: pd.sig }; matchChanged(true); } }
+    else if (b.id === 'pcCue') cuePair();
+    else if (b.dataset.bars) { settings.blendBars = +b.dataset.bars; saveSettings(); matchChanged(true); }
+  });
+  $('mxNext').addEventListener('click', async (e) => {
+    if (e.target.closest('button[data-jump]')) { // down to the acapellas, below the header that stays on top
+      const box = $('mxNext'), sec = box.querySelector('.mxsec'), head = box.querySelector('.mxhead');
+      if (sec) box.scrollTop = sec.offsetTop - (head ? head.offsetHeight : 0);
+      return;
+    }
+    const b = e.target.closest('button[data-load]');
+    if (b) {
+      const it = itemByPath(b.dataset.load), r = Mx.ref;
+      if (!it || !r) return;
+      const to = other(r), kind = b.dataset.kind;
+      if (kind === 'beat') { await loadTrack(to, it, false, Split.have.has(it.path) ? { parts: PRESETS.instrumental } : undefined); return; } // (under an acapella: without its own vocals)
+      await loadTrack(to, it);
+      if (kind === 'over' && to.track === it && !to.playing) cuePair(); // (an acapella: ready where its singing starts, synced)
+      return;
+    }
+    const row = e.target.closest('.mxrow');
+    if (row) { const i = Lib.view.findIndex((it) => it.path === row.dataset.path); if (i >= 0) select(i); }
+  });
+  $('mxMashList').addEventListener('click', (e) => {
+    const b = e.target.closest('button');
+    if (!b || !Mx.mash) return;
+    const m = Mx.mash[+(b.dataset.mash != null ? b.dataset.mash : b.dataset.split)];
+    if (!m) return;
+    if (b.dataset.mash != null) loadMashup(m);
+    else splitSongs([m.vocalsFrom.item, m.beatFrom.item].filter((it) => !Split.have.has(it.path)), true);
+  });
+
+  // ---- Analyze all: measures the songs that aren't measured yet (and split songs whose vocals aren't), two at a time,
+  // in the background. Your recordings (Mixes) and exported beats (Beats) are left out, like Split all.
+  const needsMeasure = (it) => !leftOut(it) && it.matchFail !== MATCH_V && (!it.match || it.match.v !== MATCH_V || (!it.match.vocals && !!it.match.shape && Split.have.has(it.path)));
+  let anaURL = null;
+  async function analyzeAll() {
+    if (Mx.ana) { Mx.ana.stop = true; paintAna(); return; }
+    if (!Lib.items.length) { toast('Choose your music folder first.'); return; }
+    const todo = Lib.items.filter(needsMeasure);
+    if (!todo.length) { toast('Every song is analyzed already.'); return; }
+    await startAudio(); // (songs are decoded the way the decks decode them, so both give the same results)
+    const run = Mx.ana = { todo, total: todo.length, done: 0, failed: 0, stop: false, now: '' };
+    paintAna();
+    if (!anaURL) anaURL = URL.createObjectURL(new Blob([$('src-worker').textContent], { type: 'application/javascript' }));
+    const lanes = (navigator.hardwareConcurrency || 2) >= 4 ? 2 : 1;
+    await Promise.all(Array.from({ length: lanes }, (_, k) => anaLane(run, k)));
+    Mx.ana = null;
+    paintAna();
+    const ok = run.done - run.failed;
+    toast(run.stop ? `Stopped. ${ok} song${ok === 1 ? '' : 's'} analyzed; Analyze all carries on from there.`
+      : `Analyzed ${ok} song${ok === 1 ? '' : 's'}${run.failed ? ` (${run.failed} couldn't be read)` : ''}. The Match column now scores them against the song on a deck.`, 6000);
+    matchChanged(true);
+  }
+  // One lane: a worker measuring songs one after another. The second lane rests while a deck plays, so DJing keeps
+  // a processor core to itself.
+  async function anaLane(run, k) {
+    let w = null, wait = null;
+    const answer = (r) => { if (wait) { const f = wait; wait = null; f(r); } };
+    const fresh = () => {
+      if (w) w.terminate();
+      w = new Worker(anaURL);
+      w.onmessage = (e) => answer(e.data);
+      w.onerror = (e) => { e.preventDefault(); answer({ ok: false, error: 'the worker stopped' }); fresh(); }; // (out of memory, say)
+    };
+    fresh();
+    const ask = (msg, tr) => new Promise((res) => { wait = res; w.postMessage(msg, tr); });
+    while (!run.stop && run.todo.length) {
+      if (k > 0 && decks.some((d) => d.playing)) { await new Promise((r) => setTimeout(r, 500)); continue; }
+      const it = run.todo.shift();
+      run.now = it.title; paintAna();
+      try { await measure(it, ask); } catch (e) { run.failed++; }
+      run.done++;
+      paintAna();
+      if (run.done % 4 === 0) matchChanged();
+    }
+    w.terminate();
+  }
+  async function measure(it, ask) {
+    const file = it.file || await it.handle.getFile();
+    const key = `${it.path}|${file.size}|${file.lastModified}`;
+    const rec = (await DB.get('tracks', key)) || {};
+    if (rec.match && rec.match.v === MATCH_V) { // measured before (the library may not have read it in yet)
+      it.match = rec.match; if (rec.bpm) it.bpm = rec.bpm; if (rec.duration) it.duration = rec.duration;
+      if (!needsMeasure(it)) return;
+    }
+    const sr = A.ctx.sampleRate;
+    let mono;
+    try {
+      if (file.size > 400 * 1048576) throw new Error('too big');
+      mono = await decodeMono(await file.arrayBuffer(), it.name);
+      if (mono.length > 40 * 60 * sr) throw new Error('too long');
+    } catch (e) { // (not tried again until the file changes)
+      it.matchFail = MATCH_V;
+      await DB.set('tracks', key, Object.assign(rec, { title: it.title, artist: it.artist, album: it.album || '', matchFail: MATCH_V }));
+      throw e;
+    }
+    const tr = [mono.buffer];
+    let vocals = null;
+    if (Split.have.has(it.path)) {
+      try { const files = await findParts(it, file.size); if (files) { vocals = await decodeMono(await files.vocals.arrayBuffer(), 'vocals.flac'); tr.push(vocals.buffer); } } catch (e) { vocals = null; }
+    }
+    const r = await ask({ id: 1, mono, sr, lite: true, vocals, acap: acapOf(it) }, tr);
+    if (!r.ok) throw new Error(r.error);
+    it.bpm = r.bpm; it.duration = r.duration; it.firstBeat = r.firstBeat;
+    if (r.match) it.match = r.match;
+    await DB.set('tracks', key, Object.assign(rec, { title: it.title, artist: it.artist, album: it.album || '', bpm: r.bpm, firstBeat: r.firstBeat, duration: r.duration, match: r.match || null }));
+  }
+  // A song decoded the way the decks decode it (at the sound card's rate), as one mono channel.
+  async function decodeMono(ab, name) {
+    const buf = AIFF_RE.test(name) || isFORM(new Uint8Array(ab, 0, Math.min(12, ab.byteLength))) ? await aiffToBuffer(ab) : await A.ctx.decodeAudioData(ab);
+    return monoOf(buf);
+  }
+  function paintAna() {
+    const run = Mx.ana, bar = $('anaBar');
+    $('btnAnaAll').textContent = run ? (run.stop ? 'Stopping…' : 'Stop analyzing') : 'Analyze all';
+    $('btnAnaAll').classList.toggle('on', !!run);
+    bar.hidden = !run;
+    if (!run) return;
+    $('anaText').textContent = run.stop ? 'Stopping after the songs being measured…' : `Analyzing ${Math.min(run.done + 1, run.total)} of ${run.total}: ${run.now}`;
+    $('anaFill').style.width = (100 * run.done / run.total).toFixed(1) + '%';
+  }
+  $('btnAnaAll').onclick = analyzeAll;
+  $('anaStop').onclick = () => { if (Mx.ana) { Mx.ana.stop = true; paintAna(); } };
+
+  // ---- the blend on the waveforms: where B comes in, where the bass swaps, where A is out
+  const MARK = { start: '#4fd1ff', bass: '#ffd24f', end: '#ff6bd6' };
+  function blendMarks(d) {
+    const P = Mx.pair;
+    if (!P || !P.m || !P.m.plan || (d !== P.A && d !== P.B) || d.track !== (d === P.A ? P.a : P.b).item) return null;
+    const pl = P.m.plan;
+    if (P.over) return d === P.over.Bt ? { marks: [[pl.startA, `▶ ${P.over.V.id} IN`, MARK.start]] } : { marks: [[pl.startB, '▶ START', MARK.start]] };
+    return d === P.A
+      ? { band: [pl.startA, pl.endA], marks: [[pl.startA, `▶ ${P.B.id} IN`, MARK.start], [pl.bassA, 'BASS ⇄', MARK.bass], [pl.endA, `${d.id} OUT`, MARK.end]] }
+      : { band: [pl.startB, pl.endB], marks: [[pl.startB, '▶ START', MARK.start], [pl.bassB, 'BASS ⇄', MARK.bass], [pl.endB, 'FULL', MARK.end]] };
+  }
+  function drawBlendZoom(d, g, tx, W, H, dpr) {
+    const b = blendMarks(d);
+    if (!b) return;
+    if (b.band) { const x0 = tx(b.band[0]), x1 = tx(b.band[1]); if (x1 > 0 && x0 < W) { g.fillStyle = 'rgba(79,209,255,0.07)'; g.fillRect(x0, 0, x1 - x0, H); } }
+    g.font = `bold ${10 * dpr}px system-ui`;
+    for (const [t, label, color] of b.marks) {
+      const x = tx(t);
+      if (x < -80 * dpr || x > W + 4) continue;
+      g.fillStyle = color; g.fillRect(Math.round(x) - dpr, 0, 2 * dpr, H);
+      const w = g.measureText(label).width + 6 * dpr;
+      g.fillRect(x, H - 15 * dpr, w, 15 * dpr);
+      g.fillStyle = '#0b0d11'; g.fillText(label, x + 3 * dpr, H - 4 * dpr);
+    }
+  }
+  function drawBlendOverview(d, g, W, H) {
+    const b = blendMarks(d);
+    if (!b || !d.duration) return;
+    const x = (t) => (t / d.duration) * W;
+    if (b.band) { g.fillStyle = 'rgba(79,209,255,0.16)'; g.fillRect(x(b.band[0]), 0, Math.max(2, x(b.band[1]) - x(b.band[0])), H); }
+    for (const [t, , color] of b.marks) { g.fillStyle = color; g.fillRect(x(t) - 1, H * 0.55, 2, H * 0.45); }
+  }
+
+  // ---- the countdown under the waveforms, while deck A plays: when to start B, swap the bass and fade A out.
+  // Before B starts it counts on A's bars; once B plays it follows B's bars.
+  const levelOf2 = (d) => faderGain(d.mix.fader) * xfadeGains(xf.pos)[d.id - 1];
+  // Getting the next deck ready before it starts: each step ticks itself off as it's done.
+  function readyList(B, pl, m) {
+    const sameTempo = !m.tempo.pct || Math.abs(m.tempo.pct) < 0.05;
+    const steps = [
+      [Math.abs(posNow(B) - pl.startB) < 0.06, 'cued on its first bar'],
+      [B.sync || sameTempo, 'SYNC'],
+      [B.mix.low <= 0.15, 'LOW all the way down'],
+      [!!B.mix.pfl, 'listen in your headphones (CUE)', true]
+    ];
+    const todo = steps.filter(([ok, , optional]) => !ok && !optional).length;
+    return { todo, html: steps.map(([ok, label, optional]) => `<span class="rdy ${ok ? 'ok' : optional ? 'opt' : 'no'}">${ok ? '✓' : optional ? '○' : '✗'} ${label}</span>`).join(' ') };
+  }
+  // An acapella going over the beat: ready where its singing starts, synced, the beat's own vocals out.
+  function overReady(V, Bt, bt, pl, m) {
+    const sameTempo = !m.tempo.pct || Math.abs(m.tempo.pct) < 0.05;
+    const own = Split.have.has(Bt.track.path) && !(bt.vocals && !bt.vocals.includes('1'));
+    const steps = [
+      [Math.abs(posNow(V) - pl.startB) < 0.06, 'cued where its singing starts'],
+      [V.sync || sameTempo, 'SYNC'],
+      ...(own ? [[!partsOf(Bt).on[0], `deck ${Bt.id}'s vocals out`]] : []),
+      [!!V.mix.pfl, 'listen in your headphones (CUE)', true]
+    ];
+    const todo = steps.filter(([ok, , optional]) => !ok && !optional).length;
+    return { todo, html: steps.map(([ok, label, optional]) => `<span class="rdy ${ok ? 'ok' : optional ? 'opt' : 'no'}">${ok ? '✓' : optional ? '○' : '✗'} ${label}</span>`).join(' ') };
+  }
+  // While the beat plays: when to bring the acapella in (on a phrase of the beat), then nothing to swap.
+  function overCue(P, bars, count) {
+    const { V, Bt, v, bt } = P.over, m = P.m, pl = m.plan;
+    if (!Bt.playing) return '';
+    const sb = bt.shape, sv = v.shape, pt = posNow(Bt), pv = posNow(V), beatT = sb.barLen / 4, beatV = sv.barLen / 4;
+    if (!(V.playing && pv >= pl.startB - beatV)) { // the acapella isn't in yet
+      let target = pl.startA;
+      if (pt > target + 2 * beatT) { // gone by: the next phrase that leaves at least 8 bars of the beat
+        const bar = Math.ceil((pt - sb.bar0) / sb.barLen - 0.01), nb = bar + (((sb.phase - bar) % 8) + 8) % 8;
+        target = nb + 8 <= sb.bars ? sb.bar0 + nb * sb.barLen : null;
+      }
+      if (target == null) return `<b>Deck ${Bt.id}'s song is nearly over</b> · no room left for the acapella`;
+      const beats = Math.ceil((target - pt) / beatT - 0.02);
+      Mx.cueFill = Math.max(0, Math.min(1, 1 - (target - pt) / (8 * sb.barLen)));
+      const c = count(beats, `Bring in deck ${V.id}`);
+      if (c) return c;
+      const left = (target - pt) / (Bt.rate || 1), r = overReady(V, Bt, bt, pl, m);
+      return `<b>Bring in deck ${V.id} in ${bars(Math.ceil(beats / 4))}</b> <span class="muted">(${fmtLong(left)})</span> · ${r.todo ? `get deck ${V.id} ready:` : `deck ${V.id} is ready:`} ${r.html}`;
+    }
+    if (pv < pl.startB + 4 * sv.barLen) return `<b class="go">Acapella in.</b> Ride deck ${V.id}'s fader so the voice sits on the beat`;
+    return '';
+  }
+  function cueHTMLNow() {
+    const P = Mx.pair, m = P && P.m, pl = m && m.plan;
+    Mx.cueFill = 0;
+    const bars = (n) => `${n} bar${n === 1 ? '' : 's'}`;
+    const count = (beats, what) => (beats > 4 ? null : `<b>${what}</b> <span class="cnt">${beats > 0 ? beats : 'GO'}</span>`);
+    if (!pl || P.A.track !== P.a.item || P.B.track !== P.b.item) return '';
+    if (P.over) return P.over.V ? overCue(P, bars, count) : '';
+    if (!P.A.playing) return '';
+    const { A, B } = P, sa = P.a.shape, sb = P.b.shape;
+    const pa = posNow(A), pb = posNow(B), beatA = sa.barLen / 4, beatB = sb.barLen / 4;
+    if (!(B.playing && pb >= pl.startB - beatB)) { // B hasn't started
+      let target = pl.startA;
+      if (pa > target + 2 * beatA) { // missed it: the next phrase that still leaves room for a blend
+        const bar = Math.ceil((pa - sa.bar0) / sa.barLen - 0.01), nb = bar + (((sa.phase - bar) % 8) + 8) % 8;
+        target = nb + Math.min(8, pl.bars) <= sa.bars ? sa.bar0 + nb * sa.barLen : null;
+      }
+      if (target == null) return `<b>Start deck ${B.id} now</b> · deck ${A.id} is nearly over`;
+      const beats = Math.ceil((target - pa) / beatA - 0.02);
+      Mx.cueFill = Math.max(0, Math.min(1, 1 - (target - pa) / (8 * sa.barLen))); // fills over the last 8 bars
+      const c = count(beats, `Start deck ${B.id}`);
+      if (c) return c;
+      const left = (target - pa) / (A.rate || 1), r = readyList(B, pl, m);
+      return `<b>Start deck ${B.id} in ${bars(Math.ceil(beats / 4))}</b> <span class="muted">(${fmtLong(left)})</span> · ${r.todo ? `get deck ${B.id} ready:` : `deck ${B.id} is ready:`} ${r.html}`;
+    }
+    if (pb < pl.bassB - beatB * 0.5) {
+      const beats = Math.ceil((pl.bassB - pb) / beatB - 0.02);
+      return count(beats, 'Swap the bass') || `<b>Swap the bass in ${bars(Math.ceil(beats / 4))}</b>${levelOf2(B) < 0.6 ? ` · bring deck ${B.id}'s fader up` : ''} · then deck ${A.id} LOW down, deck ${B.id} LOW up`;
+    }
+    if (pb < pl.bassB + sb.barLen) return `<b class="go">Swap the bass now:</b> deck ${A.id} LOW down, deck ${B.id} LOW up`;
+    if (pb < pl.endB) {
+      const beats = Math.ceil((pl.endB - pb) / beatB - 0.02);
+      return count(beats, `Deck ${A.id} out`) || `<b>Fade out deck ${A.id} in ${bars(Math.ceil(beats / 4))}</b>${A.mix.low > 0.2 ? ` · deck ${A.id}'s LOW is still up` : ''}`;
+    }
+    if (pb < pl.endB + sb.barLen * 4 && levelOf2(A) > 0.03) return `<b>Fade deck ${A.id} out now</b> · deck ${B.id} is your main song`;
+    if (pb < pl.endB + sb.barLen * 2) return `<b>Done.</b> Deck ${B.id} is your main song.`;
+    return '';
+  }
+  function cueFrame() {
+    const html = cueHTMLNow(), el = $('mixCue'), fill = Math.round(Mx.cueFill * 100);
+    if (fill !== Mx.cueFillShown) { Mx.cueFillShown = fill; el.style.setProperty('--fill', fill + '%'); }
+    if (html === Mx.cueHTML) return;
+    Mx.cueHTML = html;
+    el.innerHTML = html; el.hidden = !html;
+    el.classList.toggle('now', /class="(cnt|go)"/.test(html));
+  }
 
   // ---------- lyrics (step 6)
   // Lyrics come from, best first: an .lrc file next to the song, lyrics kept inside the song file, LRCLIB (a free online
@@ -6595,7 +8323,9 @@ function tempo(x, sr) {
     Split, splitSongs, pumpSplit, cancelSplit, ensureSplitter, stopSplitter, refreshHave, findParts, locateParts, loadParts, setParts, togglePart, soloPart, partsOf, partsPad, decode44k, PRESETS, PARTS,
     needsClean, runClean, CLEAN_STRENGTH,
     seek, Lyr, LYR, SPEECH_PLANS, loadLyrics, findLyrics, lookupOnline, runWords, needsWords, requestWords, setWordLoop, jumpToWord, openLyrics, closeLyrics,
-    lyrKey, lrcPathOf, readSideLrc, writeSideLrc, lyricsInFile, refreshLyrInfo, useLyrics, choosePlan, stopSpeech, snapLoop, nudgeLoop, popOut, dockPanel };
+    lyrKey, lrcPathOf, readSideLrc, writeSideLrc, lyricsInFile, refreshLyrInfo, useLyrics, choosePlan, stopSpeech, snapLoop, nudgeLoop, popOut, dockPanel,
+    MX, Mx, MATCH_V, songOf, acapOf, keyCell, refDeck, pairDecks, refreshScores, matchChanged, analyzeAll, measure, cuePair, loadMashup, cueHTMLNow, blendMarks, paintMatch, deckVocals,
+    SPX, Sp, spConnect, spGotCode, spStart, spOpen, spRows, paintSp, spDisconnect, spGet };
 })();
 </script>
 </body>

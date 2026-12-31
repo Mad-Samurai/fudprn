@@ -137,7 +137,7 @@ const server = http.createServer((req, res) => {
   console.log('-- Chrome, music folder the app can save into');
   let { ctx, page, errs } = await open({});
   check('page loaded without errors', errs.length === 0, errs);
-  check('header says step 6', /step 6/.test(await page.textContent('h1')), await page.textContent('h1'));
+  check('header says step 7', /step 7/.test(await page.textContent('h1')), await page.textContent('h1'));
   check('both decks have a PARTS row, switched off until a song is split', await page.evaluate(() => [1, 2].every((n) => document.getElementById(`part${n}_0`).disabled && document.getElementById(`pAll${n}`).disabled)));
   await openFolder(page, true);
   await page.waitForFunction(() => window.__app.Lib.items.length === 4, null, { timeout: 15000 });
@@ -202,8 +202,19 @@ const server = http.createServer((req, res) => {
   await page.waitForTimeout(100);
   check('pad lights follow: vocals off, INSTRUMENTAL (pad 6) lit', (await lastLed(page, 0x97, 0x40)) === 0 && (await lastLed(page, 0x97, 0x45)) === 0x7F && (await lastLed(page, 0x98, 0x40)) === 0);
   check('screen follows: Vocals off, Instrumental lit', await page.evaluate(() => !document.getElementById('part1_0').classList.contains('on') && document.getElementById('pInst1').classList.contains('on')));
-  await fire(page, 0x98, 0x41, 0x7F); await fire(page, 0x98, 0x41, 0x00);
+  await fire(page, 0x90, 0x3F, 0x7F); await fire(page, 0x98, 0x41, 0x7F); await fire(page, 0x98, 0x41, 0x00); await fire(page, 0x90, 0x3F, 0x00);
   check('SHIFT + pad 2 plays only the drums', (await on1()) === '[false,true,false,false]', await on1());
+  check('…and says how to add a part instead', /Only the drums \(SHIFT \+ pad\)\. To add or take away a part, tap its pad without SHIFT/.test(await text(page, 'toast')), await text(page, 'toast'));
+  // SHIFT still held from SHIFT + HOT CUE (which switched the pads to KEYBOARD): the pads add and take away parts
+  await fire(page, 0x90, 0x3F, 0x7F); await fire(page, 0x90, 0x69, 0x7F); await fire(page, 0x90, 0x69, 0x00);
+  await fire(page, 0x98, 0x40, 0x7F); await fire(page, 0x98, 0x40, 0x00);
+  check('SHIFT still held from SHIFT + HOT CUE: pad 1 adds the vocals to the drums', (await on1()) === '[true,true,false,false]', await on1());
+  await fire(page, 0x90, 0x3F, 0x00);
+  // the SHIFT button decides, not the way the pad comes in: a "shifted" pad with SHIFT let go adds its part
+  await fire(page, 0x98, 0x42, 0x7F); await fire(page, 0x98, 0x42, 0x00);
+  check('with SHIFT let go, pad 3 adds the bass, whichever way the controller sends it', (await on1()) === '[true,true,true,false]', await on1());
+  await fire(page, 0x97, 0x41, 0x7F); await fire(page, 0x97, 0x41, 0x00);
+  check('pad 2 takes the drums away again', (await on1()) === '[true,false,true,false]', await on1());
   await fire(page, 0x97, 0x46, 0x7F);
   check('pad 7: drums and bass', (await on1()) === '[false,true,true,false]', await on1());
   await fire(page, 0x97, 0x44, 0x7F);

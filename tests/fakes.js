@@ -25,11 +25,11 @@ const FAKES = () => {
         if (d && d.type === 'write') { put(toBytes(d.data), d.position != null ? d.position : at); if (d.position == null) at += toBytes(d.data).length; return; }
         const b = toBytes(d); put(b, at); at += b.length;
       },
-      async close() { window.__files[path].closed = true; },
+      async close() { window.__files[path].closed = true; window.__files[path].lastModified = window.__mtime || Date.now(); }, // (like a real file: the time it was saved)
       async abort() { delete window.__files[path]; }
     };
   };
-  const fileHandle = (path, name) => ({ kind: 'file', name, createWritable: async () => makeWriter(path), getFile: async () => { const f = window.__files[path]; return new File([f.bytes.slice(0, f.size)], name); } });
+  const fileHandle = (path, name) => ({ kind: 'file', name, createWritable: async () => makeWriter(path), getFile: async () => { const f = window.__files[path]; return new File([f.bytes.slice(0, f.size)], name, f.lastModified ? { lastModified: f.lastModified } : undefined); } });
   window.__pickerCalls = 0;
   window.showSaveFilePicker = async (o) => {
     window.__pickerCalls++;
