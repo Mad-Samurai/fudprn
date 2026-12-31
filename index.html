@@ -190,6 +190,7 @@
   .pcempty { color: var(--muted); font-size: 13px; padding: 8px 10px; line-height: 1.45; }
   .mscore { display: inline-flex; align-items: center; justify-content: center; flex: 0 0 auto; min-width: 34px; height: 22px; border-radius: 6px; font: 700 12.5px ui-monospace, Consolas, monospace; color: #0b0d11; }
   .mscore.big { min-width: 46px; height: 34px; font-size: 18px; border-radius: 8px; }
+  .mscore.acap::after { content: '🎤'; font-size: 0.78em; margin-left: 2px; } /* (an acapella: over the beat, not after it) */
   .s4 { background: #4cc38a; } .s3 { background: #a8d65a; } .s2 { background: #f2c14e; } .s1 { background: #ef7b5b; }
   .mxlist { overflow-y: auto; height: 268px; border: 1px solid var(--line); border-radius: 8px; background: var(--field); }
   .mxhead { padding: 7px 10px; font-size: 13px; border-bottom: 1px solid #161a21; position: sticky; top: 0; background: var(--field); z-index: 1; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
@@ -199,6 +200,8 @@
   .mxwho small { display: block; color: var(--muted); font-size: 12px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
   .mxwho small.why { color: #b9bfca; }
   .mxfoot { padding: 7px 10px; font-size: 12.5px; }
+  .mxhead .mxjump { float: right; margin: -3px 0 -3px 8px; padding: 1px 8px; font-size: 12px; }
+  .mxsec { padding: 9px 10px 5px; font-size: 12px; font-weight: 600; letter-spacing: .03em; color: #cfd6e2; border-bottom: 1px solid #161a21; background: #12161d; }
   .mxtools { margin-bottom: 6px; font-size: 13px; }
   #mixCue { display: flex; align-items: center; gap: 8px 10px; flex-wrap: wrap; padding: 5px 12px; min-height: 34px; border-radius: 8px; border: 1px solid #2b5a6b; font-size: 14px;
     background: linear-gradient(90deg, #17475a var(--fill, 0%), #102028 var(--fill, 0%)); } /* (fills over the last 8 bars before the start) */
@@ -2076,8 +2079,10 @@ self.onmessage = (e) => {
 <script type="text/plain" id="src-match">
 // ---- match score (step 7): how well two songs go together, and how to blend them. Plain arithmetic on what the
 // analysis measured (tempo, key, energy, sections and vocals). A song here is
-//   { bpm, key (0-23, majors then minors, -1 unknown), keyConf (0-1), energy (1-10), shape (bars and sections), vocals }
-// where vocals is a string with a character a bar (1 = a voice), from a split song's vocals part.
+//   { bpm, key (0-23, majors then minors, -1 unknown), keyConf (0-1), energy (1-10), shape (bars and sections), vocals,
+//     acap }
+// where vocals is a string with a character a bar (1 = a voice), from a split song's vocals part (or, for an acapella,
+// from the song itself), and acap is true for an acapella: a song that is only a voice.
 const MATCH_W = { tempo: 0.3, key: 0.3, energy: 0.2, vocals: 0.2 };
 const KEY_SURE = 0.15; // keys measured less surely than this count as unknown (keys from song tags are sure)
 
@@ -2102,6 +2107,20 @@ function parseKeyTag(s) {
   pc = (pc + 12) % 12;
   const minor = m[3] && /^(m|min|minor)$/.test(m[3]);
   return minor ? 12 + pc : pc;
+}
+
+// ---- acapellas: songs that are only a voice. They're named so: "Song (Acapella)", "[A Cappella]", "(Vocals Only)",
+// "Song Acapella", "Song - Acapella Version". A song called just "Acapella" is a song, though. What's measured beats the
+// name: a split song whose vocals part holds nearly all of it (share 0.85 or more) is an acapella, and one whose
+// vocals part holds under half of it isn't.
+const ACAP_W = 'a[ -]?c{1,2}ap{1,2}el{1,2}as?|vocals?[ -]only|vox[ -]only|isolated[ -]vocals?';
+const ACAP_IN = new RegExp(`[(\\[{][^)\\]}]*\\b(?:${ACAP_W})\\b[^)\\]}]*[)\\]}]`, 'i'); // in brackets
+const ACAP_END = new RegExp(`\\S\\s+(?:${ACAP_W})(?:[ -](?:version|edit|mix))?\\s*$`, 'i'); // at the end, after other words
+const ACAP_VER = new RegExp(`\\b(?:${ACAP_W})[ -](?:version|edit)\\b`, 'i'); // "Acapella Version"
+function isAcapella(title, name, share) {
+  if (share != null) { if (share >= 0.85) return true; if (share < 0.5) return false; }
+  const parts = [String(title || '')].concat(String(name || '').replace(/^.*\//, '').replace(/\.[^.]+$/, '').split(/\s+[-–]\s+/));
+  return parts.some((t) => ACAP_IN.test(t) || ACAP_END.test(t.trim()) || ACAP_VER.test(t));
 }
 
 // ---- the four parts of a match, each 0-100 with a few words about it
@@ -2189,23 +2208,44 @@ function matchScore(a, b, opts = {}) {
   return { score: Math.round(score), tempo, key, energy, vocals, plan };
 }
 
-// ---- mashups: one song's vocals (from its split vocals part) over another's beat
-//   The tempo must be close (the vocals get stretched), the keys must agree (the voice sings over the beat's chords),
-//   and the vocals song needs words for at least 16 bars (a song that isn't split scores a bit lower: its vocals
-//   aren't measured). Both ways round are tried; the vocals come from the song known to have them.
+// ---- one song's vocals over another's beat (the beat plays without its own vocals): a mashup, or an acapella on top
+//   v is an acapella, or a split song with vocals (its vocals part plays). The tempo must be close (the vocals get
+//   stretched) and the keys must agree (the voice sings over the beat's chords). The vocals need words for at least
+//   16 bars; a song that isn't split scores a bit lower (its vocals aren't measured). An acapella's energy is only its
+//   voice's, so it isn't counted for one. An acapella can't be the beat.
+function overScore(v, beat, opts = {}) {
+  if (!v || !beat || !v.bpm || !beat.bpm || beat.acap) return null;
+  const tempo = tempoFit(beat, v, Math.min(opts.range || 0.1, 0.08)), key = keyFit(beat, v), energy = energyFit(beat, v);
+  const words = v.vocals ? (v.vocals.match(/1/g) || []).length : null;
+  let score = v.acap ? 0.4 * tempo.score + 0.6 * key.score : 0.35 * tempo.score + 0.45 * key.score + 0.2 * energy.score;
+  if (tempo.reach === false) score = Math.min(score, 25);
+  if (key.rel === 'clash' || key.rel === 'two') score = Math.min(score, 45);
+  if (words != null && words < 16) score = Math.min(score, 35);
+  if (words == null && !v.acap) score *= 0.85; // not split: its vocals aren't measured, so it might not even have any
+  return { score: Math.round(score), vocalsFrom: v, beatFrom: beat, tempo, key, energy, words, acap: !!v.acap, needSplit: !v.vocals && !v.acap, plan: overPlan(v, beat) };
+}
+// Where the vocals come in over the beat: the vocals song from where its singing starts (voiceAt, on a beat; else the
+// phrase its singing starts in), on a phrase of the beat (the first one after the beat's intro; the countdown takes the
+// next one when that's gone by). aBar/startA: on the beat song; bBar/startB: on the vocals song (each in its own seconds).
+function overPlan(v, beat) {
+  const sv = v && v.shape, sb = beat && beat.shape;
+  if (!sv || !sb) return null;
+  const first = v.vocals ? v.vocals.indexOf('1') : -1;
+  const bBar = first >= 0 ? Math.max(0, first - ((first - sv.phase) % 8 + 8) % 8) : 0;
+  let aBar = sb.introBars || 0;
+  aBar += ((sb.phase - aBar) % 8 + 8) % 8; // onto a phrase start
+  if (aBar + 8 > sb.bars) aBar = Math.max(0, Math.min(sb.phase, sb.bars - 8));
+  return { aBar, bBar, startA: r3(sb.bar0 + aBar * sb.barLen), startB: r3(v.voiceAt != null ? v.voiceAt : sv.bar0 + bBar * sv.barLen) };
+}
+
+// ---- mashups: one song's vocals (from its split vocals part, or an acapella) over another's beat
+//   Both ways round are tried; the vocals come from the song known to have them. An acapella only ever gives the
+//   vocals, and two acapellas don't make a mashup (there's no beat).
 function mashupScore(x, y, opts = {}) {
-  const one = (v, beat) => {
-    if (!v.bpm || !beat.bpm) return null;
-    const tempo = tempoFit(beat, v, Math.min(opts.range || 0.1, 0.08)), key = keyFit(beat, v), energy = energyFit(beat, v);
-    const words = v.vocals ? (v.vocals.match(/1/g) || []).length : null;
-    let score = 0.35 * tempo.score + 0.45 * key.score + 0.2 * energy.score;
-    if (tempo.reach === false) score = Math.min(score, 25);
-    if (key.rel === 'clash' || key.rel === 'two') score = Math.min(score, 45);
-    if (words != null && words < 16) score = Math.min(score, 35);
-    if (words == null) score *= 0.85; // not split: its vocals aren't measured, so it might not even have any
-    return { score: Math.round(score), vocalsFrom: v, beatFrom: beat, tempo, key, energy, words, needSplit: !v.vocals };
-  };
-  const p = one(x, y), q = one(y, x);
+  if (!x || !y || (x.acap && y.acap)) return null;
+  if (x.acap) return overScore(x, y, opts);
+  if (y.acap) return overScore(y, x, opts);
+  const p = overScore(x, y, opts), q = overScore(y, x, opts);
   if (!p) return q;
   if (!q) return p;
   const has = (m) => (m.words == null ? 0.5 : m.words >= 16 ? 1 : 0); // the vocals come from the song known to have them
@@ -2310,23 +2350,26 @@ function spShopLinks(tr) {
 
 <script type="text/plain" id="src-worker">
 // Track analysis: waveform data and tempo (BPM + where the first beat lands), and the song's shape for matching (key,
-// energy, sections). `lite` (for Analyze all) skips the waveform; `vocals` is a split song's vocals part.
+// energy, sections). `lite` (for Analyze all) skips the waveform; `vocals` is a split song's vocals part; `acap` says
+// the song is an acapella, so without a vocals part the song itself is the voice.
 self.onmessage = (e) => {
-  const { id, mono, sr, lite, vocals, grid } = e.data;
+  const { id, mono, sr, lite, vocals, grid, acap } = e.data;
+  const voice = vocals || (acap ? mono : null), voiceIsMix = !vocals && !!acap;
   try {
     if (grid) { // where the vocals are, on a song whose bars are known already
-      self.postMessage({ id, ok: true, vocals: vocalsOf(vocals, sr, grid.bar0, grid.barLen, grid.bars) });
+      const L = voiceLevels(vocals, sr);
+      self.postMessage({ id, ok: true, vocals: vocalsOf(vocals, sr, grid.bar0, grid.barLen, grid.bars, L), voiceAt: voiceStartOf(vocals, sr, grid.bar0, grid.barLen / 4, L) });
       return;
     }
     if (lite) { // tempo and song shape, no waveform (Analyze all)
       const t = tempo(mono, sr);
       let match = null;
-      try { match = songShape(mono, sr, t, vocals); } catch (err) { match = null; }
+      try { match = songShape(mono, sr, t, voice, voiceIsMix); } catch (err) { match = null; }
       self.postMessage({ id, ok: true, duration: mono.length / sr, bpm: t.bpm, firstBeat: t.firstBeat, confidence: t.confidence, match });
       return;
     }
     const r = analyze(mono, sr);
-    try { r.match = songShape(mono, sr, r, vocals); } catch (err) { r.match = null; }
+    try { r.match = songShape(mono, sr, r, voice, voiceIsMix); } catch (err) { r.match = null; }
     self.postMessage(Object.assign({ id, ok: true }, r), [r.peak.buffer, r.low.buffer, r.high.buffer, r.ovPeak.buffer, r.ovLow.buffer, r.ovHigh.buffer]);
   } catch (err) {
     self.postMessage({ id, ok: false, error: String(err && err.message || err) });
@@ -2710,30 +2753,59 @@ function shapeOf(x, sr, bpm, firstBeat, keyFrames) {
 }
 function round2(v) { return Math.round(v * 100) / 100; }
 
-// ---- where the vocals are: from a split song's vocals part, which bars have a voice in them
-function vocalsOf(v, sr, bar0, barLen, nBars) {
+// ---- where the vocals are: from a split song's vocals part (or an acapella), which bars have a voice in them
+// The voice's level every 50 ms, and the level that counts as a voice (30 dB under its loud parts).
+function voiceLevels(v, sr) {
   const { y, fs } = decimate(v, sr, 5512);
   const F = Math.round(0.05 * fs), n = Math.floor(y.length / F), rms = new Float32Array(n);
   for (let i = 0; i < n; i++) { let s = 0; for (let j = i * F; j < (i + 1) * F; j++) s += y[j] * y[j]; rms[i] = Math.sqrt(s / F); }
-  const srt = Float32Array.from(rms).sort(), peak = srt[Math.floor(n * 0.98)] || 0, thr = Math.max(peak * Math.pow(10, -30 / 20), 3e-4);
+  const srt = Float32Array.from(rms).sort(), peak = srt[Math.floor(n * 0.98)] || 0;
+  return { rms, step: F / fs, thr: Math.max(peak * Math.pow(10, -30 / 20), 3e-4) };
+}
+function vocalsOf(v, sr, bar0, barLen, nBars, L) {
+  const { rms, step, thr } = L || voiceLevels(v, sr), n = rms.length;
   let bits = '';
   for (let m = 0; m < nBars; m++) {
-    const a = Math.floor((bar0 + m * barLen) * fs / F), b = Math.floor((bar0 + (m + 1) * barLen) * fs / F);
+    const a = Math.floor((bar0 + m * barLen) / step), b = Math.floor((bar0 + (m + 1) * barLen) / step);
     let on = 0, c = 0;
     for (let i = Math.max(0, a); i < Math.min(n, b); i++) { c++; if (rms[i] >= thr) on++; }
     bits += c && on / c > 0.2 ? '1' : '0';
   }
   return bits; // one character a bar: 1 = a voice, 0 = none
 }
+// When the singing starts, on the nearest beat (seconds): where an acapella waits, so its first words land on the beat
+// it's started on. (Its beats are sure; which beat starts a bar is less sure in a song that's only a voice.)
+function voiceStartOf(v, sr, bar0, beatLen, L) {
+  const { rms, step, thr } = L || voiceLevels(v, sr);
+  for (let i = 0; i + 2 < rms.length; i++) {
+    if (rms[i] < thr || rms[i + 1] < thr || rms[i + 2] < thr) continue; // (a voice, not a click)
+    const k = Math.round((i * step - bar0) / beatLen);
+    return Math.max(0, Math.round((bar0 + k * beatLen) * 1000) / 1000);
+  }
+  return null;
+}
 
-// Everything for matching, from a song's mono mix (and its vocals part, if it's split).
-function songShape(x, sr, t, vocals) {
+// Everything for matching, from a song's mono mix and its vocals part, if it's split. For an acapella that isn't split
+// (vocalsIsMix), the song itself is the voice: its vocals map comes from the mix.
+function songShape(x, sr, t, vocals, vocalsIsMix) {
   const k = keyOf(x, sr);
   const e = energyOf(x, sr, t.bpm, t.onsetRate);
   const s = shapeOf(x, sr, t.bpm, t.firstBeat, k.frames);
-  const out = { v: 1, bpm: t.bpm, firstBeat: t.firstBeat, key: k.key, keyConf: k.conf, camelot: camelot(k.key), tune: k.tune, energy: e.energy, lufs: e.lufs, bright: e.bright, onsetRate: e.onsetRate, shape: s };
-  if (vocals && s) out.vocals = vocalsOf(vocals, sr, s.bar0, s.barLen, s.bars);
+  const out = { v: 2, bpm: t.bpm, firstBeat: t.firstBeat, key: k.key, keyConf: k.conf, camelot: camelot(k.key), tune: k.tune, energy: e.energy, lufs: e.lufs, bright: e.bright, onsetRate: e.onsetRate, shape: s };
+  if (vocals && s) {
+    const L = voiceLevels(vocals, sr);
+    out.vocals = vocalsOf(vocals, sr, s.bar0, s.barLen, s.bars, L);
+    out.voiceAt = voiceStartOf(vocals, sr, s.bar0, s.barLen / 4, L);
+  }
+  if (vocals && !vocalsIsMix) out.vocalShare = shareOf(vocals, x);
   return out;
+}
+// How much of the song its vocals part holds (its share of the sound's energy): nearly all of it for an acapella.
+function shareOf(v, x) {
+  const n = Math.min(v.length, x.length);
+  let ev = 0, ex = 0;
+  for (let i = 0; i < n; i++) { ev += v[i] * v[i]; ex += x[i] * x[i]; }
+  return ex > 0 ? Math.round(Math.min(1.5, ev / ex) * 100) / 100 : null;
 }
 </script>
 
@@ -3993,7 +4065,7 @@ function songShape(x, sr, t, vocals) {
   let jobId = 0;
   const jobs = new Map();
   worker.onmessage = (e) => { const j = jobs.get(e.data.id); if (j) { jobs.delete(e.data.id); j(e.data); } };
-  const analyze = (mono, sr) => new Promise((res) => { const id = ++jobId; jobs.set(id, res); worker.postMessage({ id, mono, sr }, [mono.buffer]); });
+  const analyze = (mono, sr, acap) => new Promise((res) => { const id = ++jobId; jobs.set(id, res); worker.postMessage({ id, mono, sr, acap: !!acap }, [mono.buffer]); });
 
   async function loadTrack(d, item, force, opts) {
     if (!item || d.loading) return;
@@ -4047,7 +4119,7 @@ function songShape(x, sr, t, vocals) {
     sendLed(0x9F, d.id - 1, 0x7F, true); // jog ring "track loaded" animation
     d.overviewDirty = true;
     matchChanged(true);
-    const r = await analyze(mono, d.sr);
+    const r = await analyze(mono, d.sr, acapOf(item));
     if (d.key !== key) return; // another song was loaded meanwhile
     if (r.ok) {
       d.an = r;
@@ -6721,21 +6793,28 @@ function songShape(x, sr, t, vocals) {
   // How well two songs mix, worked out from what the app measures in them: tempo, key, energy, sections and (for split
   // songs) where the vocals are. No AI listens. It fills the Key, Energy and Match columns of the library, the Next song
   // list, the pair card for the two decks and the mashup finder, and draws the blend on the waveforms with a countdown.
-  var MX = new Function($('src-match').textContent + '\nreturn { camelotOf, camelotText, parseKeyTag, keyFit, tempoFit, energyFit, blendPlan, vocalFit, matchScore, mashupScore, bestMashups, KEY_SURE };')();
-  var MATCH_V = 1; // the version of the measurements; songs measured by an older version are measured again
+  var MX = new Function($('src-match').textContent + '\nreturn { camelotOf, camelotText, parseKeyTag, keyFit, tempoFit, energyFit, blendPlan, vocalFit, matchScore, mashupScore, bestMashups, overScore, overPlan, isAcapella, KEY_SURE };')();
+  var MATCH_V = 2; // the version of the measurements; songs measured by an older version are measured again
   var Mx = { tab: 'next', scores: new Map(), scoreSig: null, dirty: true, ref: null, pair: null, pairSig: null, flip: null,
     mashFrom: 'all', mash: null, mashSig: null, ana: null, cueHTML: null, paintT: 0, refSig: '' };
   const KEY_NAMES_MX = ['C', 'C♯', 'D', 'E♭', 'E', 'F', 'F♯', 'G', 'A♭', 'A', 'B♭', 'B'];
   const keyNameMx = (k) => (k == null || k < 0 ? '' : KEY_NAMES_MX[k % 12] + (k >= 12 ? ' minor' : ' major'));
   const leftOut = (it) => /^([^/]+\/)?(Mixes|Beats)\//.test(it.path); // your recordings and exported beats
 
+  // An acapella: a song that is only a voice (its name says so, or its split parts show it). It doesn't follow a song
+  // on its own: it goes over a song's beat.
+  function acapOf(it) {
+    if (!it) return false;
+    const m = it.match && it.match.v === MATCH_V ? it.match : null;
+    return MX.isAcapella(it.title, it.name || it.path, m && m.vocalShare != null ? m.vocalShare : null);
+  }
   // A song as the match score sees it, or null until it's analyzed. A key in the song's tags wins over the measured one.
   function songOf(it) {
     const m = it && it.match;
     if (!m || m.v !== MATCH_V || !m.bpm) return null;
     const tk = MX.parseKeyTag(it.tagKey);
     return { id: it.path, item: it, bpm: m.bpm, key: tk >= 0 ? tk : m.key, keyConf: tk >= 0 ? 1 : m.keyConf, keyFrom: tk >= 0 ? 'tags' : 'measured',
-      energy: m.energy, shape: m.shape, vocals: m.vocals || null };
+      energy: m.energy, shape: m.shape, vocals: m.vocals || null, voiceAt: m.voiceAt != null ? m.voiceAt : null, acap: acapOf(it) };
   }
   // What the Key column shows: the Camelot code, with ? when the app isn't sure.
   function keyCell(it) {
@@ -6747,10 +6826,13 @@ function songShape(x, sr, t, vocals) {
     return { text: MX.camelotText(k) + (sure ? '' : '?'), title: `${keyNameMx(k)} (${from})`, unsure: !sure };
   }
   // Keeps the vocals map of an earlier analysis when the bars are the same (they are, for the same song on this computer).
+  // (and what the split parts showed: how much of the song is voice)
   function keepVocals(m, old) {
-    if (!m || m.vocals || !old || !old.vocals || !m.shape || !old.shape) return m;
+    if (!m || !old) return m;
+    if (m.vocalShare == null && old.vocalShare != null) m.vocalShare = old.vocalShare;
+    if (m.vocals || !old.vocals || !m.shape || !old.shape) return m;
     const a = m.shape, b = old.shape;
-    if (Math.abs(a.bar0 - b.bar0) < 0.02 && Math.abs(a.barLen - b.barLen) < 0.001 && a.bars === b.bars) m.vocals = old.vocals;
+    if (Math.abs(a.bar0 - b.bar0) < 0.02 && Math.abs(a.barLen - b.barLen) < 0.001 && a.bars === b.bars) { m.vocals = old.vocals; if (m.voiceAt == null && old.voiceAt != null) m.voiceAt = old.voiceAt; }
     return m;
   }
   // A deck measured its song as it loaded (decks always do); keep the result with the song.
@@ -6773,9 +6855,9 @@ function songShape(x, sr, t, vocals) {
     const id = ++jobId;
     jobs.set(id, async (r) => {
       if (!r.ok || !r.vocals || it.match !== m) return;
-      m.vocals = r.vocals;
+      m.vocals = r.vocals; if (r.voiceAt != null) m.voiceAt = r.voiceAt;
       const cached = (await DB.get('tracks', key)) || {};
-      if (cached.match && cached.match.shape) { cached.match.vocals = r.vocals; DB.set('tracks', key, cached); }
+      if (cached.match && cached.match.shape) { cached.match.vocals = r.vocals; if (r.voiceAt != null) cached.match.voiceAt = r.voiceAt; DB.set('tracks', key, cached); }
       matchChanged();
     });
     worker.postMessage({ id, vocals: mono, sr, grid: { bar0: m.shape.bar0, barLen: m.shape.barLen, bars: m.shape.bars } }, [mono.buffer]);
@@ -6813,10 +6895,14 @@ function songShape(x, sr, t, vocals) {
     const sig = [r ? r.id : 0, r && r.track ? r.track.path : '', a ? 1 : 0, settings.tempoRange, settings.blendBars].join('|');
     if (sig !== Mx.scoreSig || Mx.dirty) {
       Mx.scoreSig = sig; Mx.ref = r;
-      const scores = new Map();
+      const scores = new Map(), kind = (m, k) => (m ? Object.assign(m, { kind: k }) : null);
       if (a) for (const it of Lib.items) {
         if (it === r.track || leftOut(it)) continue;
-        const b = songOf(it), m = b && MX.matchScore(a, b, mxOpts());
+        const b = songOf(it);
+        if (!b) continue;
+        const m = a.acap ? (b.acap ? null : kind(MX.overScore(a, b, mxOpts()), 'beat')) // a beat to go under the deck's acapella
+          : b.acap ? kind(MX.overScore(b, a, mxOpts()), 'over') // an acapella to go over the deck's song (not after it)
+          : kind(MX.matchScore(a, b, mxOpts()), 'next');
         if (m) scores.set(it, m);
       }
       Mx.scores = scores;
@@ -6827,7 +6913,13 @@ function songShape(x, sr, t, vocals) {
       if (!pd) Mx.pair = null;
       else {
         const pa = songOf(pd.A.track), pb = songOf(pd.B.track);
-        Mx.pair = { A: pd.A, B: pd.B, a: pa, b: pb, m: pa && pb ? MX.matchScore(pa, pb, mxOpts()) : null };
+        let m = null, over = null;
+        if (pa && pb && pa.acap && pb.acap) over = { both: true };
+        else if (pa && pb && (pa.acap || pb.acap)) { // an acapella over the other deck's beat
+          over = pa.acap ? { V: pd.A, Bt: pd.B, v: pa, bt: pb } : { V: pd.B, Bt: pd.A, v: pb, bt: pa };
+          m = MX.overScore(over.v, over.bt, mxOpts());
+        } else if (pa && pb) m = MX.matchScore(pa, pb, mxOpts());
+        Mx.pair = { A: pd.A, B: pd.B, a: pa, b: pb, m, over };
       }
     }
     Mx.dirty = false;
@@ -6852,6 +6944,8 @@ function songShape(x, sr, t, vocals) {
     const m = Mx.scores.get(it);
     if (!m) return null;
     const r = Mx.ref;
+    if (m.kind === 'over') return { score: m.score, cls: scoreClass(m.score) + ' acap', title: `${m.score} as an acapella over the beat of deck ${r.id}'s song (not after it): ${[m.tempo.text, m.key.text].join(' · ')}` };
+    if (m.kind === 'beat') return { score: m.score, cls: scoreClass(m.score), title: `${m.score} as the beat under deck ${r.id}'s acapella: ${[m.tempo.text, m.key.text, Split.have.has(it.path) ? '' : 'not split, so its own vocals stay'].filter(Boolean).join(' · ')}` };
     return { score: m.score, cls: scoreClass(m.score), title: `${m.score} after deck ${r.id}'s song: ${[m.tempo.text, m.key.text, m.energy.text, m.vocals.ok === false ? m.vocals.text : ''].filter(Boolean).join(' · ')}` };
   }
   var sortValue = {
@@ -6872,6 +6966,7 @@ function songShape(x, sr, t, vocals) {
       const busy = [A, B].filter((d) => !songOf(d.track)).map((d) => `deck ${d.id}`);
       return `<div class="pcempty">Measuring ${busy.join(' and ')}'s song…</div>`;
     }
+    if (P.over) return overHTML(P);
     const pl = m.plan, synced = B.sync;
     const tempoNote = m.tempo.ok === false ? '' : synced ? ` · deck ${B.id} is synced` : m.tempo.pct && Math.abs(m.tempo.pct) >= 0.3 ? ` · SYNC on deck ${B.id} matches it` : '';
     let plan = '';
@@ -6893,6 +6988,27 @@ function songShape(x, sr, t, vocals) {
         ${okMark(m.vocals.ok)}<b>Vocals</b><span>${escapeHTML(m.vocals.text)}</span>
       </div>${plan}`;
   }
+  // The pair card when one deck has an acapella: it goes over the other deck's beat.
+  function overHTML(P) {
+    if (P.over.both) return `<div class="pcempty">Both decks have acapellas. An acapella goes over a beat: load a song on one of the decks. The Next song list shows beats for deck ${P.A.id}'s.</div>`;
+    const { V, Bt, bt } = P.over, m = P.m, pl = m.plan, synced = V.sync;
+    const split = Split.have.has(Bt.track.path), none = bt.vocals && !bt.vocals.includes('1');
+    const voc = none ? [true, `deck ${Bt.id}'s song has no vocals of its own`]
+      : split ? [null, `take deck ${Bt.id}'s vocals out (its VOCALS pad) before the acapella comes in`]
+      : [null, `deck ${Bt.id}'s song isn't split, so any vocals it has stay under the acapella. Split it to take them out`];
+    const tempoNote = m.tempo.ok === false ? '' : synced ? ` · deck ${V.id} is synced` : m.tempo.pct && Math.abs(m.tempo.pct) >= 0.3 ? ` · SYNC on deck ${V.id} matches it` : '';
+    const plan = pl ? `<div class="pcplan"><b>Over the beat:</b> start deck ${V.id} from where its singing starts (${timeAt(pl.startB)}), on a phrase of deck ${Bt.id}:
+        the first one after its intro is at <b>${timeAt(pl.startA)}</b> (bar ${pl.aBar + 1} of ${bt.shape.bars}), then every 8 bars. Both keep playing: there's no bass to swap.</div>`
+      : `<div class="pcplan muted">No plan: one of the songs is too short to find its bars.</div>`;
+    return `<div class="pchead"><span class="mscore big ${scoreClass(m.score)} acap" title="How well the acapella goes over the beat, 0 to 100">${m.score}</span>
+      <div class="pcwho"><b>Deck ${V.id}'s acapella over deck ${Bt.id}'s beat</b><small>${escapeHTML(V.track.title)} over ${escapeHTML(Bt.track.title)}</small></div>
+      <button id="pcCue" class="primary" ${pl ? '' : 'disabled'} title="Put deck ${V.id}'s cue where its singing starts${m.tempo.ok !== false && !synced ? ` and turn on its SYNC` : ''}, ready to start">Cue it</button></div>
+      <div class="pcrows">
+        ${okMark(m.tempo.ok)}<b>Tempo</b><span>${escapeHTML(m.tempo.text)}${tempoNote}</span>
+        ${okMark(m.key.ok)}<b>Key</b><span>${escapeHTML(m.key.text)}</span>
+        ${okMark(voc[0])}<b>Vocals</b><span>${escapeHTML(voc[1])}</span>
+      </div>${plan}`;
+  }
   function chipsOf(s) {
     const k = keyCell(s.item);
     return `${s.bpm ? Math.round(s.bpm * 10) / 10 + ' BPM' : ''}${k.text ? ' · ' + k.text : ''}${s.energy ? ' · energy ' + s.energy : ''}`;
@@ -6901,21 +7017,31 @@ function songShape(x, sr, t, vocals) {
     if (!Lib.items.length) return `<div class="pcempty">Choose your music folder in the library first.</div>`;
     const r = Mx.ref;
     if (!r) return `<div class="pcempty">Load a song on a deck: this list shows the songs that mix best after it.</div>`;
-    if (!songOf(r.track)) return `<div class="pcempty">Measuring deck ${r.id}'s song…</div>`;
+    const a = songOf(r.track);
+    if (!a) return `<div class="pcempty">Measuring deck ${r.id}'s song…</div>`;
     const onDecks = new Set(decks.map((d) => d.track));
-    const best = [...Mx.scores.entries()].filter(([it]) => !onDecks.has(it)).sort((x, y) => y[1].score - x[1].score).slice(0, 15);
+    const all = [...Mx.scores.entries()].filter(([it]) => !onDecks.has(it)).sort((x, y) => y[1].score - x[1].score);
     const analyzed = Lib.items.filter((it) => songOf(it) && !leftOut(it)).length;
-    const head = `<div class="mxhead">After deck ${r.id}: <b>${escapeHTML(r.track.title)}</b> <span class="muted">${escapeHTML(chipsOf(songOf(r.track)))}</span></div>`;
-    if (!best.length) return head + `<div class="pcempty">${analyzed > 1 ? 'No other measured songs yet.' : 'No other songs are measured yet.'} Press <b>Analyze all</b> in the library to score your songs against it.</div>`;
     const to = other(r);
-    const rows = best.map(([it, m]) => {
-      const s = songOf(it), why = [m.key.ok !== null ? m.key.text : '', m.tempo.text, m.energy.diff ? m.energy.text : ''].filter(Boolean).join(' · ');
-      return `<div class="mxrow" data-path="${escapeHTML(it.path)}"><span class="mscore ${scoreClass(m.score)}">${m.score}</span>
-        <div class="mxwho"><b>${escapeHTML(it.title)}</b><small>${escapeHTML([it.artist, chipsOf(s)].filter(Boolean).join(' · '))}</small><small class="why">${escapeHTML(why)}</small></div>
-        <button data-load="${escapeHTML(it.path)}" title="Load it on deck ${to.id}">Load ▸ ${to.id}</button></div>`;
-    }).join('');
+    const row = (it, m, kind, why, tip) => `<div class="mxrow" data-path="${escapeHTML(it.path)}"><span class="mscore ${scoreClass(m.score)}${kind === 'over' ? ' acap' : ''}">${m.score}</span>
+        <div class="mxwho"><b>${escapeHTML(it.title)}</b><small>${escapeHTML([it.artist, chipsOf(songOf(it))].filter(Boolean).join(' · '))}</small><small class="why">${escapeHTML(why)}</small></div>
+        <button data-load="${escapeHTML(it.path)}" data-kind="${kind}" title="${escapeHTML(tip)}">Load ▸ ${to.id}</button></div>`;
     const more = analyzed < Lib.items.filter((it) => !leftOut(it)).length ? `<div class="mxfoot muted">${analyzed} of your songs are measured. <b>Analyze all</b> scores the rest.</div>` : '';
-    return head + rows + more;
+    if (a.acap) { // an acapella on the deck: the songs whose beat it goes over
+      const best = all.filter(([, m]) => m.kind === 'beat').slice(0, 15);
+      const head = `<div class="mxhead">Beats for deck ${r.id}'s acapella: <b>${escapeHTML(r.track.title)}</b> <span class="muted">${escapeHTML(chipsOf(a))}</span></div>`;
+      if (!best.length) return head + `<div class="pcempty">No measured songs to put under it yet. Press <b>Analyze all</b> in the library to score your songs against it.</div>`;
+      return head + best.map(([it, m]) => row(it, m, 'beat', [m.key.text, m.tempo.text, Split.have.has(it.path) ? 'its own vocals come out' : 'not split: its own vocals stay'].join(' · '),
+        `Load it on deck ${to.id}${Split.have.has(it.path) ? ' without its vocals' : ''}, to go under the acapella`)).join('') + more;
+    }
+    const best = all.filter(([, m]) => m.kind === 'next').slice(0, 15), acaps = all.filter(([, m]) => m.kind === 'over' && m.score >= 45).slice(0, 8);
+    const jump = acaps.length ? `<button class="mxjump" data-jump="1" title="Acapellas that go over this song's beat: further down">🎤 ${acaps.length} over it ↓</button>` : '';
+    const head = `<div class="mxhead">${jump}After deck ${r.id}: <b>${escapeHTML(r.track.title)}</b> <span class="muted">${escapeHTML(chipsOf(a))}</span></div>`;
+    if (!best.length && !acaps.length) return head + `<div class="pcempty">${analyzed > 1 ? 'No other measured songs yet.' : 'No other songs are measured yet.'} Press <b>Analyze all</b> in the library to score your songs against it.</div>`;
+    const rows = best.map(([it, m]) => row(it, m, 'next', [m.key.ok !== null ? m.key.text : '', m.tempo.text, m.energy.diff ? m.energy.text : ''].filter(Boolean).join(' · '), `Load it on deck ${to.id}`)).join('');
+    const over = acaps.length ? `<div class="mxsec">Acapellas over this beat <span class="muted">· they go on top of deck ${r.id}'s song, not after it</span></div>`
+      + acaps.map(([it, m]) => row(it, m, 'over', [m.key.text, m.tempo.text, m.words != null ? `${m.words} bars of singing` : ''].filter(Boolean).join(' · '), `Load it on deck ${to.id}, ready where its singing starts`)).join('') : '';
+    return head + rows + over + more;
   }
   // Mashups: one song's vocals over another's beat, from the whole library or with a deck's song.
   function mashList() {
@@ -6946,12 +7072,12 @@ function songShape(x, sr, t, vocals) {
     }
     return list.map((m, i) => {
       const v = m.vocalsFrom.item, bt = m.beatFrom.item;
-      const need = [v, bt].filter((it) => !Split.have.has(it.path));
+      const need = (m.acap ? [bt] : [v, bt]).filter((it) => !Split.have.has(it.path)); // (an acapella is all voice already)
       const btn = need.length ? `<button data-split="${i}" title="Split ${need.length === 2 ? 'both songs' : '“' + escapeHTML(need[0].title) + '”'} into vocals, drums, bass and melody first">✂ Split ${need.length === 2 ? 'both' : 'first'}</button>`
         : `<button data-mash="${i}" title="Deck 1 plays the vocals of “${escapeHTML(v.title)}”, deck 2 the beat of “${escapeHTML(bt.title)}”">Load both</button>`;
-      const why = [m.key.text, m.tempo.text, m.words != null ? `${m.words} bars of vocals` : 'not split yet: vocals not measured'].join(' · ');
-      return `<div class="mxrow"><span class="mscore ${scoreClass(m.score)}">${m.score}</span>
-        <div class="mxwho"><span class="muted">Vocals of</span> <b>${escapeHTML(v.title)}</b> <span class="muted">over the beat of</span> <b>${escapeHTML(bt.title)}</b>
+      const why = [m.key.text, m.tempo.text, m.acap ? `an acapella${m.words != null ? `: ${m.words} bars of singing` : ''}` : m.words != null ? `${m.words} bars of vocals` : 'not split yet: vocals not measured'].join(' · ');
+      return `<div class="mxrow"><span class="mscore ${scoreClass(m.score)}${m.acap ? ' acap' : ''}">${m.score}</span>
+        <div class="mxwho"><span class="muted">${m.acap ? 'Acapella' : 'Vocals of'}</span> <b>${escapeHTML(v.title)}</b> <span class="muted">over the beat of</span> <b>${escapeHTML(bt.title)}</b>
         <small class="why">${escapeHTML(why)}</small></div>${btn}</div>`;
     }).join('');
   }
@@ -6970,6 +7096,16 @@ function songShape(x, sr, t, vocals) {
     refreshScores();
     const P = Mx.pair;
     if (!P || !P.m || !P.m.plan) return;
+    if (P.over) { // the acapella waits where its singing starts, synced to the beat
+      const { V, Bt } = P.over, pl = P.m.plan;
+      if (V.playing) { toast(`Deck ${V.id} is playing already.`); return; }
+      V.cue = pl.startB; seek(V, V.cue); saveCues(V);
+      if (P.m.tempo.ok !== false && !V.sync && V.bpm && Bt.bpm) toggleSync(V);
+      refreshDeck(V);
+      toast(`Deck ${V.id} is ready where its singing starts${V.sync ? ', synced to deck ' + Bt.id : ''}. Start it on a phrase of deck ${Bt.id}: the countdown under the waveforms counts you in.${Split.have.has(Bt.track.path) ? ` Take deck ${Bt.id}'s vocals out first.` : ''}`, 7000);
+      matchChanged(true);
+      return;
+    }
     const { A, B, m } = P;
     if (B.playing) { toast(`Deck ${B.id} is playing already.`); return; }
     B.cue = m.plan.startB; seek(B, B.cue); saveCues(B);
@@ -7013,9 +7149,22 @@ function songShape(x, sr, t, vocals) {
     else if (b.id === 'pcCue') cuePair();
     else if (b.dataset.bars) { settings.blendBars = +b.dataset.bars; saveSettings(); matchChanged(true); }
   });
-  $('mxNext').addEventListener('click', (e) => {
+  $('mxNext').addEventListener('click', async (e) => {
+    if (e.target.closest('button[data-jump]')) { // down to the acapellas, below the header that stays on top
+      const box = $('mxNext'), sec = box.querySelector('.mxsec'), head = box.querySelector('.mxhead');
+      if (sec) box.scrollTop = sec.offsetTop - (head ? head.offsetHeight : 0);
+      return;
+    }
     const b = e.target.closest('button[data-load]');
-    if (b) { const it = itemByPath(b.dataset.load), r = Mx.ref; if (it && r) loadTrack(other(r), it); return; }
+    if (b) {
+      const it = itemByPath(b.dataset.load), r = Mx.ref;
+      if (!it || !r) return;
+      const to = other(r), kind = b.dataset.kind;
+      if (kind === 'beat') { await loadTrack(to, it, false, Split.have.has(it.path) ? { parts: PRESETS.instrumental } : undefined); return; } // (under an acapella: without its own vocals)
+      await loadTrack(to, it);
+      if (kind === 'over' && to.track === it && !to.playing) cuePair(); // (an acapella: ready where its singing starts, synced)
+      return;
+    }
     const row = e.target.closest('.mxrow');
     if (row) { const i = Lib.view.findIndex((it) => it.path === row.dataset.path); if (i >= 0) select(i); }
   });
@@ -7098,7 +7247,7 @@ function songShape(x, sr, t, vocals) {
     if (Split.have.has(it.path)) {
       try { const files = await findParts(it, file.size); if (files) { vocals = await decodeMono(await files.vocals.arrayBuffer(), 'vocals.flac'); tr.push(vocals.buffer); } } catch (e) { vocals = null; }
     }
-    const r = await ask({ id: 1, mono, sr, lite: true, vocals }, tr);
+    const r = await ask({ id: 1, mono, sr, lite: true, vocals, acap: acapOf(it) }, tr);
     if (!r.ok) throw new Error(r.error);
     it.bpm = r.bpm; it.duration = r.duration; it.firstBeat = r.firstBeat;
     if (r.match) it.match = r.match;
@@ -7127,6 +7276,7 @@ function songShape(x, sr, t, vocals) {
     const P = Mx.pair;
     if (!P || !P.m || !P.m.plan || (d !== P.A && d !== P.B) || d.track !== (d === P.A ? P.a : P.b).item) return null;
     const pl = P.m.plan;
+    if (P.over) return d === P.over.Bt ? { marks: [[pl.startA, `▶ ${P.over.V.id} IN`, MARK.start]] } : { marks: [[pl.startB, '▶ START', MARK.start]] };
     return d === P.A
       ? { band: [pl.startA, pl.endA], marks: [[pl.startA, `▶ ${P.B.id} IN`, MARK.start], [pl.bassA, 'BASS ⇄', MARK.bass], [pl.endA, `${d.id} OUT`, MARK.end]] }
       : { band: [pl.startB, pl.endB], marks: [[pl.startB, '▶ START', MARK.start], [pl.bassB, 'BASS ⇄', MARK.bass], [pl.endB, 'FULL', MARK.end]] };
@@ -7134,8 +7284,7 @@ function songShape(x, sr, t, vocals) {
   function drawBlendZoom(d, g, tx, W, H, dpr) {
     const b = blendMarks(d);
     if (!b) return;
-    const x0 = tx(b.band[0]), x1 = tx(b.band[1]);
-    if (x1 > 0 && x0 < W) { g.fillStyle = 'rgba(79,209,255,0.07)'; g.fillRect(x0, 0, x1 - x0, H); }
+    if (b.band) { const x0 = tx(b.band[0]), x1 = tx(b.band[1]); if (x1 > 0 && x0 < W) { g.fillStyle = 'rgba(79,209,255,0.07)'; g.fillRect(x0, 0, x1 - x0, H); } }
     g.font = `bold ${10 * dpr}px system-ui`;
     for (const [t, label, color] of b.marks) {
       const x = tx(t);
@@ -7150,7 +7299,7 @@ function songShape(x, sr, t, vocals) {
     const b = blendMarks(d);
     if (!b || !d.duration) return;
     const x = (t) => (t / d.duration) * W;
-    g.fillStyle = 'rgba(79,209,255,0.16)'; g.fillRect(x(b.band[0]), 0, Math.max(2, x(b.band[1]) - x(b.band[0])), H);
+    if (b.band) { g.fillStyle = 'rgba(79,209,255,0.16)'; g.fillRect(x(b.band[0]), 0, Math.max(2, x(b.band[1]) - x(b.band[0])), H); }
     for (const [t, , color] of b.marks) { g.fillStyle = color; g.fillRect(x(t) - 1, H * 0.55, 2, H * 0.45); }
   }
 
@@ -7169,14 +7318,51 @@ function songShape(x, sr, t, vocals) {
     const todo = steps.filter(([ok, , optional]) => !ok && !optional).length;
     return { todo, html: steps.map(([ok, label, optional]) => `<span class="rdy ${ok ? 'ok' : optional ? 'opt' : 'no'}">${ok ? '✓' : optional ? '○' : '✗'} ${label}</span>`).join(' ') };
   }
+  // An acapella going over the beat: ready where its singing starts, synced, the beat's own vocals out.
+  function overReady(V, Bt, bt, pl, m) {
+    const sameTempo = !m.tempo.pct || Math.abs(m.tempo.pct) < 0.05;
+    const own = Split.have.has(Bt.track.path) && !(bt.vocals && !bt.vocals.includes('1'));
+    const steps = [
+      [Math.abs(posNow(V) - pl.startB) < 0.06, 'cued where its singing starts'],
+      [V.sync || sameTempo, 'SYNC'],
+      ...(own ? [[!partsOf(Bt).on[0], `deck ${Bt.id}'s vocals out`]] : []),
+      [!!V.mix.pfl, 'listen in your headphones (CUE)', true]
+    ];
+    const todo = steps.filter(([ok, , optional]) => !ok && !optional).length;
+    return { todo, html: steps.map(([ok, label, optional]) => `<span class="rdy ${ok ? 'ok' : optional ? 'opt' : 'no'}">${ok ? '✓' : optional ? '○' : '✗'} ${label}</span>`).join(' ') };
+  }
+  // While the beat plays: when to bring the acapella in (on a phrase of the beat), then nothing to swap.
+  function overCue(P, bars, count) {
+    const { V, Bt, v, bt } = P.over, m = P.m, pl = m.plan;
+    if (!Bt.playing) return '';
+    const sb = bt.shape, sv = v.shape, pt = posNow(Bt), pv = posNow(V), beatT = sb.barLen / 4, beatV = sv.barLen / 4;
+    if (!(V.playing && pv >= pl.startB - beatV)) { // the acapella isn't in yet
+      let target = pl.startA;
+      if (pt > target + 2 * beatT) { // gone by: the next phrase that leaves at least 8 bars of the beat
+        const bar = Math.ceil((pt - sb.bar0) / sb.barLen - 0.01), nb = bar + (((sb.phase - bar) % 8) + 8) % 8;
+        target = nb + 8 <= sb.bars ? sb.bar0 + nb * sb.barLen : null;
+      }
+      if (target == null) return `<b>Deck ${Bt.id}'s song is nearly over</b> · no room left for the acapella`;
+      const beats = Math.ceil((target - pt) / beatT - 0.02);
+      Mx.cueFill = Math.max(0, Math.min(1, 1 - (target - pt) / (8 * sb.barLen)));
+      const c = count(beats, `Bring in deck ${V.id}`);
+      if (c) return c;
+      const left = (target - pt) / (Bt.rate || 1), r = overReady(V, Bt, bt, pl, m);
+      return `<b>Bring in deck ${V.id} in ${bars(Math.ceil(beats / 4))}</b> <span class="muted">(${fmtLong(left)})</span> · ${r.todo ? `get deck ${V.id} ready:` : `deck ${V.id} is ready:`} ${r.html}`;
+    }
+    if (pv < pl.startB + 4 * sv.barLen) return `<b class="go">Acapella in.</b> Ride deck ${V.id}'s fader so the voice sits on the beat`;
+    return '';
+  }
   function cueHTMLNow() {
     const P = Mx.pair, m = P && P.m, pl = m && m.plan;
     Mx.cueFill = 0;
-    if (!pl || !P.A.playing || P.A.track !== P.a.item || P.B.track !== P.b.item) return '';
-    const { A, B } = P, sa = P.a.shape, sb = P.b.shape;
-    const pa = posNow(A), pb = posNow(B), beatA = sa.barLen / 4, beatB = sb.barLen / 4;
     const bars = (n) => `${n} bar${n === 1 ? '' : 's'}`;
     const count = (beats, what) => (beats > 4 ? null : `<b>${what}</b> <span class="cnt">${beats > 0 ? beats : 'GO'}</span>`);
+    if (!pl || P.A.track !== P.a.item || P.B.track !== P.b.item) return '';
+    if (P.over) return P.over.V ? overCue(P, bars, count) : '';
+    if (!P.A.playing) return '';
+    const { A, B } = P, sa = P.a.shape, sb = P.b.shape;
+    const pa = posNow(A), pb = posNow(B), beatA = sa.barLen / 4, beatB = sb.barLen / 4;
     if (!(B.playing && pb >= pl.startB - beatB)) { // B hasn't started
       let target = pl.startA;
       if (pa > target + 2 * beatA) { // missed it: the next phrase that still leaves room for a blend
@@ -8081,7 +8267,7 @@ function songShape(x, sr, t, vocals) {
     needsClean, runClean, CLEAN_STRENGTH,
     seek, Lyr, LYR, SPEECH_PLANS, loadLyrics, findLyrics, lookupOnline, runWords, needsWords, requestWords, setWordLoop, jumpToWord, openLyrics, closeLyrics,
     lyrKey, lrcPathOf, readSideLrc, writeSideLrc, lyricsInFile, refreshLyrInfo, useLyrics, choosePlan, stopSpeech, snapLoop, nudgeLoop, popOut, dockPanel,
-    MX, Mx, MATCH_V, songOf, keyCell, refDeck, pairDecks, refreshScores, matchChanged, analyzeAll, measure, cuePair, loadMashup, cueHTMLNow, blendMarks, paintMatch, deckVocals,
+    MX, Mx, MATCH_V, songOf, acapOf, keyCell, refDeck, pairDecks, refreshScores, matchChanged, analyzeAll, measure, cuePair, loadMashup, cueHTMLNow, blendMarks, paintMatch, deckVocals,
     SPX, Sp, spConnect, spGotCode, spStart, spOpen, spRows, paintSp, spDisconnect, spGet };
 })();
 </script>

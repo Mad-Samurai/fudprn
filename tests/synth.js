@@ -22,6 +22,7 @@ function synth(SR) {
   function chord(x, root, kind, t0, t1, amp) { for (const iv of kind) tone(x, midiF(root + iv), t0, t1, amp); }
   // A song: a 2-beat pickup, then sections of bars (intro, main, break, peak, outro), a chord a bar from prog
   // ([root, MAJ|MIN] ...). With vocal: [[fromBar, toBar], ...], a melody "voice" in those bars, kept in its own part.
+  // With only: 'vocals', the song is just that part (an acapella).
   // Returns { mix, parts: { vocals, drums, bass, melody }, bar0, beat, bars }.
   function song(o) {
     const beat = 60 / o.bpm, first = o.first != null ? o.first : 0.3, bar0 = first + 2 * beat;
@@ -46,6 +47,7 @@ function synth(SR) {
       for (let q = 0; q < 4; q++) tone(P.vocals, midiF(root + 12 + [0, 4, 7, 4][q]), t + q * beat + 0.02, t + (q + 0.9) * beat, 0.16);
     }
     for (let i = 0; i < n; i++) P.vocals[i] += 0.0002 * rnd();
+    if (o.only) for (const k of Object.keys(P)) if (k !== o.only) P[k].fill(0); // (only: 'vocals' makes an acapella)
     const mix = new Float32Array(n);
     for (const k of Object.keys(P)) for (let i = 0; i < n; i++) mix[i] += P[k][i];
     return { mix, parts: P, bar0, beat, bars };
