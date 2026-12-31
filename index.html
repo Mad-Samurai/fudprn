@@ -377,7 +377,7 @@
   <button id="btnNames" title="Lists your sound devices by name (uses the microphone permission only to read names)">Show device names</button>
 </header>
 <div id="toast"></div>
-<div id="scoreView" hidden><div class="svbar"><b id="svTitle">DJ score</b><span id="svWhere" class="muted"></span><span class="grow"></span><button id="svSave" title="Save the report as a web page">Save a copy…</button><button id="svClose" class="primary">Close</button></div><iframe id="svFrame" title="DJ score report" sandbox=""></iframe></div>
+<div id="scoreView" hidden><div class="svbar"><b id="svTitle">DJ score</b><span id="svWhere" class="muted"></span><span class="grow"></span><button id="svSave" title="Save the report as a web page">Save a copy…</button><button id="svClose" class="primary">Close</button></div></div>
 <div id="fsTip" class="tip" hidden><span id="fsTipText"></span><button id="fsTipCopy" hidden>Copy the brave://flags address</button><button id="fsTipHide">Hide</button></div>
 
 <main id="djMain">
@@ -3176,9 +3176,19 @@ function finishSet(j) {
   for (let i = 0; i < n; i++) win.push({ db: f.db[i], chroma: f.chroma.subarray(i * 12, i * 12 + 12), rhythm: f.rhythm.subarray(i * 19, i * 19 + 19), timbre: f.timbre.subarray(i * 16, i * 16 + 16), vibe: scores ? SCW.vibeOf(scores.subarray(i * K, i * K + K)) : null });
   const dbOf = (t0, t1) => { let e = 0, c = 0; for (let i = Math.max(0, Math.floor(t0 / hop)); i < n && i * hop < t1; i++) { e += Math.pow(10, f.db[i] / 10); c++; } return c ? 10 * Math.log10(e / c + 1e-12) : -100; };
   let changes = SCW.setChanges(SCW.setNovelty(win, hop), hop);
-  const most = Math.max(1, Math.floor(dur / 75)); // (songs in a mix play a minute or more, on average: keep the clearest changes)
+  // Where the music starts and ends: a short or much quieter stretch at either end (an intro, an outro, a fade, some
+  // talk) isn't a song, so its change doesn't count.
+  const edges = SCW.setSegments(changes, dur).map((s) => Object.assign(s, { db: dbOf(s.t0, s.t1) }));
+  const levels = edges.map((s) => s.db).sort((a, b) => a - b), typical = levels[levels.length >> 1];
+  const edge = (s) => s.t1 - s.t0 < 20 || s.db < typical - 12 || s.db < -50;
+  let e0 = 0, e1 = edges.length - 1;
+  while (e0 < e1 && edge(edges[e0])) e0++;
+  while (e1 > e0 && edge(edges[e1])) e1--;
+  const start = edges.length ? edges[e0].t0 : 0, end = edges.length ? edges[e1].t1 : dur;
+  changes = changes.filter((c) => c.t > start + 0.01 && c.t < end - 0.01);
+  const most = Math.max(1, Math.floor((end - start) / 75)); // (songs in a mix play a minute or more, on average: keep the clearest changes)
   if (changes.length > most) changes = changes.slice().sort((a, b) => b.strength - a.strength).slice(0, most).sort((a, b) => a.t - b.t);
-  let segs = SCW.setSegments(changes, dur);
+  let segs = [start].concat(changes.map((c) => c.t)).map((t0, k, all) => ({ t0, t1: k + 1 < all.length ? all[k + 1] : end }));
   // A cut inside one song (a drop, a sample change in a mashup) can keep the song's tone colour, chords and groove on
   // both sides, taken as wholes; a change of song (on JD's songs) never kept all three that close. Those cuts are taken
   // out, one at a time. (Strict, so two similar songs mixed in key and in time stay two songs.)
@@ -3194,10 +3204,7 @@ function finishSet(j) {
     again = false;
     for (let k = 1; k < segs.length; k++) if (sameSong(segs[k - 1], segs[k])) { segs[k - 1].t1 = segs[k].t1; segs.splice(k, 1); again = true; break; }
   }
-  let cuts = segs.slice(1).map((s) => s.t0);
-  const quiet = (s) => dbOf(s.t0, s.t1) < -50;
-  while (segs.length > 1 && quiet(segs[0])) { segs.shift(); cuts.shift(); } // (silence before or after the music is no song)
-  while (segs.length > 1 && quiet(segs[segs.length - 1])) { segs.pop(); cuts.pop(); }
+  const cuts = segs.slice(1).map((s) => s.t0);
   changes = changes.filter((c) => cuts.some((t) => Math.abs(t - c.t) < 0.01));
   const middle = (s) => { const cut = Math.min(12, (s.t1 - s.t0) * 0.15); let a = s.t0 + cut, b = s.t1 - cut; if (b - a > 150) { const m = (a + b) / 2; a = m - 75; b = m + 75; } return [a, b]; };
   for (const s of segs) {
@@ -9406,7 +9413,8 @@ function shareOf(v, x) {
     if (rep.cmp && rep.cmp.rows) {
       const fmt = (v, k) => (v == null ? '–' : k === 'vibe' ? v.toFixed(2) : String(v));
       cmp = `<h2>You and ${esc(rep.cmp.name)}</h2><p class="muted">Both measured the same way, from the sound alone: ${esc(rep.cmp.name)} (${rep.cmp.minutes} min, about ${rep.cmp.songs} songs) and your mix (${rep.cmp.you.minutes} min, about ${rep.cmp.you.songs} songs).${rep.cmp.ai ? '' : ' Turn on the listening AI to compare the vibe too.'}</p>
-        <table class="cmp"><tr><th></th><th class="r">You</th><th class="r">${esc(rep.cmp.name)}</th><th></th></tr>${rep.cmp.rows.map((r) => `<tr><td>${esc(r.label)}</td><td class="r">${fmt(r.you, r.key)}</td><td class="r">${fmt(r.them, r.key)}</td><td class="muted">${esc(r.note)}</td></tr>`).join('')}</table>`;
+        <table class="cmp"><tr><th></th><th class="r">You</th><th class="r">${esc(rep.cmp.name)}</th><th></th></tr>${rep.cmp.rows.map((r) => `<tr><td>${esc(r.label)}</td><td class="r">${fmt(r.you, r.key)}</td><td class="r">${fmt(r.them, r.key)}</td><td class="muted">${esc(r.note)}</td></tr>`).join('')}</table>
+        <p class="muted"><small>From the sound alone the numbers are rough, the same way for both: a drop or a beat switch inside a song can count as a change of song, and a very smooth blend between two alike songs can be missed. The blend-by-blend scores above come from what the decks did, so they're exact.</small></p>`;
     } else if (rep.cmp && rep.cmp.pending) cmp = `<h2>You and ${esc(rep.cmp.name)}</h2><p class="muted">Being measured…</p>`;
     const data = JSON.stringify(rep).replace(/</g, '\\u003c');
     return `<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>DJ score: ${esc(rep.name)}</title>
@@ -9484,11 +9492,18 @@ ${cmp}
     if (!rep) return;
     $('svTitle').textContent = `DJ score: ${rep.total == null ? '–' : rep.total}${rep.grade ? ' · ' + rep.grade : ''}`;
     $('svWhere').textContent = rep.saved ? `Saved: ${rep.saved}` : '';
-    $('svFrame').srcdoc = reportHTML(rep);
+    let f = $('svFrame');
+    if (!f) { // (made while a report is open: a page of its own, with no scripts, kept away from the app)
+      f = document.createElement('iframe');
+      f.id = 'svFrame'; f.title = 'DJ score report'; f.setAttribute('sandbox', '');
+      $('scoreView').appendChild(f);
+    }
+    f.srcdoc = reportHTML(rep);
     $('scoreView').hidden = false;
   }
-  $('svClose').onclick = () => { $('scoreView').hidden = true; };
-  document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && !$('scoreView').hidden) { $('scoreView').hidden = true; e.stopPropagation(); } }, true);
+  function closeReport() { $('scoreView').hidden = true; const f = $('svFrame'); if (f) f.remove(); }
+  $('svClose').onclick = closeReport;
+  document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && !$('scoreView').hidden) { closeReport(); e.stopPropagation(); } }, true);
   $('svSave').onclick = () => { if (Sc.last) saveReportFile(Sc.last, true); };
   $('btnReport').onclick = () => showReport(Sc.last);
   function paintScore() {

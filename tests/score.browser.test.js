@@ -16,6 +16,9 @@ const { synth, wav } = require('./synth');
 const { mockYamnet } = require('./mock-yamnet');
 
 const file = process.argv[2], out = path.resolve(process.argv[3] || 'test-output');
+const shots = process.env.SHOTS ? path.resolve(process.env.SHOTS) : null; // (SHOTS=folder: screenshots along the way)
+if (shots) fs.mkdirSync(shots, { recursive: true });
+const shot = async (page, name, el) => { if (!shots) return; if (el) await page.locator(el).screenshot({ path: path.join(shots, name + '.png') }); else await page.screenshot({ path: path.join(shots, name + '.png') }); };
 const url = 'file://' + path.resolve(file);
 let pass = 0, fail = 0;
 const check = (name, cond, extra) => {
@@ -145,10 +148,12 @@ const server = http.createServer((req, res) => {
   await page.waitForTimeout(2500);
   await app(page, () => window.__app.play(window.__app.deck2));
   check('a blend at two tempos (124 and 127 BPM): "press SYNC on deck 2"', await waitHint(page, /Tempos 2\.\d% apart: press SYNC on deck 2/, 5000), await hint(page));
+  await shot(page, 'hint_problem', '#waves');
   check('…shown as a problem', (await hint(page)).kind === 'problem');
   check('the live tracker saw the blend start: deck 2 into deck 1', await app(page, () => { const b = window.__app.Sc.live.blend; return !!b && b.inDeck === 2 && b.outDeck === 1 && b.kind === 'blend'; }));
   await app(page, () => window.__app.toggleSync(window.__app.deck2));
   check('after SYNC: "Beats locked in" (praise)', await waitHint(page, /Beats locked in/, 12000), await hint(page));
+  await shot(page, 'hint_praise', '#waves');
   check('…shown as praise', (await hint(page)).kind === 'praise');
   await mixer(page, 1, 'fader', 0);
   check('deck 1 out: the blend\'s score in a word, with what to work on', await waitHint(page, /^Blend: \d+\/100, (clean|smooth|getting there|rough)\./, 6000), await hint(page));
@@ -202,7 +207,11 @@ const server = http.createServer((req, res) => {
   const data = saved && JSON.parse(saved.match(/<script type="application\/json" id="fudprn-score">([\s\S]*?)<\/script>/)[1]);
   check('…a page with the scores, the set list and the blend, and its numbers inside (for later)', saved && /<title>DJ score: Mix /.test(saved) && /One/.test(saved) && /Two/.test(saved) && /Blend by blend/.test(saved) && data && data.total === rep.total && data.blends.length === 1, data && data.total);
   check('…a song title can\'t break out of the page', saved && !/<\/script>[\s\S]*<\/script>/.test(saved.replace(/<script type="application\/json"[\s\S]*?<\/script>/, '')));
+  await shot(page, 'scorebox', '#scoreBox');
   await page.click('#btnReport');
+  await page.waitForTimeout(400);
+  await shot(page, 'report');
+  if (shots) { const f = page.frames().find((x) => x !== page.mainFrame()); fs.writeFileSync(path.join(shots, 'report.html'), await page.evaluate(() => document.getElementById('svFrame').srcdoc)); }
   check('Last report opens it over the app', !(await hidden(page, 'scoreView')) && /^DJ score: \d+/.test(await text(page, 'svTitle')) && /DJ score · Mix /.test(await page.evaluate(() => document.getElementById('svFrame').srcdoc)) && /Saved: Music\/Mixes\//.test(await text(page, 'svWhere')), await text(page, 'svTitle'));
   await page.keyboard.press('Escape');
   check('Escape closes it', await hidden(page, 'scoreView'));
@@ -248,6 +257,7 @@ const server = http.createServer((req, res) => {
   check('your last mix is measured the same way, for the side-by-side', cmp && cmp.rows && cmp.rows.length >= 8 && cmp.name === 'DJ Example - Set' && cmp.rows.every((r) => 'you' in r && 'them' in r), cmp && cmp.rows && cmp.rows.length);
   const repHtml = await app(page, () => window.__app.reportHTML(window.__app.Sc.last));
   check('…the report has "You and DJ Example - Set"', /You and DJ Example - Set/.test(repHtml) && /Songs every 10 minutes/.test(repHtml) && /Beat clarity in blends/.test(repHtml));
+  if (shots) { fs.writeFileSync(path.join(shots, 'report_cmp.html'), repHtml); await shot(page, 'scorebox_cmp', '#scoreBox'); }
   if (fs.existsSync(path.join(setDir, 'DJ Example - Set.mp3'))) {
     await dismiss(page);
     await page.setInputFiles('#setInput', path.join(setDir, 'DJ Example - Set.mp3'));

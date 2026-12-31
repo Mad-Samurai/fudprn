@@ -300,6 +300,7 @@ const { FAKES, BRAVE, parseWav } = require('./fakes');
     await page.click('#btnRec'); await sleep(400); await page.click('#btnRec');
     await page.waitForFunction(() => window.__app.Rec.last, null, { timeout: 5000 });
   }
+  await page.waitForFunction(() => Object.keys(window.__files).filter((p) => p.endsWith(' - DJ score.html')).length >= 2, null, { timeout: 5000 }).catch(() => {}); // (each report is saved just after its mix)
   const mixes = await page.evaluate(() => Object.keys(window.__files).filter((p) => p.startsWith('Music/Mixes/') && p.endsWith('.wav')));
   const reports = await page.evaluate(() => Object.keys(window.__files).filter((p) => p.startsWith('Music/Mixes/') && p.endsWith(' - DJ score.html')));
   // the same minute gives " (2)"; if the clock ticked over to the next minute in between, the new time keeps them apart
