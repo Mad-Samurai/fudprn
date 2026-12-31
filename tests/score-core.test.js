@@ -83,6 +83,7 @@ const clean = (extra = []) => ({ until: 100, events: [
   check('voice now: from the vocals map, a bar at a time', S.voiceNow({ song: v, pos: 1 }) === false && S.voiceNow({ song: v, pos: 5 }) === true && S.voiceNow({ song: v, pos: 9 }) === false);
   check('voice now: off when the vocals part is off', S.voiceNow({ song: v, pos: 5, parts: [false, true, true, true] }) === false);
   check('voice now: the AI\'s map when the song isn\'t split', S.voiceNow({ song: Object.assign({}, v, { vocals: null, aiVoice: '1000' }), pos: 1 }) === true);
+  check('voice now: where the AI heard nothing, it isn\'t known (it misses most rapping in a full mix)', S.voiceNow({ song: Object.assign({}, v, { vocals: null, aiVoice: '1000' }), pos: 3 }) === null);
   check('voice now: not known without a map', S.voiceNow({ song: A, pos: 5 }) === null);
   check('words at: the first words when before them', S.wordsAt({ song: Object.assign({}, v, { voiceAt: 4.5 }), pos: 1 }) === 4.5);
   check('words at: the next sung bar later on', S.wordsAt({ song: Object.assign({}, v, { vocals: '01001', shape: { bar0: 0, barLen: 2, bars: 5 }, voiceAt: 2 }), pos: 5 }) === 8);
@@ -165,6 +166,13 @@ const clean = (extra = []) => ({ until: 100, events: [
   const off = sim({ until: 100, events: [[0, (m, t) => { m.load(0, Av); m.load(1, Bv); m.set(1, 'parts', [false, true, true, true]); m.set(1, 'low', 0); m.play(0, t); }], [60, (m, t) => m.play(1, t)], [75, (m) => { m.set(0, 'low', 0); m.set(1, 'low', 0.5); }], [90, (m) => m.set(0, 'fader', 0)]] });
   const s2 = S.scoreBlend(off.last, { MX });
   check('vocals: none with the new song\'s vocals part off', s2.metrics.vocBars === 0 && s2.parts.vocals === 100 && s2.good.includes('No vocals over vocals'), s2.metrics);
+  const Aa = Object.assign({}, A, { aiVoice: '1'.repeat(160) }), Ba = Object.assign({}, B, { aiVoice: '0'.repeat(80) + '1'.repeat(80) });
+  const ai = sim({ until: 100, events: [[0, (m, t) => { m.load(0, Aa); m.load(1, Ba); m.set(1, 'low', 0); m.play(0, t); }], [60, (m, t) => m.play(1, t)], [75, (m) => { m.set(0, 'low', 0); m.set(1, 'low', 0.5); }], [90, (m) => m.set(0, 'fader', 0)]] });
+  const s3 = S.scoreBlend(ai.last, { MX });
+  check('vocals (listening AI): no voice heard isn\'t taken as no clash: not scored, no praise', s3.metrics.vocBars === null && s3.parts.vocals === null && !s3.good.includes('No vocals over vocals'), s3.metrics);
+  const Bb = Object.assign({}, B, { aiVoice: '1'.repeat(160) });
+  const ai2 = sim({ until: 100, events: [[0, (m, t) => { m.load(0, Aa); m.load(1, Bb); m.set(1, 'low', 0); m.play(0, t); }], [60, (m, t) => m.play(1, t)], [75, (m) => { m.set(0, 'low', 0); m.set(1, 'low', 0.5); }], [90, (m) => m.set(0, 'fader', 0)]] });
+  check('vocals (listening AI): both voices heard is a clash', near(S.scoreBlend(ai2.last, { MX }).metrics.vocBars, 16, 0.2) && ai2.hints.some((h) => h.id === 'vocals'));
 }
 
 // ---------- backed out, too loud, a dip
@@ -294,7 +302,8 @@ const clean = (extra = []) => ({ until: 100, events: [
   check('voice: the surest voice class (speech counts 0.7)', near(S.voiceOf(sc), 0.63, 1e-6), S.voiceOf(sc));
   const vs = new Float32Array(30).fill(0.05); for (let i = 10; i < 21; i++) vs[i] = 0.7;
   check('voice bars: bars with a loud voice patch', S.voiceBars(vs, 0.96, { bar0: 0, barLen: 2, bars: 14 }) === '00000111110000', S.voiceBars(vs, 0.96, { bar0: 0, barLen: 2, bars: 14 }));
-  check('voice bars: an instrumental stays empty (floor)', S.voiceBars(new Float32Array(30).fill(0.1), 0.96, { bar0: 0, barLen: 2, bars: 14 }) === '0'.repeat(14));
+  check('voice bars: an instrumental stays empty (the floor: instrumentals score about 0.01-0.02)', S.voiceBars(new Float32Array(30).fill(0.02), 0.96, { bar0: 0, barLen: 2, bars: 14 }) === '0'.repeat(14));
+  check('voice bars: a quiet rap voice still counts (YAMNet scores rapping low inside a full mix)', S.voiceBars(Float32Array.from({ length: 30 }, (_, i) => (i >= 10 && i < 21 ? 0.12 : 0.01)), 0.96, { bar0: 0, barLen: 2, bars: 14 }) === '00000111110000');
 }
 
 // ---------- a whole set from its sound

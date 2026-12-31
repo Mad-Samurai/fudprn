@@ -2432,13 +2432,16 @@ function phraseBeats(s, pos) {
   const beats = ((pos != null ? pos : s.pos) - sh.bar0) / (sh.barLen / 4) - (sh.phase || 0) * 4;
   return wrap(beats, 32);
 }
-// Is there a voice in the deck's song right now (and its vocals part on)? null when not known.
+// Is there a voice in the deck's song right now (and its vocals part on)? null when not known. A split song's vocals
+// map knows both ways. The listening AI's map only knows where it heard a voice: in a full mix it misses most rapping
+// (on JD's songs it caught about a third of it), but when it hears a voice it's right (98%), so elsewhere it's null.
 function voiceNow(s) {
-  const so = s && s.song, map = so && (so.vocals || so.aiVoice);
-  if (!map || !so.shape) return null;
+  const so = s && s.song;
+  if (!so || !so.shape || !(so.vocals || so.aiVoice)) return null;
   if (s.parts && s.parts[0] === false) return false;
   const bar = Math.floor((s.pos - so.shape.bar0) / so.shape.barLen);
-  return bar >= 0 && bar < map.length ? map[bar] === '1' : false;
+  if (so.vocals) return bar >= 0 && bar < so.vocals.length ? so.vocals[bar] === '1' : false;
+  return bar >= 0 && bar < so.aiVoice.length && so.aiVoice[bar] === '1' ? true : null;
 }
 // When the deck's singing starts (song seconds): now, if it's singing; the first words; or the next sung bar.
 function wordsAt(s) {
@@ -2538,7 +2541,8 @@ function track(T, s) {
         if (A.low < SC.lowCut && B.low >= 0.4 && b.bass < 1) b.swap = true;
       }
       const va = voiceNow(A), vb = voiceNow(B);
-      if (va != null && vb != null) { b.vocKnown = true; if (va && vb) b.voc += dt; }
+      if (va === true && vb === true) { b.vocKnown = true; b.voc += dt; } // (both singing: vocals over vocals)
+      else if (va === false || vb === false) b.vocKnown = true; // (one of them isn't: no clash, for sure)
       if (Math.hypot(A.gain, B.gain) < 0.5 * b.g0) b.dip += dt;
       if (b.kind === 'over' && b.words != null && !b.wordsDone) { // where the words land on the beat's phrases (the
         const V = b.voiceDeck === A.id ? A : B, Bt = V === A ? B : A, wait = (b.words - V.pos) / (V.rate || 1); // last look before them)
@@ -2620,14 +2624,15 @@ function scoreBlend(b, opts = {}) {
   if (MX && so && si && so.bpm && si.bpm) {
     const beatSong = over ? (so.acap || b.voiceDeck === b.outDeck ? si : so) : so, other = beatSong === so ? si : so;
     const key = MX.keyFit(beatSong, other), tempo = MX.tempoFit(beatSong, other, 0.16), energy = over ? null : MX.energyFit(so, si);
-    const sim = vibeSim(so.vibe, si.vibe), vibe = sim == null ? null : Math.round(100 * clamp01((sim - 0.55) / 0.35));
+    // (on JD's songs: two rap songs 0.85-0.96 alike, rap against jazz 0.6-0.74, a sound effect against music 0.6-0.85)
+    const sim = vibeSim(so.vibe, si.vibe), vibe = sim == null ? null : Math.round(100 * clamp01((sim - 0.6) / 0.3));
     m.key = key.text; m.tempoStep = tempo.pct; m.energy = energy && energy.text; m.vibe = sim;
     flow = over ? wavg([[key.score, 55], [tempo.score, 30], [vibe, 15]])
       : wavg([[key.score, SC.WF.key], [tempo.score, SC.WF.tempo], [energy.score, SC.WF.energy], [vibe, SC.WF.vibe]]);
     if (key.ok === true) good.push(cap(key.text));
     else if (key.ok === false) fix.push(`${cap(key.text)}: next time pick a song one step round the Camelot wheel (the Match column shows them)`);
     if (energy && energy.diff != null && Math.abs(energy.diff) >= 3) fix.push(`The energy jumped (${energy.text}): a song in between makes a smoother climb`);
-    if (sim != null && sim < 0.6) fix.push('A big change of style: great on purpose, but it can break the flow');
+    if (sim != null && sim < 0.72) fix.push('A big change of style: great on purpose, but it can break the flow');
   }
   const total = wavg([[transition, SC.W.transition * 100], [phrasing, SC.W.phrasing * 100], [flow, SC.W.flow * 100]]);
   return { transition, phrasing, flow, total, parts: { beat, bass, vocals, levels }, metrics: m, good, fix };
@@ -2731,12 +2736,13 @@ const vibeSim = (a, b) => (a && b && a.length === b.length ? Math.round(a.reduce
 // How sure the AI is there's a voice in a patch: singing, rapping, a choir (speech counts a little less).
 const YN_VOICE = [[24, 1], [25, 1], [27, 0.8], [30, 1], [31, 1], [32, 0.7], [249, 0.8], [250, 1], [0, 0.7], [1, 0.7], [2, 0.7]];
 function voiceOf(sc) { let m = 0; for (const [k, w] of YN_VOICE) if (sc[k] * w > m) m = sc[k] * w; return m; }
-// Where the voice is, a character a bar ('1' = a voice), from the AI's voice score of each patch (hop seconds apart).
-// A bar has a voice when its loudest patch is well up on the song's own voiced parts, and above a floor.
-function voiceBars(vs, hop, shape, floor = 0.2) {
+// Where the AI heard a voice, a character a bar ('1' = a voice), from its voice score of each patch (hop seconds
+// apart): a bar's loudest patch above a floor and a share of the song's own high scores (set on JD's songs against
+// their split vocals: right 97% of the time it says so).
+function voiceBars(vs, hop, shape, floor = 0.05) {
   if (!vs || !vs.length || !shape) return null;
   const sorted = Array.from(vs).sort((a, b) => a - b), p90 = sorted[Math.floor(sorted.length * 0.9)];
-  const thr = Math.max(floor, 0.5 * p90);
+  const thr = Math.max(floor, 0.3 * p90);
   let s = '';
   for (let k = 0; k < shape.bars; k++) {
     const t0 = shape.bar0 + k * shape.barLen, t1 = t0 + shape.barLen;
@@ -3172,7 +3178,23 @@ function finishSet(j) {
   let changes = SCW.setChanges(SCW.setNovelty(win, hop), hop);
   const most = Math.max(1, Math.floor(dur / 75)); // (songs in a mix play a minute or more, on average: keep the clearest changes)
   if (changes.length > most) changes = changes.slice().sort((a, b) => b.strength - a.strength).slice(0, most).sort((a, b) => a.t - b.t);
-  let segs = SCW.setSegments(changes, dur), cuts = segs.slice(1).map((s) => s.t0);
+  let segs = SCW.setSegments(changes, dur);
+  // A cut inside one song (a drop, a sample change in a mashup) can keep the song's tone colour, chords and groove on
+  // both sides, taken as wholes; a change of song (on JD's songs) never kept all three that close. Those cuts are taken
+  // out, one at a time. (Strict, so two similar songs mixed in key and in time stay two songs.)
+  const secMean = (key, len, t0, t1) => { const m = new Float64Array(len); for (let i = Math.max(0, Math.ceil(t0 / hop)); i < n && i * hop < t1; i++) { const v = win[i][key]; for (let k = 0; k < len; k++) m[k] += v[k]; } return m; };
+  const cosv = (a, b) => { let d = 0, p = 0, q = 0; for (let k = 0; k < a.length; k++) { d += a[k] * b[k]; p += a[k] * a[k]; q += b[k] * b[k]; } return p > 0 && q > 0 ? d / Math.sqrt(p * q) : 0; };
+  const sameSong = (L, R) => {
+    const a0 = L.t0 + 6, a1 = L.t1 - 6, b0 = R.t0 + 6, b1 = R.t1 - 6;
+    if (a1 - a0 < 10 || b1 - b0 < 10) return false;
+    const sim = (key, len) => cosv(secMean(key, len, a0, a1), secMean(key, len, b0, b1));
+    return sim('timbre', 16) >= 0.75 && sim('chroma', 12) >= 0.75 && sim('rhythm', 19) >= 0.9;
+  };
+  for (let again = true; again;) {
+    again = false;
+    for (let k = 1; k < segs.length; k++) if (sameSong(segs[k - 1], segs[k])) { segs[k - 1].t1 = segs[k].t1; segs.splice(k, 1); again = true; break; }
+  }
+  let cuts = segs.slice(1).map((s) => s.t0);
   const quiet = (s) => dbOf(s.t0, s.t1) < -50;
   while (segs.length > 1 && quiet(segs[0])) { segs.shift(); cuts.shift(); } // (silence before or after the music is no song)
   while (segs.length > 1 && quiet(segs[segs.length - 1])) { segs.pop(); cuts.pop(); }
