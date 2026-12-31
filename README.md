@@ -93,7 +93,7 @@ Connecting takes about 5 minutes, once. Spotify allows this for personal project
 
 The sign-in comes back to a small page on this project's GitHub Pages ([`spotify/`](spotify/index.html), live at https://mad-samurai.github.io/fudprn/spotify/), which hands it to the app. If the browser has cut the link between the two windows, that page shows a code to paste into the app instead.
 
-- A song counts as yours when its ISRC matches (from MP3, FLAC and AIFF tags), or its title and an artist match, ignoring "feat.", brackets, "Remastered" and "Radio Edit" endings, accents and case. A title alone counts only when one of your songs has it and the lengths match. A title with nothing to check against shows as **✓?**.
+- A song counts as yours when its ISRC matches (from MP3, FLAC, AIFF and WAV tags), or its title and an artist match, ignoring "feat.", brackets, "Remastered" and "Radio Edit" endings, accents and case. A title alone counts only when one of your songs has it and the lengths match. A title with nothing to check against shows as **✓?**.
 - **In my folder** and **Missing** filter the list, and **Copy missing** copies the songs you don't have as Artist - Title, one per line. Click a matched song's name to find it in the Songs tab.
 - The app keeps each playlist once it has it, and asks Spotify again only when the playlist has changed or you press **↻ Refresh**. Spotify limits how much personal apps can ask for without saying how much; if the app hits that limit, it stops and says when to try again.
 - The sign-in stays in this browser, and the app talks to Spotify directly. **Disconnect** removes the sign-in and the playlists the app kept.
@@ -102,7 +102,7 @@ The sign-in comes back to a small page on this project's GitHub Pages ([`spotify
 
 ## What works so far
 
-- A song library read from a folder on your drive, subfolders included, with title, artist and BPM tags from MP3, FLAC and AIFF files. Songs can be MP3, WAV, FLAC, AIFF, M4A/AAC, OGG or Opus. Chrome can't decode AIFF, so the app reads AIFF files itself.
+- A song library read from a folder on your drive, subfolders included, with title, artist and BPM tags from MP3, FLAC, AIFF and WAV files (WAV tags in an ID3 chunk or a LIST INFO chunk). Songs can be MP3, WAV, FLAC, AIFF, M4A/AAC, OGG or Opus. Chrome can't decode AIFF, so the app reads AIFF files itself. For songs whose tags don't give a title or artist, **Names** in the library says how file names read: "Artist - Title" (to start with) or "Title - Artist". Tags always win.
 - Automatic BPM and first-beat detection. Both decks' zoomed waveforms share one time scale, so beats that line up by ear line up on screen too.
 - Two decks: play, cue, hot cues, loops, beat loops, beat jump, tempo, and jog-wheel scratching and nudging.
 - Beat sync: a deck follows the other deck's tempo, at half or double time when that's closer, and keeps its beats lined up.
