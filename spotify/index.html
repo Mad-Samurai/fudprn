@@ -1,0 +1,67 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="referrer" content="no-referrer">
+<title>Füd Prn DJ · Spotify sign-in</title>
+<style>
+  body { margin: 0; min-height: 100vh; display: grid; place-items: center; background: #0b0d11; color: #e8eaed; font: 15px/1.5 system-ui, "Segoe UI", sans-serif; }
+  main { max-width: 460px; padding: 28px; }
+  h1 { font-size: 20px; margin: 0 0 12px; color: #ff8a3d; }
+  .box { display: flex; gap: 8px; margin: 10px 0; }
+  input { flex: 1; padding: 8px 10px; border-radius: 8px; border: 1px solid #2a2f3a; background: #14171d; color: #e8eaed; font: 13px ui-monospace, Consolas, monospace; }
+  button { padding: 8px 14px; border-radius: 8px; border: 1px solid #ff8a3d; background: #ff8a3d; color: #1a0f05; font-weight: 600; cursor: pointer; }
+  .muted { color: #8b93a1; font-size: 13px; }
+</style>
+</head>
+<body>
+<main>
+  <h1>Füd Prn DJ</h1>
+  <p id="msg">Finishing the Spotify sign-in…</p>
+  <div id="manual" hidden>
+    <p>Copy this code and paste it into the app, in Library → Spotify:</p>
+    <div class="box"><input id="code" readonly><button id="copy">Copy</button></div>
+    <p class="muted">Then you can close this tab.</p>
+  </div>
+</main>
+<script>
+// Spotify comes back here after you sign in. This page hands the sign-in code to the app (the window that opened
+// it); when the browser has cut that link, it shows the code to paste. The code is no use without the secret the app
+// kept (PKCE), and this page sends nothing anywhere else.
+(function () {
+  const q = new URLSearchParams(location.search);
+  const code = q.get('code'), state = q.get('state'), error = q.get('error');
+  const msg = document.getElementById('msg');
+  if (code || error) history.replaceState(null, '', location.pathname); // (the code leaves the address bar)
+  if (!code && !error) { msg.textContent = 'This page finishes the Spotify sign-in for Füd Prn DJ. Start it from the app: Library → Spotify → Connect Spotify.'; return; }
+  let opener = null;
+  try { opener = window.opener && !window.opener.closed ? window.opener : null; } catch (e) { opener = null; }
+  if (opener) {
+    try { opener.postMessage(error ? { type: 'fudprn-spotify', error, state } : { type: 'fudprn-spotify', code, state }, '*'); } catch (e) { opener = null; }
+  }
+  if (error) { msg.textContent = error === 'access_denied' ? "You didn't allow the app, so nothing is connected. You can close this tab." : 'Spotify said: ' + error + '. You can close this tab.'; return; }
+  let done = false;
+  window.addEventListener('message', (e) => {
+    if (e.source !== opener || !e.data || e.data.type !== 'fudprn-spotify-ok') return;
+    done = true;
+    msg.textContent = 'Signed in. You can close this tab.';
+    document.getElementById('manual').hidden = true;
+    setTimeout(() => window.close(), 400);
+  });
+  const manual = () => {
+    if (done) return;
+    msg.textContent = opener ? "The app didn't answer." : "Signed in to Spotify. One last step:";
+    document.getElementById('code').value = state + ':' + code;
+    document.getElementById('manual').hidden = false;
+  };
+  setTimeout(manual, opener ? 2500 : 0);
+  document.getElementById('copy').onclick = () => {
+    const box = document.getElementById('code');
+    box.select();
+    (navigator.clipboard ? navigator.clipboard.writeText(box.value) : Promise.reject()).then(() => { document.getElementById('copy').textContent = 'Copied'; }).catch(() => document.execCommand('copy'));
+  };
+})();
+</script>
+</body>
+</html>
