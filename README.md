@@ -169,4 +169,6 @@ The match score finds keys by comparing a song's notes with David Temperley's ke
 
 The DJ score's listening AI is [YAMNet](https://github.com/tensorflow/models/tree/master/research/audioset/yamnet) by Google (Apache-2.0), trained on Google's AudioSet, as the ONNX export by audiojs ([audiojs/yamnet](https://huggingface.co/audiojs/yamnet), Apache-2.0), pinned to one version and checked by its SHA-256. ONNX Runtime Web runs it. Its input is computed the way YAMNet's own code does it.
 
+The trend snapshots (step 9, planned) will get the tempos and keys of chart songs from [GetSongBPM](https://getsongbpm.com). Its API is free with a link back to GetSongBPM, which the app's page and this README carry.
+
 The Spotify tab gets playlist and song details from the [Spotify Web API](https://developer.spotify.com/documentation/web-api), and every song links back to Spotify. Spotify is a trademark of Spotify AB; this project isn't made or endorsed by Spotify.

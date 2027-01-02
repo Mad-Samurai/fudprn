@@ -3,6 +3,7 @@
      DDJ-FLX4 MIDI numbers come from Mixxx's open-source DDJ-FLX4 mapping (GPL-2.0-or-later):
      https://github.com/mixxxdj/mixxx/tree/main/res/controllers
      Lyrics: LRCLIB (https://lrclib.net), and the Whisper speech AI by OpenAI (MIT) through transformers.js by Hugging Face (Apache-2.0).
+     Tempos and keys of chart songs for the trend snapshots (step 9, planned): GetSongBPM (https://getsongbpm.com).
      SPDX-License-Identifier: GPL-3.0-or-later -->
 <html lang="en">
 <head>
@@ -121,6 +122,8 @@
   .spsetup code { background: #0b0d11; padding: 1px 5px; border-radius: 4px; font-size: 12.5px; }
   .spsetup .small { font-size: 12px; margin: 6px 0 0; }
   .spsetup a, #spSum a { color: #9ecbff; }
+  footer.credits { padding: 0 16px 28px; max-width: 1800px; font-size: 12px; }
+  footer.credits a { color: #9ecbff; }
   .sprow2 { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; margin: 6px 0; }
   .sprow2 input { flex: 1; min-width: 220px; }
   button.mini { padding: 1px 8px; font-size: 12px; }
@@ -599,6 +602,8 @@
     <div class="help">L1–L8 are the left pads and R1–R8 the right pads in BEAT JUMP mode. In the DJ view, SAMPLER mode plays drum rows 1–8 on the left deck and soundboard pads R1–R8 on the right deck.</div>
   </section>
 </main>
+
+<footer class="credits muted">Füd Prn DJ is free and open source (GPL-3.0): <a href="https://github.com/Mad-Samurai/fudprn" target="_blank" rel="noopener">source code and credits on GitHub</a>. Tempos and keys for the trend charts (coming in step 9) by <a href="https://getsongbpm.com" target="_blank" rel="noopener">GetSongBPM</a>.</footer>
 
 <div id="lyrPanel" hidden role="dialog" aria-label="Lyrics">
   <div class="lphead">
