@@ -127,7 +127,7 @@ const server = http.createServer((req, res) => {
   check('page loaded without errors, header says step 8', errs.length === 0 && /step 8 · DJ score/.test(await page.textContent('h1')), errs);
   check('a DJ score box under the mixer: hints (Coach me by default), the listening AI (off), Last report (none yet), Compare',
     (await page.evaluate(() => document.getElementById('hintMode').value)) === 'coach' && !(await page.evaluate(() => document.getElementById('listenAI').checked))
-    && (await page.evaluate(() => document.getElementById('btnReport').disabled)) && /Press ● REC and mix/.test(await text(page, 'scoreLast')) && /Compare with a DJ's set/.test(await text(page, 'btnCompare')));
+    && (await page.evaluate(() => document.getElementById('btnReport').disabled)) && /Press ● REC and mix/.test(await text(page, 'scoreLast')) && /Compare/.test(await text(page, 'btnCompare')) && /Compare with a DJ's set/.test(await page.getAttribute('#btnCompare', 'title')));
   check('the hint bar is under the waveforms, hidden until there is something to say', (await page.evaluate(() => document.getElementById('mixHint').parentElement.id)) === 'waves' && (await hidden(page, 'mixHint')));
   await openFolder(page);
   await ready(page, SONGS.length);
