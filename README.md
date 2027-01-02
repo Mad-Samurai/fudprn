@@ -17,6 +17,8 @@ It's built step by step for the **Pioneer DJ DDJ-FLX4** controller on Windows. F
 | 7 | Match score for picking songs and mashups | Done |
 | + | Spotify playlists, matched to the songs in your music folder | Done |
 | 8 | DJ score with live hints, a report after each mix and a DJ's set to compare with | Done |
+| 9 | Trend fit: coaching toward what's popular now, for mixing and picking songs | Planned |
+| 10 | Beat coach and song mode for making instrumentals | Planned |
 
 Details are in [docs/ROADMAP.md](docs/ROADMAP.md).
 
