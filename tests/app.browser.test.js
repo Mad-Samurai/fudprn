@@ -340,7 +340,7 @@ const { FAKES, BRAVE, parseWav } = require('./fakes');
   check('the press after that records', await page.evaluate(() => window.__app.Rec.on));
   await stopAndWait();
   // The recorder stops getting sound: the app notices within a few seconds and rebuilds it
-  await page.evaluate(() => { const A = window.__app.A; A.masterLim.disconnect(A.recNode); window.__app.Rec.last = null; });
+  await page.evaluate(() => { const A = window.__app.A; A.recSum.disconnect(A.recNode); window.__app.Rec.last = null; }); // (the mix reaches the recorder through recSum, where the mic can join it)
   await page.click('#btnRec'); await sleep(4500);
   const stuck = await page.evaluate(() => ({ on: window.__app.Rec.on, bytes: window.__app.Rec.bytes, rebuilt: window.__app.Rec.rebuilt }));
   check('a stuck recorder is noticed and rebuilt, and sound flows again', stuck.on && stuck.rebuilt && stuck.bytes > 0, stuck);
@@ -405,7 +405,7 @@ const { FAKES, BRAVE, parseWav } = require('./fakes');
   check('Brave: a second mix never reuses the first one\'s name', dl3.suggestedFilename() !== dl.suggestedFilename() && (!sameMinute || / \(2\)\.wav$/.test(dl3.suggestedFilename())), [dl.suggestedFilename(), dl3.suggestedFilename()]);
   // A long mix: 3 x 4 MiB fed straight to the recorder fills three hand-over pieces; the order must hold
   const PIECE = 2 * 1024 * 1024; // samples in 4 MiB of 16-bit audio
-  await bp.evaluate(() => { const A = window.__app.A; A.masterLim.disconnect(A.recNode); });
+  await bp.evaluate(() => { const A = window.__app.A; A.recSum.disconnect(A.recNode); });
   await bp.click('#btnRec'); await bp.waitForTimeout(200);
   await bp.evaluate(() => { for (let k = 0; k < 3; k++) window.__app.onRecData(new Float32Array(2 * 1024 * 1024).fill(0.1 + 0.2 * k)); });
   const packed = await bp.evaluate(() => window.__app.Rec.blobs.length);
@@ -415,7 +415,7 @@ const { FAKES, BRAVE, parseWav } = require('./fakes');
   const want = (k) => Math.trunc((0.1 + 0.2 * k) * 32767);
   check('Brave: a long mix is handed to the browser in 4 MB pieces', packed === 3, packed);
   check('Brave: a long mix downloads whole and in order', big.length === 44 + 6 * PIECE && big.readUInt32LE(40) === 6 * PIECE && [0, 1, 2].every((k) => at(k * PIECE) === want(k) && at(k * PIECE + PIECE - 1) === want(k)), { size: big.length, first: [0, 1, 2].map((k) => at(k * PIECE)) });
-  await bp.evaluate(() => { const A = window.__app.A; A.masterLim.connect(A.recNode); });
+  await bp.evaluate(() => { const A = window.__app.A; A.recSum.connect(A.recNode); });
   await bp.click('#fsTipHide'); await bp.reload(); await bp.waitForTimeout(500);
   check('Brave: a hidden tip stays hidden', !(await bp.isVisible('#fsTip')));
   check('Brave: no page errors', berrs.length === 0, berrs);

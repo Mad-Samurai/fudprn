@@ -361,6 +361,201 @@
   #scoreView .svbar { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 10px; padding: 8px 12px; background: var(--panel); border: 1px solid var(--line); border-radius: 10px 10px 0 0; }
   #scoreView .svbar .grow { flex: 1; }
   #svFrame { flex: 1; width: 100%; border: 1px solid var(--line); border-top: 0; border-radius: 0 0 10px 10px; background: #0e1014; }
+  /* ---------- step 9 prep: full window, the on-screen FLX4 in the middle, song info beside it */
+  html, body { height: 100%; }
+  body { display: flex; flex-direction: column; overflow-y: auto; }
+  body > header { flex: none; }
+  main#djMain { flex: 1 0 auto; max-width: none; width: 100%; box-sizing: border-box; padding: 10px 16px 14px; gap: 12px;
+    height: calc(100vh - var(--hdrH, 52px)); min-height: 640px;
+    grid-template-columns: minmax(0, 1fr) var(--ctlW, 1100px) minmax(0, 1fr);
+    grid-template-rows: auto var(--ctlH, 620px) minmax(0, 1fr);
+    grid-template-areas: "waves waves waves" "deck1 ctl deck2" "lib lib match"; }
+  main#djMain.stack { height: auto; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); grid-template-rows: auto var(--ctlH, 500px) auto auto;
+    grid-template-areas: "waves waves" "ctl ctl" "deck1 deck2" "lib match"; }
+  main#djMain.stack #ctl { justify-self: center; }
+  main#djMain.stack #list { height: 320px; flex: none; }
+  main#djMain.stack .mxlist { height: 268px; flex: none; }
+  main#djMain.libview { grid-template-rows: auto 0 minmax(0, 1fr); }
+  main#djMain.libview #ctl, main#djMain.libview #deck1, main#djMain.libview #deck2 { display: none; }
+  #waves .wave canvas { height: 64px; }
+  #waves { padding: 6px; gap: 5px; }
+
+  /* deck screens beside the controller */
+  main#djMain .deck { display: flex; flex-direction: column; gap: 10px; min-height: 0; overflow: hidden; }
+  .deck .deckhead { align-items: flex-start; flex-wrap: nowrap; }
+  .deck .deckhead .who { min-width: 0; }
+  .deck .deckhead .title { white-space: normal; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; font-size: 18px; line-height: 1.25; }
+  .dstats { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px; }
+  .dstats .stat { text-align: left; }
+  .dstats .stat b { font-size: clamp(16px, 1.25vw, 24px); }
+  .dchips { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 8px; font-size: 12.5px; }
+  .dchips .grow { flex: 1; }
+  .dchips .tv { font: 600 13px ui-monospace, Consolas, monospace; }
+  .dchips .chip.lead { color: var(--accent); border-color: #7a4a26; font-weight: 700; }
+  .dchips .chip.synced { color: var(--sync); border-color: #2d4f7a; font-weight: 700; }
+  .dchips .chip.hp { color: var(--accent); border-color: #7a4a26; }
+  .deck canvas.over { height: 54px; margin-top: 0; flex: none; }
+  .deck .parts { flex: none; }
+  .deck .lyr { flex: 1 1 auto; min-height: 90px; display: flex; flex-direction: column; margin-top: 0; overflow: hidden; }
+  .deck .lyr .lyrlines { flex: 1; min-height: 0; max-height: none; overflow: hidden; }
+  main#djMain.stack .deck .lyr .lyrlines { max-height: 180px; }
+
+  /* the controller */
+  #ctl { grid-area: ctl; position: relative; padding: 0; width: var(--ctlW, 1100px); height: var(--ctlH, 620px); justify-self: center; align-self: start;
+    background: #14171d; border: 1px solid #2f3541; border-radius: calc(var(--u, .6) * 30px); overflow: hidden; user-select: none; -webkit-user-select: none;
+    font-family: system-ui, "Segoe UI", Roboto, sans-serif; color: var(--text); }
+  #ctl > * { position: absolute; transform: translate(-50%, -50%); box-sizing: border-box; }
+  #ctl .cline { transform: none; background: #262b35; pointer-events: none; }
+  #ctl .cl { font-weight: 700; color: #c9cdd4; white-space: nowrap; text-align: center; line-height: 1.1; letter-spacing: .02em; pointer-events: none; }
+  #ctl .cl.small { font-weight: 600; color: #9aa0aa; }
+  #ctl .cl.lit { color: var(--accent); }
+  #ctl .csl { transform: translate(-50%, -50%) rotate(var(--r, 0deg)); padding: 0 .4em; border-radius: 3px; border: 1px solid #4a5160; color: #a9afb9; font-weight: 700;
+    line-height: 1.35; letter-spacing: .02em; white-space: nowrap; pointer-events: none; }
+  #ctl .csl.f { background: #2f3541; border-color: #3a4150; color: #ece9e4; }
+  #ctl .ls { display: none; }
+  #ctl.sh1 .d1 .ln, #ctl.sh2 .d2 .ln, #ctl.shx .mx .ln { display: none; }
+  #ctl.sh1 .d1 .ls, #ctl.sh2 .d2 .ls, #ctl.shx .mx .ls { display: inline; }
+  #ctl.sh1 .d1.cl .ls, #ctl.sh2 .d2.cl .ls, #ctl.shx .mx.cl .ls, #ctl.sh1 .d1 .cb .ls, #ctl.sh2 .d2 .cb .ls, #ctl.shx .mx .cb .ls { color: var(--accent); }
+  #ctl.sh1 .d1.csl, #ctl.sh2 .d2.csl, #ctl.shx .mx.csl { border-color: #7a4a26; }
+  #ctl .cb { padding: 0; margin: 0; border-radius: 50%; background: #1d212a; border: 1.5px solid #3a4150; color: #c9cdd4; font-weight: 800; line-height: 1.05;
+    white-space: pre; text-align: center; cursor: pointer; --lc: var(--accent); transition: box-shadow .12s, background .12s, border-color .12s; }
+  #ctl .cb.rect { border-radius: calc(var(--u, .6) * 5px); }
+  #ctl .cb:hover:not(:disabled) { border-color: #6b7280; }
+  #ctl .cb.on { border-color: var(--lc); background: color-mix(in srgb, var(--lc) 22%, #1d212a); color: #fff; box-shadow: 0 0 calc(var(--u, .6) * 16px) color-mix(in srgb, var(--lc) 55%, transparent); }
+  #ctl .cb.rect.on.fill { background: var(--lc); color: #14171d; }
+  #ctl .cb.blink { animation: ctlBlink .8s steps(1) infinite; }
+  @keyframes ctlBlink { 50% { border-color: var(--lc); color: #fff; } }
+  #ctl .cb.play { --lc: var(--ok); } #ctl .cb.sync { --lc: var(--sync); } #ctl .cb.loop { --lc: var(--loop); } #ctl .cb.mode { --lc: #ece9e4; }
+  #ctl .cb.dim { opacity: .45; }
+  #ctl .hit, #ctl .kn.hit .kb, #ctl .jog.hit { box-shadow: 0 0 0 calc(var(--u, .6) * 5px) rgba(255, 138, 61, .35), 0 0 calc(var(--u, .6) * 28px) rgba(255, 138, 61, .85) !important; }
+  #ctl .focus-ring, #ctl .cb:focus-visible, #ctl .kn:focus-within { outline: 2px solid var(--sync); outline-offset: 2px; }
+
+  /* knobs: the range input stays (for keyboard and for the code that reads it), the drawing shows its value */
+  #ctl .kn { border-radius: 50%; cursor: ns-resize; touch-action: none; }
+  #ctl .kn > i { position: absolute; inset: 0; border-radius: 50%; }
+  #ctl .kn .kt { background: conic-gradient(from -135deg, #2f3541 0deg 270deg, transparent 270deg 360deg); -webkit-mask: radial-gradient(closest-side, transparent 74%, #000 76%); mask: radial-gradient(closest-side, transparent 74%, #000 76%); }
+  #ctl .kn .ka { background: var(--arc, none); -webkit-mask: radial-gradient(closest-side, transparent 74%, #000 76%); mask: radial-gradient(closest-side, transparent 74%, #000 76%); }
+  #ctl .kn .kb { inset: 17%; background: #0c0e12; border: 1px solid #454c5a; transform: rotate(var(--a, 0deg)); transition: box-shadow .12s; }
+  #ctl .kn .kb::after { content: ""; position: absolute; left: 50%; top: 6%; width: 2px; height: 36%; margin-left: -1px; border-radius: 1px; background: #ece9e4; }
+  #ctl .kn.knurl .kt, #ctl .kn.knurl .ka { display: none; }
+  #ctl .kn.knurl .kb { inset: 0; background: repeating-conic-gradient(#343a46 0deg 7deg, #1b1e25 7deg 14deg); }
+  #ctl .kn.knurl .kb::after { display: none; }
+  #ctl .kn.hwonly { cursor: help; }
+  #ctl .kn input { position: absolute; inset: 0; width: 100%; height: 100%; opacity: 0; margin: 0; pointer-events: none; }
+  #ctl .kn output { display: none; }
+  #ctl .kn .mic { position: absolute; inset: -8%; border-radius: 50%; background: conic-gradient(var(--ok) 0 var(--lvl, 0%), transparent var(--lvl, 0%) 100%);
+    -webkit-mask: radial-gradient(closest-side, transparent 86%, #000 88%); mask: radial-gradient(closest-side, transparent 86%, #000 88%); opacity: .9; }
+
+  /* faders */
+  #ctl .vf { touch-action: none; }
+  #ctl .vf .tk { position: absolute; inset: 0; background: repeating-linear-gradient(to bottom, #3a4150 0px 1px, transparent 1px var(--tick, 10px)); pointer-events: none; }
+  #ctl .vf input { position: absolute; left: 50%; top: 0; height: 100%; width: var(--capW); margin: 0 0 0 calc(var(--capW) / -2); writing-mode: vertical-lr; direction: rtl;
+    -webkit-appearance: none; appearance: none; background: transparent; cursor: ns-resize; }
+  #ctl .vf.tempo input { direction: ltr; }
+  #ctl .vf input::-webkit-slider-runnable-track { width: calc(var(--u, .6) * 8px); height: 100%; background: #07080b; border: 1px solid #2f3541; border-radius: 3px; margin: 0 auto; }
+  #ctl .vf input::-webkit-slider-thumb { -webkit-appearance: none; width: var(--capW); height: var(--capH); margin-left: calc((var(--capW) - var(--u, .6) * 8px) / -2);
+    border-radius: 4px; background: linear-gradient(#2c313b, #2c313b) padding-box; border: 1px solid #4a5160; box-shadow: 0 2px 6px rgba(0,0,0,.5), inset 0 calc(var(--capH) / 2 - 1px) 0 -100px #000;
+    background-image: linear-gradient(to bottom, transparent calc(50% - 1px), #ece9e4 calc(50% - 1px), #ece9e4 calc(50% + 1px), transparent calc(50% + 1px)); background-size: 84% 100%; background-repeat: no-repeat; background-position: center; }
+  #ctl .xf { touch-action: none; }
+  #ctl .xf .tk { position: absolute; inset: 0; background: linear-gradient(to right, #4a5160 0 2px, transparent 2px calc(100% - 2px), #4a5160 calc(100% - 2px)); pointer-events: none; }
+  #ctl .xf input { position: absolute; inset: 0; width: 100%; height: 100%; margin: 0; -webkit-appearance: none; appearance: none; background: transparent; cursor: ew-resize; }
+  #ctl .xf input::-webkit-slider-runnable-track { height: calc(var(--u, .6) * 8px); background: #07080b; border: 1px solid #2f3541; border-radius: 3px; }
+  #ctl .xf input::-webkit-slider-thumb { -webkit-appearance: none; width: calc(var(--u, .6) * 32px); height: calc(var(--u, .6) * 58px); margin-top: calc(var(--u, .6) * -25px);
+    border-radius: 4px; border: 1px solid #4a5160; background: #2c313b; box-shadow: 0 2px 6px rgba(0,0,0,.5);
+    background-image: linear-gradient(to right, transparent calc(50% - 1px), #ece9e4 calc(50% - 1px), #ece9e4 calc(50% + 1px), transparent calc(50% + 1px)); background-size: 100% 84%; background-repeat: no-repeat; background-position: center; }
+
+  /* meters, lever, displays */
+  #ctl .segm { background: repeating-linear-gradient(to top, #1d212a 0 17%, transparent 17% 20%); overflow: hidden; }
+  #ctl .segm i { position: absolute; left: 0; right: 0; bottom: 0; height: 0; background: linear-gradient(to top, #4cc38a 0 60%, #f2c14e 60% 80%, #ef5b5b 80% 100%); background-size: 100% var(--mh, 100px); background-position: bottom; }
+  #ctl .segm::after { content: ""; position: absolute; inset: 0; background: repeating-linear-gradient(to top, transparent 0 17%, #14171d 17% 20%); pointer-events: none; }
+  #ctl .pill { padding: 0 .5em; border-radius: 999px; border: 1px solid #3a4150; color: #6b7280; font-weight: 700; letter-spacing: .04em; line-height: 1.5; pointer-events: none; }
+  #ctl .pill.ok { border-color: #2f6b52; color: var(--ok); }
+  #ctl .lev { border-radius: 6px; background: #07080b; border: 1px solid #3a4150; cursor: pointer; }
+  #ctl .lev .lk { position: absolute; top: 2px; bottom: 2px; width: 30%; border-radius: 3px; background: #4a5160; border: 1px solid #6b7280; transition: left .12s; }
+  #ctl .fxd { border-radius: 6px; background: #07080b; border: 1px solid #2a2f3a; display: flex; flex-direction: column; justify-content: center; align-items: center;
+    font-family: ui-monospace, Consolas, monospace; font-weight: 700; line-height: 1.2; color: #6b7280; text-align: center; white-space: nowrap; pointer-events: none; }
+  #ctl .fxd b { color: var(--loop); font-weight: 700; } #ctl .fxd.on b { color: var(--accent); }
+  #ctl .fxd span { color: #9aa0aa; font-weight: 600; }
+
+  /* jog wheels */
+  #ctl .jog { border-radius: 50%; background: #1a1e25; border: 2px solid #313743; touch-action: none; cursor: grab; }
+  #ctl .jog.grab { cursor: grabbing; }
+  #ctl .jog > i { position: absolute; border-radius: 50%; pointer-events: none; }
+  #ctl .jog .led { width: 5.6%; height: 3.2%; background: #2a2f3a; }
+  #ctl .jog .led.on { background: var(--accent); box-shadow: 0 0 6px var(--accent); }
+  #ctl .jog .led.near { background: #7a4724; }
+  #ctl .jog .plat { inset: 9%; background: repeating-conic-gradient(#1f232b 0deg 1.6deg, #16191f 1.6deg 3.2deg); border: 1px solid #2a2f3a; }
+  #ctl .jog .prog { inset: 29%; background: conic-gradient(var(--accent) 0 var(--p, 0%), #2a2f3a var(--p, 0%) 100%); }
+  #ctl .jog .cap { inset: 31.5%; background: #121419; border: 1px solid #2f3541; display: flex; flex-direction: column; align-items: center; justify-content: center; }
+  #ctl .jog .cap b { font-size: calc(var(--u, .6) * 64px); font-weight: 800; line-height: 1; color: #c9cdd4; }
+  #ctl .jog.kbdeck .cap b { color: var(--accent); }
+  #ctl .jog .cap small { font: 600 max(9px, calc(var(--u, .6) * 15px)) ui-monospace, Consolas, monospace; color: #9aa0aa; margin-top: 4px; }
+  #ctl .jog .mark { inset: 0; border-radius: 0; transform: rotate(var(--rot, 0deg)); }
+  #ctl .jog .mark::after { content: ""; position: absolute; left: 50%; top: 10%; width: max(2px, calc(var(--u, .6) * 5px)); height: 18%; transform: translateX(-50%); border-radius: 2px; background: #ece9e4; }
+  #ctl .jog.touch { border-color: var(--accent); }
+
+  /* pads */
+  #ctl .pad { border-radius: calc(var(--u, .6) * 7px); background: #0c0e12; border: 1px solid #2a2f3a; color: #5d636e; font-weight: 800; line-height: 1.1; white-space: pre;
+    cursor: pointer; --pc: #ff8a3d; transition: box-shadow .1s, background .1s; display: flex; flex-direction: column; align-items: center; justify-content: center; padding: 0; }
+  #ctl .pad small { font-weight: 700; font-size: .78em; opacity: .9; }
+  #ctl .pad.lit { background: var(--pc); border-color: var(--pc); color: #121419; box-shadow: 0 0 calc(var(--u, .6) * 14px) color-mix(in srgb, var(--pc) 45%, transparent); }
+  #ctl .pad.soft { border-color: color-mix(in srgb, var(--pc) 70%, #2a2f3a); color: color-mix(in srgb, var(--pc) 80%, #fff); }
+  #ctl .pad.held { transform: translate(-50%, -50%) scale(.95); }
+
+  /* hover help, tour, settings */
+  #ctlTip { position: fixed; z-index: 40; max-width: 290px; padding: 9px 11px; border-radius: 10px; background: #262b35; border: 1px solid #4a5160; box-shadow: 0 8px 24px rgba(0,0,0,.55);
+    font-size: 12.5px; line-height: 1.42; color: var(--text); pointer-events: none; }
+  #ctlTip b { display: block; font-size: 13px; margin-bottom: 2px; }
+  #ctlTip .tv { color: var(--accent); font: 600 12px ui-monospace, Consolas, monospace; }
+  #ctlTip .hw { color: var(--muted); margin-top: 4px; }
+  #tourDim { position: fixed; z-index: 45; border-radius: 12px; box-shadow: 0 0 0 9999px rgba(8, 9, 12, .72); pointer-events: none; transition: all .25s; outline: 2px solid var(--accent); }
+  #tourBox { position: fixed; z-index: 46; width: 360px; max-width: calc(100vw - 24px); padding: 14px 16px; border-radius: 12px; background: #1d212a; border: 1px solid #4a5160;
+    box-shadow: 0 12px 40px rgba(0,0,0,.6); font-size: 14px; line-height: 1.5; }
+  #tourBox h3 { margin: 0 0 4px; font-size: 15px; }
+  #tourBox .tstep { color: var(--muted); font-size: 12px; letter-spacing: .04em; }
+  #tourBox .twait { margin-top: 8px; padding: 6px 9px; border-radius: 8px; background: #14171d; border: 1px dashed #4a5160; color: #c9cdd4; font-size: 13px; }
+  #tourBox .twait.done { border-style: solid; border-color: #2f6b52; color: var(--ok); }
+  #tourBox .trow { display: flex; gap: 8px; margin-top: 12px; align-items: center; }
+  #tourBox .trow .grow { flex: 1; }
+  #setPanel { position: fixed; z-index: 35; width: 360px; padding: 12px 14px; border-radius: 12px; background: #1d212a; border: 1px solid #4a5160; box-shadow: 0 12px 40px rgba(0,0,0,.6);
+    font-size: 13px; display: flex; flex-direction: column; gap: 8px; }
+  #setPanel h3 { margin: 0; font-size: 13px; color: var(--muted); text-transform: uppercase; letter-spacing: .06em; }
+  #setPanel label { display: flex; gap: 8px; align-items: flex-start; }
+  #setPanel .note { color: var(--muted); font-size: 12px; }
+  header .hscore { display: inline-flex; flex-direction: row; align-items: center; gap: 8px; margin-top: 0; padding: 3px 6px 3px 10px; border: 1px solid var(--line); border-radius: 10px; background: var(--panel); font-size: 13px; flex-wrap: nowrap; position: relative; }
+  header .hscore .mini, header .hscore button { padding: 4px 9px; }
+  header .hscore #cmpWith:empty { display: none; }
+  header .hscore select { padding: 3px 6px; }
+  header .hscore .sbrow { display: contents; }
+  header .hscore #scoreLast { max-width: 220px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  header .hscore #scoreLast.none { display: none; }
+  header .hscore select { max-width: 124px; }
+  header #outSel { max-width: 180px; }
+  @media (max-width: 2299px) { header .long { display: none; } }
+  header #recStatus { max-width: 260px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 12.5px; color: var(--muted); }
+  header #aiBar { position: absolute; right: 16px; top: calc(100% + 6px); z-index: 30; max-width: 560px; box-shadow: 0 8px 24px rgba(0,0,0,.5); }
+  header { position: sticky; }
+  header kbd { font: 600 11px ui-monospace, Consolas, monospace; border: 1px solid #3a4150; border-radius: 4px; padding: 0 4px; color: var(--muted); }
+  #libStatus:empty { display: none; }
+  main#djMain #library { display: flex; flex-direction: column; min-height: 0; }
+  main#djMain #library > .libsongs { flex: 1; min-height: 0; display: flex; flex-direction: column; }
+  main#djMain #list { flex: 1; height: auto; min-height: 90px; }
+  main#djMain #library .help, main#djMain #matchSec > .help { display: none; }
+  main#djMain #matchSec { min-height: 0; overflow: hidden; }
+  main#djMain #mxNext, main#djMain #mxMashList { flex: 1; height: auto; min-height: 60px; }
+  main#djMain #mxMash { flex: 1; min-height: 0; display: flex; flex-direction: column; }
+  main#djMain #mxMash[hidden] { display: none; }
+
+  .hdrm { width: 70px; height: 8px; display: inline-block; flex: none; }
+  #setPanel .srow { display: grid; grid-template-columns: 90px minmax(0, 1fr) 50px; gap: 8px; align-items: center; }
+  #setPanel output { font: 12px ui-monospace, Consolas, monospace; color: var(--muted); text-align: right; }
+  #btnTour.new { border-color: var(--accent); color: var(--accent); }
+  header #recStatus br, header #recStatus .muted { display: none; }
+  header #recStatus:empty { display: none; }
+  main#djMain .deck .parts button { padding: 4px 8px; font-size: 13px; }
+  main#djMain .deck .parts { gap: 5px; }
+  #library.bfocus #list, #matchSec.bfocus .mxlist { border-color: #4a5160; }
+  .mxrow.bsel { background: #23304a; }
 </style>
 </head>
 <body>
@@ -371,12 +566,48 @@
   <button id="btnMidi">Connect FLX4</button>
   <span class="grow"></span>
   <span class="chip recchip" id="recChip" hidden title="Recording. Click to stop">● REC 0:00</span>
+  <button id="btnRec" data-name="REC" data-help="Records the main mix to a WAV file in a Mixes folder inside your music folder. When you stop, you get a DJ score.">● REC</button>
+  <span id="recStatus"></span>
+  <span class="hmeter hdrm" title="Main output level"><i id="meterM"></i></span>
+      <div class="scorebox hscore" id="scoreBox">
+        <div class="sbrow"><b title="Press ● REC and mix: when you stop, you get a DJ score for the mix.">DJ score</b><span id="scoreLast" class="muted none">Press ● REC and mix: when you stop, you get a score.</span></div>
+        <div class="sbrow">
+          <label title="Hints under the waveforms while you mix. Coach me: what's going well, what to fix, and tips. Problems only: just what to fix.">Hints <select id="hintMode"><option value="coach">Coach me</option><option value="problems">Problems only</option><option value="off">Off</option></select></label>
+          <label class="chip cleanchip" title="A small AI (YAMNet by Google, a one-time 7.5 MB download) listens to each song once, on this computer: its style, for the flow from song to song, and where its vocals are, for songs that aren't split"><input type="checkbox" id="listenAI"> Listening AI</label>
+        </div>
+        <div class="sbrow"><button id="btnReport" disabled title="The report of your last recorded mix">Last report</button><button id="btnCompare" title="Compare with a DJ's set: measure an audio file of a DJ's mix the way your mixes are measured">Compare…</button></div>
+        <div class="sbrow"><span id="cmpWith" class="muted"></span><button id="btnCmpOff" class="mini" hidden>Stop comparing</button></div>
+        <div id="aiBar" hidden><span id="aiText"></span><span class="pbar" id="aiProg"><i id="aiFill"></i></span><button id="aiGo" class="primary" hidden>Download</button><button id="aiNo" hidden>Not now</button><button id="aiRetry" hidden>Try again</button><button id="aiStop" hidden>Stop</button><button id="aiOk" hidden>OK</button></div>
+        <input type="file" id="setInput" accept="audio/*,.mp3,.wav,.m4a,.aac,.flac,.ogg,.opus,.webm" hidden>
+      </div>
+  <button id="btnTour" data-name="Take the tour" data-help="A short walk around your FLX4: each step lights up a part on screen and has you try it on the controller.">Take the tour</button>
+  <button id="btnSettings" data-name="Settings" data-help="Scratching, the tempo sliders, the app's volume, the mic input and the level knobs.">Settings</button>
+  <button id="btnFull" data-name="Fullscreen (F)" data-help="Fills the whole screen. Press F, or Esc to leave."><svg viewBox="0 0 14 14" style="width:14px;height:14px;vertical-align:-2px" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><path d="M1 5V1h4M9 1h4v4M13 9v4H9M5 13H1V9"/></svg><span class="long"> Fullscreen</span> <kbd>F</kbd></button>
   <span class="chip splitchip" id="splitChip" hidden title="Splitting songs into vocals, drums, bass and melody">✂</span>
   <span class="chip" id="audioChip">Audio: off</span>
   <select id="outSel" title="Sound output"><option value="default">Default output</option></select>
-  <button id="btnNames" title="Lists your sound devices by name (uses the microphone permission only to read names)">Show device names</button>
 </header>
 <div id="toast"></div>
+<div id="ctlTip" hidden></div>
+<div id="tourDim" hidden></div>
+<div id="tourBox" hidden role="dialog" aria-label="Tour"></div>
+<div id="setPanel" hidden role="dialog" aria-label="Settings">
+  <h3>Settings</h3>
+  <label><input type="checkbox" id="vinyl"> Scratch when touching the top of the jog wheel</label>
+  <label><input type="checkbox" id="flip"> Flip the tempo sliders (up = faster)</label>
+  <div class="srow"><label for="mvol">App volume</label><input type="range" id="mvol" min="0" max="1000" value="900"><output id="mvolV">-1 dB</output></div>
+  <div class="note">The FLX4's own MASTER LEVEL knob sets the controller's output after this.</div>
+  <div><button id="btnNames" title="Lists your sound devices by name (uses the microphone permission only to read names)">Show device names</button> <span class="note">for the sound output list in the top bar</span></div>
+  <h3>Microphone</h3>
+  <div class="note">The FLX4 mixes its mic into its own output, so your audience hears it without the app. The app can also listen to it, to show its level around MIC LEVEL and to add it to your recordings.</div>
+  <div><button id="btnMic">Listen to the FLX4's mic input</button></div>
+  <div class="note" id="micStatus">Off.</div>
+  <label><input type="checkbox" id="micRecord" checked> Add the mic to my recordings</label>
+  <h3>Level knobs</h3>
+  <div class="note">MIC LEVEL, MASTER LEVEL, the headphones LEVEL and the master CUE aren't in any public map of the FLX4, so the tour learns them from yours.</div>
+  <div><button id="btnRelearn">Learn them now</button></div>
+  <span id="hpNote" hidden></span>
+</div>
 <div id="scoreView" hidden><div class="svbar"><b id="svTitle">DJ score</b><span id="svWhere" class="muted"></span><span class="grow"></span><button id="svSave" title="Save the report as a web page">Save a copy…</button><button id="svClose" class="primary">Close</button></div></div>
 <div id="fsTip" class="tip" hidden><span id="fsTipText"></span><button id="fsTipCopy" hidden>Copy the brave://flags address</button><button id="fsTipHide">Hide</button></div>
 
@@ -390,56 +621,7 @@
 
   <section class="deck" id="deck1"></section>
 
-  <section id="mixer">
-    <div class="mixwrap">
-      <h2>Mixer</h2>
-      <div class="eqgrid">
-        <span></span><span class="hd">1</span><span></span><span class="hd">2</span><span></span>
-        <output class="l" id="trimV1">0 dB</output><input type="range" id="trim1" min="0" max="1000" value="500"><span class="lab">TRIM</span><input type="range" id="trim2" min="0" max="1000" value="500"><output id="trimV2">0 dB</output>
-        <output class="l" id="hiV1">0 dB</output><input type="range" id="hi1" min="0" max="1000" value="500"><span class="lab">HI</span><input type="range" id="hi2" min="0" max="1000" value="500"><output id="hiV2">0 dB</output>
-        <output class="l" id="midV1">0 dB</output><input type="range" id="mid1" min="0" max="1000" value="500"><span class="lab">MID</span><input type="range" id="mid2" min="0" max="1000" value="500"><output id="midV2">0 dB</output>
-        <output class="l" id="lowV1">0 dB</output><input type="range" id="low1" min="0" max="1000" value="500"><span class="lab">LOW</span><input type="range" id="low2" min="0" max="1000" value="500"><output id="lowV2">0 dB</output>
-        <output class="l" id="cfxV1">off</output><input type="range" id="cfx1" min="0" max="1000" value="500"><span class="lab">CFX</span><input type="range" id="cfx2" min="0" max="1000" value="500"><output id="cfxV2">off</output>
-      </div>
-      <div class="faders">
-        <div class="meter" title="Deck 1 level"><i id="meter1"></i></div>
-        <div class="fader"><input type="range" id="fader1" min="0" max="1000" value="1000" title="Channel 1 fader"></div>
-        <div class="midcol">
-          <button id="pfl1" title="Send deck 1 to your headphones">🎧 CUE 1</button>
-          <button id="pfl2" title="Send deck 2 to your headphones">🎧 CUE 2</button>
-          <div class="muted" style="font-size:11.5px" id="hpNote">Headphones: start audio first</div>
-        </div>
-        <div class="fader"><input type="range" id="fader2" min="0" max="1000" value="1000" title="Channel 2 fader"></div>
-        <div class="meter" title="Deck 2 level"><i id="meter2"></i></div>
-      </div>
-      <div class="knobs">
-        <label for="xfader">X-FADER</label><input type="range" id="xfader" min="0" max="1000" value="500"><output id="xfaderV">center</output>
-        <label for="hpmix">PHONES</label><input type="range" id="hpmix" min="0" max="1000" value="250"><output id="hpmixV">cue</output>
-        <label for="mvol">MASTER</label><input type="range" id="mvol" min="0" max="1000" value="900"><output id="mvolV">-1 dB</output>
-        <label>LEVEL</label><div class="hmeter" title="Main output level"><i id="meterM"></i></div><span></span>
-      </div>
-      <div class="rec">
-        <button id="btnRec" title="Record the main mix to a WAV file">● REC</button>
-        <span id="recStatus">Records the main mix to a WAV file in a Mixes folder inside your music folder.</span>
-      </div>
-      <div class="scorebox" id="scoreBox">
-        <div class="sbrow"><b>DJ score</b><span id="scoreLast" class="muted">Press ● REC and mix: when you stop, you get a score.</span></div>
-        <div class="sbrow">
-          <label title="Hints under the waveforms while you mix. Coach me: what's going well, what to fix, and tips. Problems only: just what to fix.">Hints <select id="hintMode"><option value="coach">Coach me</option><option value="problems">Problems only</option><option value="off">Off</option></select></label>
-          <label class="chip cleanchip" title="A small AI (YAMNet by Google, a one-time 7.5 MB download) listens to each song once, on this computer: its style, for the flow from song to song, and where its vocals are, for songs that aren't split"><input type="checkbox" id="listenAI"> Listening AI</label>
-        </div>
-        <div class="sbrow"><button id="btnReport" disabled title="The report of your last recorded mix">Last report</button><button id="btnCompare" title="Measure a DJ's set (an audio file of a mix) the way your mixes are measured, to compare with">Compare with a DJ's set…</button></div>
-        <div class="sbrow"><span id="cmpWith" class="muted"></span><button id="btnCmpOff" class="mini" hidden>Stop comparing</button></div>
-        <div id="aiBar" hidden><span id="aiText"></span><span class="pbar" id="aiProg"><i id="aiFill"></i></span><button id="aiGo" class="primary" hidden>Download</button><button id="aiNo" hidden>Not now</button><button id="aiRetry" hidden>Try again</button><button id="aiStop" hidden>Stop</button><button id="aiOk" hidden>OK</button></div>
-        <input type="file" id="setInput" accept="audio/*,.mp3,.wav,.m4a,.aac,.flac,.ogg,.opus,.webm" hidden>
-      </div>
-      <div class="opts">
-        <label><input type="checkbox" id="vinyl"> Scratch when touching the top of the jog wheel</label>
-        <label><input type="checkbox" id="flip"> Flip the tempo sliders (up = faster)</label>
-      </div>
-      <div class="help">PHONES blends what you hear in your headphones: left = the cued decks, right = the main mix. The FLX4's own volume knobs still set how loud each output is.</div>
-    </div>
-  </section>
+  <section id="ctl" aria-label="Your FLX4 on screen"></section>
 
   <section class="deck" id="deck2"></section>
 
@@ -665,6 +847,7 @@ class DeckPlayer extends AudioWorkletProcessor {
     this.fL = new Float32Array(this.F); this.fR = new Float32Array(this.F); this.fi = this.F;
     // key lock
     this.keylock = false; this.kl = false;
+    this.ps = 1; this.gs = 1; // KEY SHIFT: pitch factor, and the speed the grains are read at
     this.seq = 0; // number of the latest seek or load, echoed in each report
     // parts of a split song (vocals, drums, bass, melody) as 16-bit stereo, mixed in while some are switched off
     this.P = null; this.pn = 0; this.pm = false; this.loadId = 0;
@@ -683,6 +866,7 @@ class DeckPlayer extends AudioWorkletProcessor {
     const o = options && options.processorOptions;
     if (o && o.L) { this.L = o.L; this.R = o.R || o.L; this.n = o.L.length; this.rate = o.rate || 1; this.playing = !!o.play; this.keylock = !!o.keylock; if (this.playing) this.v = this.rate; this.g = this.playing ? 1 : 0; }
     if (o && o.P) { this.P = o.P; this.pn = o.P[0].length; this.setParts(o.on); this.snapParts(); }
+    if (o && o.keyShift) this.ps = Math.pow(2, o.keyShift / 12);
   }
   cmd(m) {
     switch (m.type) {
@@ -691,7 +875,7 @@ class DeckPlayer extends AudioWorkletProcessor {
         this.L = m.L; this.R = m.R; this.n = m.L.length;
         this.P = null; this.pn = 0; this.pm = false; this.wm = this.twm = 1; this.pg.fill(0); this.tpg.fill(0);
         this.pos = 0; this.v = 0; this.g = 0; this.playing = false; this.loopOn = false; this.scratching = false; this.ended = false;
-        this.kl = false; this.fi = this.F;
+        this.kl = false; this.fi = this.F; this.ps = 1;
         break;
       case 'play': if (this.n) { this.playing = true; this.ended = false; } break;
       case 'pause': this.playing = false; break;
@@ -699,6 +883,7 @@ class DeckPlayer extends AudioWorkletProcessor {
       case 'rate': this.rate = m.rate; break;
       case 'bend': this.bend = m.bend; break;
       case 'keylock': this.keylock = !!m.on; break;
+      case 'keyShift': this.ps = Math.pow(2, (m.semis || 0) / 12); break;
       case 'scratch': this.scratching = !!m.on; if (m.on) { this.anchor = this.pos; this.offset = 0; } break;
       case 'scratchMove': this.offset = m.offset; break;
       case 'loop':
@@ -769,9 +954,10 @@ class DeckPlayer extends AudioWorkletProcessor {
   }
   // Start key lock at the current position: lay down the grain before it so the first output is full level.
   prime() {
-    const N = this.N, w = this.win;
+    const N = this.N, w = this.win, gs = this.gs;
     const p0 = Math.round(this.pos - this.H * this.v);
-    for (let j = 0; j < N; j++) { const q = this.at(p0 + j); this.aL[j] = w[j] * this.sl(q); this.aR[j] = w[j] * this.sr(q); }
+    if (gs === 1) for (let j = 0; j < N; j++) { const q = this.at(p0 + j); this.aL[j] = w[j] * this.sl(q); this.aR[j] = w[j] * this.sr(q); }
+    else for (let j = 0; j < N; j++) { const x = p0 + j * gs, i = Math.floor(x), f = x - i, a = this.at(i), b = this.at(i + 1); this.aL[j] = w[j] * (this.sl(a) + (this.sl(b) - this.sl(a)) * f); this.aR[j] = w[j] * (this.sr(a) + (this.sr(b) - this.sr(a)) * f); }
     this.prev = p0; this.ai = this.H;
   }
   // Find where the next grain should start: near the nominal position, where it best matches
@@ -811,8 +997,9 @@ class DeckPlayer extends AudioWorkletProcessor {
   grain() {
     const N = this.N, H = this.H, aL = this.aL, aR = this.aR, w = this.win;
     aL.copyWithin(0, H); aR.copyWithin(0, H); aL.fill(0, N - H); aR.fill(0, N - H);
-    const start = this.search(Math.round(this.pos), this.prev + H);
-    for (let j = 0; j < N; j++) { const q = this.at(start + j); aL[j] += w[j] * this.sl(q); aR[j] += w[j] * this.sr(q); }
+    const gs = this.gs, start = this.search(Math.round(this.pos), this.prev + Math.round(H * gs));
+    if (gs === 1) for (let j = 0; j < N; j++) { const q = this.at(start + j); aL[j] += w[j] * this.sl(q); aR[j] += w[j] * this.sr(q); }
+    else for (let j = 0; j < N; j++) { const x = start + j * gs, i = Math.floor(x), f = x - i, a = this.at(i), b = this.at(i + 1); aL[j] += w[j] * (this.sl(a) + (this.sl(b) - this.sl(a)) * f); aR[j] += w[j] * (this.sr(a) + (this.sr(b) - this.sr(a)) * f); }
     this.prev = start; this.ai = 0;
   }
   process(inputs, outputs) {
@@ -820,7 +1007,8 @@ class DeckPlayer extends AudioWorkletProcessor {
     if (!this.n) { oL.fill(0); if (oR !== oL) oR.fill(0); return true; }
     const n = this.n, F = this.F;
     const target = this.playing ? this.rate * (1 + this.bend) : 0;
-    const wantKL = this.keylock && this.playing && !this.scratching && Math.abs(target - 1) > 1e-4;
+    this.gs = (this.keylock ? 1 : target) * this.ps;
+    const wantKL = this.playing && !this.scratching && ((this.keylock && Math.abs(target - 1) > 1e-4) || this.ps !== 1);
     if (this.kl && !wantKL) { this.fadeFromKL(); this.kl = false; }
     else if (!this.kl && wantKL && Math.abs(this.v - target) < 0.002) { this.fadeFromPlain(); this.v = target; this.prime(); this.kl = true; }
     for (let i = 0; i < oL.length; i++) {
@@ -3788,7 +3976,184 @@ function shareOf(v, x) {
   }
 
   // ---------- deck markup (both decks share it)
-  function deckHTML(n) {
+  // ---------- the on-screen FLX4: every control where it sits on the real one. Positions are in the FLX4's own
+  // 1800 x 1017 units (its top panel, as drawn in Pioneer's manual); --u is screen pixels per unit.
+  const CW = 1800, CHT = 1017;
+  const CTL = { shift: [false, false], latch: [false, false], keyShift: false, mode: ['hot', 'hot'], hw: new Map(), hitT: new Map(), knobVals: new Map(),
+    levels: {}, padKey: ['', ''], held: new Set(), adj: [null, null], lastHot: [null, null], browseFocus: 'list', ready: false, learn: null, known: new Set() };
+  const PAD_BASES = { hot: 0x00, fx1: 0x10, jump: 0x20, smp: 0x30, kbd: 0x40, fx2: 0x50, loop: 0x60, key: 0x70 };
+  const MODE_OF_BASE = { 0x00: 'hot', 0x10: 'fx1', 0x20: 'jump', 0x30: 'smp', 0x40: 'kbd', 0x50: 'fx2', 0x60: 'loop', 0x70: 'key' };
+  const MODE_BTN = { 0x1B: 'hot', 0x1E: 'fx1', 0x20: 'jump', 0x22: 'smp', 0x69: 'kbd', 0x6B: 'fx2', 0x6D: 'loop', 0x6F: 'key' };
+  const MODE_NAME = { hot: 'HOT CUE', kbd: 'KEYBOARD', fx1: 'PAD FX1', fx2: 'PAD FX2', jump: 'BEAT JUMP', loop: 'BEAT LOOP', smp: 'SAMPLER', key: 'KEY SHIFT' };
+  const KEY_SHIFTS = [1, 2, 3, 4, 0, -1, -2, -3]; // KEY SHIFT pads, top row then bottom row, in semitones
+  const ctlEsc = (t) => String(t).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+  const pX = (x) => (x / CW * 100).toFixed(3) + '%', pY = (y) => (y / CHT * 100).toFixed(3) + '%';
+  const uu = (v) => `calc(var(--u) * ${v}px)`, ff = (v, min) => `max(${min}px, calc(var(--u) * ${v}px))`;
+  const at = (x, y) => `left:${pX(x)};top:${pY(y)};`;
+  const hlp = (name, help) => ` data-name="${ctlEsc(name)}" data-help="${ctlEsc(help)}"`;
+  const two = (a, b) => (b ? `<span class="ln">${a}</span><span class="ls">${b}</span>` : a);
+
+  function cLab(x, y, t, o = {}) { return `<span class="cl ${o.c || ''}${o.small ? ' small' : ''}"${o.id ? ` id="${o.id}"` : ''} style="${at(x, y)}font-size:${ff(o.size || 17, o.min || 9.5)}">${two(t, o.sh)}</span>`; }
+  function cShift(x, y, t, o = {}) { return `<span class="csl ${o.c || ''}${o.fill ? ' f' : ''}" style="${at(x, y)}font-size:${ff(13, 8)};${o.r ? `--r:${o.r}deg;` : ''}">${two(t, o.main)}</span>`; }
+  function cRound(id, x, y, r, t, o = {}) {
+    return `<button type="button" id="${id}" class="cb ${o.c || ''}" data-hw="${o.hw || ''}"${hlp(o.name || t, o.help || '')} aria-label="${ctlEsc(o.name || t)}" style="${at(x, y)}width:${uu(2 * r)};height:${uu(2 * r)};font-size:${ff(o.size || 18, o.min || 7)}">${two(t, o.sh)}</button>`;
+  }
+  function cRect(id, x, y, w, h, t, o = {}) {
+    return `<button type="button" id="${id}" class="cb rect ${o.c || ''}" data-hw="${o.hw || ''}"${hlp(o.name || t, o.help || '')} aria-label="${ctlEsc(o.name || t)}" style="${at(x, y)}width:${uu(w)};height:${uu(h)};font-size:${ff(o.size || 13, o.min || 8)}">${two(t, o.sh)}</button>`;
+  }
+  function cKnob(id, x, y, r, o = {}) {
+    const inp = o.noInput ? '' : `<input type="range" id="${id}" min="0" max="1000" value="${o.value != null ? o.value : 500}" aria-label="${ctlEsc(o.name)}">`;
+    return `<div class="kn ${o.c || ''}" id="kn_${id}" data-hw="${o.hw || ''}" data-kind="${o.kind || 'center'}"${hlp(o.name, o.help)} style="${at(x, y)}width:${uu(2 * r)};height:${uu(2 * r)}">` +
+      `<i class="kt"></i><i class="ka"></i>${o.mic ? '<i class="mic" id="micRing"></i>' : ''}<i class="kb"></i>${inp}${o.out ? `<output id="${o.out}"></output>` : ''}</div>`;
+  }
+  function cVFader(id, x, y0, y1, o) {
+    return `<div class="vf ${o.c || ''}" id="vf_${id}" data-hw="${o.hw || ''}"${hlp(o.name, o.help)} style="left:${pX(x)};top:${pY((y0 + y1) / 2)};width:${uu(o.tickW)};height:${uu(y1 - y0)};--capW:${uu(o.capW)};--capH:${uu(o.capH)};--tick:${uu(o.step)}">` +
+      `<i class="tk"></i><input type="range" id="${id}" min="0" max="1000" value="${o.value}" aria-label="${ctlEsc(o.name)}"></div>`;
+  }
+
+  const HELP = {
+    in: 'Marks where a loop starts. While a loop plays, IN lets you move its start with the jog wheel (IN ADJ); press IN again when it sounds right.',
+    out: 'Marks where the loop ends, and the loop starts. While a loop plays, OUT lets you move its end with the jog wheel (OUT ADJ).',
+    four: 'Loops 4 beats, starting on the beat. While a loop plays, it leaves the loop. SHIFT + it (ACTIVE) turns the last loop back on.',
+    prev: 'While a loop plays: halves it. Otherwise: jumps back to the hot cue before this spot. SHIFT + it (DEL): deletes the last hot cue you used.',
+    next: 'While a loop plays: doubles it. Otherwise: jumps to the next hot cue. SHIFT + it (MEMORY): saves this spot on the first empty pad.',
+    sync: 'Matches this deck\'s tempo and beats to the other deck. Hold it for a second: this deck leads the tempo (MASTER). SHIFT + it: TEMPO RANGE.',
+    shift: 'Hold SHIFT to use the small boxed labels: each control\'s second job. On screen, click SHIFT to keep it on, and click again to let go.',
+    cue: 'Stopped: sets the cue point here, or jumps back to it. Playing: jumps back to the cue and stops. Hold it to listen from the cue. SHIFT + CUE: back to the start.',
+    play: 'Plays or pauses this deck.',
+    jog: 'Touch the top and turn to scratch (when Scratch is on in Settings). Turn the edge to nudge the speed and line up beats by ear. SHIFT + turn: search fast. On screen: drag the middle to scratch, the outer ring to nudge.',
+    tempo: 'This deck\'s speed. Down is faster, as on Pioneer gear (Settings can flip it). With KEY lock on, the key stays the same.',
+    hot: 'HOT CUE: the pads save and jump to 8 cue points (SHIFT + pad deletes one). SHIFT + HOT CUE = KEYBOARD: the pads switch the song\'s parts on and off.',
+    fx: 'PAD FX1: hold a pad for an effect (echo, roll, filter, ...); let go and it stops. SHIFT + PAD FX1 = PAD FX2: 8 more effects.',
+    jump: 'BEAT JUMP: the pads jump 1, 2, 4 or 8 beats back (left pads) or forward (right pads). SHIFT + BEAT JUMP = BEAT LOOP: loops of 1/4 to 32 beats.',
+    smp: 'SAMPLER: the pads play the beat maker\'s drums (deck 1) and soundboard (deck 2). SHIFT + SAMPLER = KEY SHIFT: the pads move the song\'s key up or down.',
+    load: 'Loads the highlighted song onto this deck. If the deck is playing, press twice to replace it.',
+    browse: 'Turn to move through the song list (SHIFT + turn: 10 at a time). Press to switch to the Next song list and back. SHIFT + press (BACK): back to the song list.',
+    trim: 'How loud the song comes into its channel. Aim for both decks\' meters to reach the yellow light.',
+    hi: 'Turn down to cut the highs: hi-hats, cymbals, the air in vocals. Fully down cuts them completely.',
+    mid: 'Turn down to cut the middle: vocals, keys, guitars. Fully down cuts it completely.',
+    low: 'Turn down to cut the lows: kick and bass. When blending, swap the LOWs so two bass lines don\'t clash.',
+    cfx: 'Color FX. Left: low-pass filter (muffled). Right: high-pass filter (thin). With SMART CFX on, it adds a mix of effects too.',
+    pfl: 'Sends this channel to your headphones, so you can get the next song ready while the audience hears the other one.',
+    fader: 'This channel\'s volume in the mix.',
+    mic: 'The microphone\'s volume. It works inside the FLX4, which mixes the mic into its own output, so the audience hears it without the app. The ring shows the mic level the app hears (Settings, Microphone).',
+    smartCfx: 'Turns SMART CFX on: the CFX knobs then add a mix of effects (echo, reverb, noise, ...). SHIFT + it (FX SELECT): picks the mix.',
+    hpMix: 'What your headphones play. Left: the channels with CUE on. Right: the main mix. In the middle: both.',
+    hpLevel: 'Headphone volume. This knob works inside the FLX4.',
+    smartFader: 'Turns SMART FADER on: moving the crossfader (or the channel faders) also glides the tempo from one song to the other and swaps the bass for you.',
+    master: 'The FLX4\'s main volume. This knob works inside the FLX4. The app\'s own volume is in Settings.',
+    masterCue: 'Sends the main mix to your headphones, as if it were a channel with CUE on.',
+    lever: 'Where BEAT FX plays: deck 1, deck 2, or 1&2 (the whole mix). On screen, click the side you want.',
+    fxSelect: 'Picks the next effect. SHIFT + it: the one before.',
+    beatL: 'The effect\'s length: fewer beats. SHIFT + it (AUTO): the effect follows the deck\'s tempo again after TAP.',
+    beatR: 'The effect\'s length: more beats. SHIFT + it (TAP): tap it in time with the music to set the effect\'s tempo yourself.',
+    depth: 'How much of the effect you hear.',
+    fxOn: 'Turns BEAT FX on or off. SHIFT + it (RELEASE FX): turns it off but lets the echoes and reverb fade away.',
+    xfader: 'Fades between deck 1 (left) and deck 2 (right).'
+  };
+
+  function ctlDeckHTML(n) {
+    const o = (n - 1) * 1175, c = 'd' + n, ch = n - 1, X = (x) => x + o;
+    let h = '';
+    h += cLab(X(85), 75, 'IN', { c, sh: 'IN ADJ' }) + cLab(X(180), 75, 'OUT', { c, sh: 'OUT ADJ' }) + cLab(X(275), 83, '4 BEAT/EXIT', { c, size: 15, sh: 'ACTIVE' });
+    h += cLab(X(410), 92, 'CUE/LOOP<br>CALL', { c, size: 15 }) + cLab(X(545), 83, '– MASTER', { c, size: 15, id: 'mlab' + n });
+    h += cLab(X(370), 146, '1/2X', { c, size: 12, min: 8.5, small: 1, sh: 'DEL' }) + cLab(X(448), 146, '2X', { c, size: 12, min: 8.5, small: 1, sh: 'MEMORY' });
+    h += cShift(X(85), 167, 'IN ADJ', { c, fill: 1, main: 'IN' }) + cShift(X(180), 167, 'OUT ADJ', { c, fill: 1, main: 'OUT' }) + cShift(X(275), 160, 'ACTIVE', { c, main: '4 BEAT/EXIT' });
+    h += cShift(X(410), 132, 'LOOP', { c, fill: 1 }) + cShift(X(370), 164, 'DEL', { c, main: '1/2X' }) + cShift(X(448), 164, 'MEMORY', { c, main: '2X' });
+    h += cShift(X(540), 160, 'TEMPO RANGE', { c, main: 'BEAT SYNC' }) + cShift(X(112), 238, '– SEARCH +', { c, r: -42 });
+    h += cRound('loopIn' + n, X(85), 120, 32, '', { c: c + ' loop', name: 'IN (loop in)', help: HELP.in, hw: `n:${ch}:16 n:${ch}:76` });
+    h += cRound('loopOut' + n, X(180), 120, 32, '', { c: c + ' loop', name: 'OUT (loop out)', help: HELP.out, hw: `n:${ch}:17 n:${ch}:78` });
+    h += cRound('reloop' + n, X(275), 120, 20, '', { c: c + ' loop', name: '4 BEAT/EXIT', help: HELP.four, hw: `n:${ch}:77 n:${ch}:80` });
+    h += cRound('half' + n, X(370), 120, 14, '◀', { c, size: 13, name: 'CUE/LOOP CALL ◀ (1/2X)', help: HELP.prev, hw: `n:${ch}:81 n:${ch}:62` });
+    h += cRound('double' + n, X(450), 120, 14, '▶', { c, size: 13, name: 'CUE/LOOP CALL ▶ (2X)', help: HELP.next, hw: `n:${ch}:83 n:${ch}:61` });
+    h += cRound('sync' + n, X(540), 120, 22, 'BEAT\nSYNC', { c: c + ' sync', size: 10.5, min: 6.5, name: 'BEAT SYNC', help: HELP.sync, hw: `n:${ch}:88 n:${ch}:92 n:${ch}:96` });
+    h += jogHTML(n, o);
+    h += cLab(X(85), 664, 'SHIFT', { c, size: 14 }) + cRect('shift' + n, X(85), 697, 46, 34, '', { c: c + ' mode', name: 'SHIFT', help: HELP.shift, hw: `n:${ch}:63` });
+    h += cRound('cue' + n, X(85), 797, 45, 'CUE', { c, size: 19, name: 'CUE', help: HELP.cue, hw: `n:${ch}:12 n:${ch}:72` });
+    h += cRound('play' + n, X(85), 902, 45, '▷/II', { c: c + ' play', size: 18, name: 'PLAY/PAUSE', help: HELP.play, hw: `n:${ch}:11 n:${ch}:14` });
+    h += cLab(X(85), 962, 'PLAY/PAUSE', { c, size: 14 });
+    const px = [188, 270, 353, 437], modes = [['hot', 'HOT CUE', 'KEYBOARD', 27, 105, HELP.hot], ['fx1', 'PAD FX1', 'PAD FX 2', 30, 107, HELP.fx], ['jump', 'BEAT JUMP', 'BEAT LOOP', 32, 109, HELP.jump], ['smp', 'SAMPLER', 'KEY SHIFT', 34, 111, HELP.smp]];
+    modes.forEach(([k, a, b, na, nb, hp], i) => {
+      h += cRect(`pm${n}_${k}`, X(px[i]), 754, 68, 24, a, { c: c + ' mode pm fill', size: 12, min: 7.5, sh: b, name: `${a} (SHIFT: ${b})`, help: hp, hw: `n:${ch}:${na} n:${ch}:${nb}` });
+      h += cShift(X(px[i]), 779, b, { c, main: a });
+    });
+    for (let i = 0; i < 8; i++) {
+      h += `<button type="button" class="pad ${c}" id="hot${n}_${i}" data-deck="${ch}" data-pad="${i}" data-hw="p:${ch}:${i}" data-name="Pad ${i + 1}" aria-label="Pad ${i + 1}" style="${at(X(px[i % 4]), i < 4 ? 838 : 922)}width:${uu(70)};height:${uu(70)};font-size:${ff(15, 9)}"><b>${i + 1}</b><small></small></button>`;
+    }
+    h += cLab(X(492), 697, '–', { c, size: 20 }) + cLab(X(492), 808, '0', { c, size: 16 }) + cLab(X(492), 920, '+', { c, size: 20 }) + cLab(X(540), 962, 'TEMPO', { c, size: 14 });
+    h += cVFader('tempo' + n, X(540), 688, 925, { c: c + ' tempo', name: 'TEMPO', help: HELP.tempo, hw: `c:${ch}:0`, value: 500, tickW: 64, capW: 38, capH: 70, step: 14 });
+    return h;
+  }
+  function jogHTML(n, o) {
+    let leds = '';
+    for (let i = 0; i < 16; i++) {
+      const th = i * 22.5, x = 50 + Math.sin(th * Math.PI / 180) * 45.25, y = 50 - Math.cos(th * Math.PI / 180) * 45.25;
+      leds += `<i class="led" style="left:${(x - 2.8).toFixed(2)}%;top:${(y - 1.6).toFixed(2)}%;transform:rotate(${th}deg)"></i>`;
+    }
+    const ch = n - 1;
+    return `<div class="jog d${n}" id="jog${n}" data-hw="n:${ch}:54 n:${ch}:103 c:${ch}:33 c:${ch}:34 c:${ch}:35 c:${ch}:41"${hlp('Jog wheel', HELP.jog)} style="${at(310 + o, 430)}width:${uu(530)};height:${uu(530)}">` +
+      `${leds}<i class="plat"></i><i class="prog" id="jogP${n}"></i><i class="cap"><b>${n}</b><small id="jogT${n}">0:00</small></i><i class="mark" id="jogM${n}"></i></div>`;
+  }
+  function ctlMixerHTML() {
+    let h = '';
+    const mx = 'mx';
+    // browse
+    h += cLab(778, 58, 'LOAD', { c: mx, size: 15 }) + cRect('ldBtn1', 778, 83, 54, 26, '', { c: mx, name: 'LOAD (deck 1)', help: HELP.load + ' SHIFT + LOAD: jumps to the songs that match deck 1 (the Next song list).', hw: 'n:6:70' }) + cShift(778, 110, '↗', { c: mx, main: 'LOAD' });
+    h += cLab(1020, 58, 'LOAD', { c: mx, size: 15 }) + cRect('ldBtn2', 1020, 83, 54, 26, '', { c: mx, name: 'LOAD (deck 2)', help: HELP.load + ' SHIFT + LOAD (VIEW): makes the song list bigger; again to go back.', hw: 'n:6:71' }) + cShift(1020, 110, 'VIEW', { c: mx, main: 'LOAD' });
+    h += cKnob('browseK', 900, 60, 31, { c: 'knurl ' + mx, kind: 'knurl', noInput: 1, name: 'BROWSE (rotary selector)', help: HELP.browse, hw: 'c:6:64 c:6:100 n:6:65 n:6:66' }) + cShift(900, 116, 'BACK', { c: mx, main: 'PRESS' });
+    h += `<span class="pill ${mx}" id="midiPill" style="${at(900, 196)}font-size:${ff(11, 8)}">MIDI</span>`;
+    // channels
+    const chans = [[825, 1, 0, 23], [975, 2, 1, 24]];
+    for (const [x, n, ch, cfxCC] of chans) {
+      h += cLab(x, 124, 'TRIM', { c: mx, size: 15 }) + cKnob('trim' + n, x, 158, 22, { c: mx, name: `TRIM (channel ${n})`, help: HELP.trim, hw: `c:${ch}:4`, out: 'trimV' + n });
+      h += cLab(x - 34, 190, '−∞', { c: mx, size: 11, min: 8, small: 1 }) + cLab(x + 34, 190, '+9', { c: mx, size: 11, min: 8, small: 1 });
+      for (const [t, ly, ky, cc, hp] of [['HI', 205, 243, 7, HELP.hi], ['MID', 296, 335, 11, HELP.mid], ['LOW', 387, 427, 15, HELP.low]]) {
+        h += cLab(x, ly, t, { c: mx, size: 15 }) + cKnob(t.toLowerCase() + n, x, ky, 30, { c: mx, name: `EQ ${t} (channel ${n})`, help: hp, hw: `c:${ch}:${cc}`, out: t.toLowerCase() + 'V' + n });
+        h += cLab(x - 36, ky + 42, '−26', { c: mx, size: 11, min: 8, small: 1 }) + cLab(x + 34, ky + 42, '+6', { c: mx, size: 11, min: 8, small: 1 });
+      }
+      h += cLab(x, 483, 'CFX', { c: mx, size: 15 }) + cKnob('cfx' + n, x, 522, 30, { c: mx, name: `CFX (channel ${n})`, help: HELP.cfx, hw: `c:6:${cfxCC}`, out: 'cfxV' + n });
+      h += cLab(x - 36, 565, 'LOW', { c: mx, size: 11, min: 8, small: 1 }) + cLab(x + 36, 565, 'HI', { c: mx, size: 11, min: 8, small: 1 });
+      h += cRect('pfl' + n, x, 620, 56, 24, 'CUE', { c: mx + ' fill', size: 12, name: `Headphone CUE (channel ${n})`, help: HELP.pfl, hw: `n:${ch}:84 n:${ch}:104` });
+      h += cLab(x, 656, String(n), { c: mx, size: 24 });
+      h += cVFader('fader' + n, x, 690, 862, { c: mx, name: `Channel fader ${n}`, help: HELP.fader, hw: `c:${ch}:19`, value: 1000, tickW: 90, capW: 78, capH: 34, step: 12 });
+    }
+    h += `<div class="segm ${mx}" style="${at(883, 338)}width:${uu(14)};height:${uu(152)};--mh:${uu(152)}" data-name="Level (channel 1)" data-help="How loud channel 1 is. Red means too loud: turn TRIM down."><i id="meter1"></i></div>`;
+    h += `<div class="segm ${mx}" style="${at(915, 338)}width:${uu(14)};height:${uu(152)};--mh:${uu(152)}" data-name="Level (channel 2)" data-help="How loud channel 2 is. Red means too loud: turn TRIM down."><i id="meter2"></i></div>`;
+    // left column
+    h += cLab(687, 296, 'MIC LEVEL', { c: mx, size: 14 }) + cKnob('micLevel', 687, 343, 26, { c: 'hwonly ' + mx, kind: 'min', noInput: 1, mic: 1, name: 'MIC LEVEL', help: HELP.mic });
+    h += cLab(655, 380, '−∞', { c: mx, size: 11, min: 8, small: 1 }) + cLab(715, 380, '0', { c: mx, size: 11, min: 8, small: 1 });
+    h += cRound('smartCfx', 687, 523, 25, 'SMART\nCFX', { c: mx, size: 9, min: 6, name: 'SMART CFX', help: HELP.smartCfx, sh: 'FX\nSELECT', hw: 'n:6:0' }) + cShift(687, 565, 'FX SELECT', { c: mx, main: 'SMART CFX' });
+    h += `<span class="cl ${mx}" style="${at(687, 592)}font-size:${ff(14, 9.5)}"><svg viewBox="0 0 14 14" style="width:1em;height:1em;vertical-align:-.12em" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><path d="M2 10V7a5 5 0 0 1 10 0v3"/><rect x="1.5" y="8.5" width="3" height="4" rx="1"/><rect x="9.5" y="8.5" width="3" height="4" rx="1"/></svg> MIX</span>`;
+    h += cKnob('hpmix', 687, 637, 26, { c: mx, name: 'HEADPHONES MIX', help: HELP.hpMix, hw: 'c:6:12', value: 250, out: 'hpmixV' });
+    h += cLab(655, 674, 'CUE', { c: mx, size: 11, min: 8, small: 1 }) + cLab(720, 674, 'MST', { c: mx, size: 11, min: 8, small: 1 });
+    h += `<span class="cl ${mx}" style="${at(687, 697)}font-size:${ff(14, 9.5)}"><svg viewBox="0 0 14 14" style="width:1em;height:1em;vertical-align:-.12em" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><path d="M2 10V7a5 5 0 0 1 10 0v3"/><rect x="1.5" y="8.5" width="3" height="4" rx="1"/><rect x="9.5" y="8.5" width="3" height="4" rx="1"/></svg> LEVEL</span>`;
+    h += cKnob('hpLevel', 687, 737, 26, { c: 'hwonly ' + mx, kind: 'min', noInput: 1, name: 'HEADPHONES LEVEL', help: HELP.hpLevel });
+    h += cLab(655, 773, '−∞', { c: mx, size: 11, min: 8, small: 1 }) + cLab(715, 773, '0', { c: mx, size: 11, min: 8, small: 1 });
+    h += cRound('smartFader', 687, 845, 25, 'SMART\nFADER', { c: mx, size: 9, min: 6, name: 'SMART FADER', help: HELP.smartFader, hw: 'n:6:1' });
+    // right column
+    h += cLab(1112, 113, 'MASTER LEVEL', { c: mx, size: 14 }) + cKnob('masterLevel', 1112, 157, 32, { c: 'hwonly ' + mx, kind: 'min', noInput: 1, name: 'MASTER LEVEL', help: HELP.master });
+    h += cLab(1080, 198, '−∞', { c: mx, size: 11, min: 8, small: 1 }) + cLab(1146, 198, '0', { c: mx, size: 11, min: 8, small: 1 });
+    h += cRect('masterCue', 1112, 252, 56, 24, 'CUE', { c: mx + ' fill', size: 12, name: 'Master CUE', help: HELP.masterCue });
+    h += `<div class="fxd ${mx}" id="fxDisp" style="${at(1112, 303)}width:${uu(140)};height:${uu(42)};font-size:${ff(11.5, 8)}"><b id="fxName">ECHO · 1/2</b><span id="fxInfo">CH 2 · off</span></div>`;
+    h += cLab(1112, 343, 'BEAT FX', { c: mx, size: 19 });
+    h += cLab(1090, 403, '1', { c: mx, size: 12, min: 8.5, id: 'lv1' }) + cLab(1112, 403, '2', { c: mx, size: 12, min: 8.5, id: 'lv2' }) + cLab(1138, 403, '1&amp;2', { c: mx, size: 12, min: 8.5, id: 'lvm' });
+    h += `<div class="lev ${mx}" id="fxLever" role="button" tabindex="0" data-hw="n:4:16 n:5:17"${hlp('BEAT FX channel switch', HELP.lever)} style="${at(1112, 435)}width:${uu(66)};height:${uu(24)}"><i class="lk" id="fxLeverK" style="left:35%"></i></div>`;
+    h += cLab(1112, 502, 'FX SELECT', { c: mx, size: 12, min: 8.5 }) + cRect('fxSel', 1112, 527, 56, 24, '▼', { c: mx, size: 12, sh: '▲', name: 'FX SELECT', help: HELP.fxSelect, hw: 'n:4:99 n:5:99 n:4:100 n:5:100' }) + cShift(1112, 552, '▲', { c: mx, main: '▼' });
+    h += cLab(1112, 595, 'BEAT', { c: mx, size: 13, min: 8.5 });
+    h += cRect('fxBeatL', 1085, 620, 38, 24, '◀', { c: mx, size: 11, sh: 'AUTO', name: 'BEAT ◀ (AUTO)', help: HELP.beatL, hw: 'n:4:74 n:5:74' }) + cRect('fxBeatR', 1140, 620, 38, 24, '▶', { c: mx, size: 11, sh: 'TAP', name: 'BEAT ▶ (TAP)', help: HELP.beatR, hw: 'n:4:75 n:5:75' });
+    h += cShift(1085, 645, 'AUTO', { c: mx, main: '◀' }) + cShift(1140, 645, 'TAP', { c: mx, main: '▶' });
+    h += cLab(1112, 690, 'LEVEL/DEPTH', { c: mx, size: 13, min: 8.5 }) + cKnob('fxDepth', 1112, 737, 30, { c: mx, kind: 'min', name: 'LEVEL/DEPTH', help: HELP.depth, hw: 'c:4:2 c:5:2', value: 500 });
+    h += cLab(1078, 775, 'MIN', { c: mx, size: 11, min: 8, small: 1 }) + cLab(1148, 775, 'MAX', { c: mx, size: 11, min: 8, small: 1 });
+    h += cLab(1112, 798, 'ON/OFF', { c: mx, size: 13, min: 8.5 }) + cRound('fxOn', 1112, 842, 30, '', { c: mx, name: 'BEAT FX ON/OFF', help: HELP.fxOn, hw: 'n:4:71 n:5:71 n:4:67 n:5:67' }) + cShift(1112, 887, 'RELEASE FX', { c: mx, main: 'ON/OFF' });
+    // crossfader
+    h += `<div class="xf ${mx}" id="xf_xfader" data-hw="c:6:31"${hlp('Crossfader', HELP.xfader)} style="${at(900, 935)}width:${uu(170)};height:${uu(60)}"><i class="tk"></i><input type="range" id="xfader" min="0" max="1000" value="500" aria-label="Crossfader"><output id="xfaderV" hidden></output></div>`;
+    return h;
+  }
+  function ctlHTML() {
+    const lines = [[612, 30, 990], [1187, 30, 990], [757, 140, 890], [1043, 140, 890]].map(([x, a, b]) => `<i class="cline" style="left:${pX(x)};top:${pY(a)};width:1.5px;height:${pY(b - a)}"></i>`).join('');
+    return lines + ctlDeckHTML(1) + ctlMixerHTML() + ctlDeckHTML(2);
+  }
+  function screenHTML(n) {
     return `
     <div class="deckhead">
       <span class="decknum" id="num${n}" title="Deck ${n}. Click to aim the keyboard at this deck">${n}</span>
@@ -3796,65 +4161,1057 @@ function shareOf(v, x) {
         <div class="title" id="title${n}">No track loaded</div>
         <div class="artist" id="artist${n}">Choose your music folder below, then press LOAD on this deck</div>
       </div>
+    </div>
+    <div class="dstats">
       <div class="stat"><b id="bpm${n}">–</b><small>BPM</small></div>
+      <div class="stat"><b id="keyTxt${n}">–</b><small>Key</small></div>
       <div class="stat"><b id="elapsed${n}">0:00.0</b><small>Elapsed</small></div>
       <div class="stat"><b id="remain${n}">-0:00.0</b><small>Remaining</small></div>
     </div>
+    <div class="dchips">
+      <span class="chip lead" id="lead${n}" hidden>MASTER</span><span class="chip synced" id="syncChip${n}" hidden>SYNC</span>
+      <span class="tv" id="tempoVal${n}">0.00%</span>
+      <button id="range${n}" class="mini" title="Tempo range (SHIFT + BEAT SYNC)">±10%</button>
+      <button id="tempoZero${n}" class="mini" title="Back to 0%">0%</button>
+      <button class="keylock mini" id="key${n}" title="Key lock: change the tempo without changing the key">KEY lock</button>
+      <span class="chip" id="kshift${n}" hidden></span>
+      <span class="chip hp" id="hpChip${n}" hidden>In your headphones</span>
+      <span class="grow"></span>
+      <span class="muted" id="padTxt${n}">Pads: HOT CUE</span>
+    </div>
     <canvas class="over" id="over${n}" title="Click to jump"></canvas>
-    <div class="deckbody">
-      <div class="deckbtns">
-        <div class="controls">
-          <button class="big" id="cue${n}" title="CUE">CUE</button>
-          <button class="big play" id="play${n}" title="Play / pause">▶</button>
-          <span class="sep"></span>
-          <button class="sync" id="sync${n}" title="Beat sync: follow the other deck's tempo with the beats lined up">SYNC</button>
-          <button class="keylock" id="key${n}" title="Key lock: change the tempo without changing the key">KEY</button>
-        </div>
-        <div class="controls" id="hots${n}"></div>
-        <div class="controls">
-          <button class="loopbtn" id="loopIn${n}" title="Loop in">IN</button>
-          <button class="loopbtn" id="loopOut${n}" title="Loop out">OUT</button>
-          <button class="loopbtn" id="reloop${n}" title="Reloop / exit">RELOOP</button>
-          <button id="half${n}" title="Halve the loop">½</button>
-          <button id="double${n}" title="Double the loop">×2</button>
-        </div>
-        <div class="controls parts" id="parts${n}">
-          <span class="plab">PARTS</span>
-          <button class="part p0" id="part${n}_0" title="Vocals on or off (KEYBOARD pad 1)" disabled>Vocals</button>
-          <button class="part p1" id="part${n}_1" title="Drums on or off (KEYBOARD pad 2)" disabled>Drums</button>
-          <button class="part p2" id="part${n}_2" title="Bass on or off (KEYBOARD pad 3)" disabled>Bass</button>
-          <button class="part p3" id="part${n}_3" title="Melody: everything else, like keys, guitars and synths (KEYBOARD pad 4)" disabled>Melody</button>
-          <span class="sep"></span>
-          <button class="pset" id="pAcap${n}" title="Vocals only (KEYBOARD pad 5)" disabled>Acapella</button>
-          <button class="pset" id="pInst${n}" title="Everything but the vocals (KEYBOARD pad 6)" disabled>Instrumental</button>
-          <button class="pset" id="pAll${n}" title="The whole song (KEYBOARD pad 8)" disabled>All</button>
-          <button id="pSplit${n}" title="Split this song into vocals, drums, bass and melody" hidden>✂ Split</button>
-          <button id="pClean${n}" title="Turn down melody that leaks into this song's vocals (a few seconds, no AI)" hidden>Clean vocals</button>
-          <span class="pnote" id="pNote${n}"></span>
-        </div>
-      </div>
-      <div class="tempo">
-        <div class="col">
-          <span class="tv" id="tempoVal${n}">0.00%</span>
-          <button id="range${n}" title="Tempo range (SHIFT + BEAT SYNC)">±10%</button>
-          <button id="tempoZero${n}" title="Back to 0%">0%</button>
-        </div>
-        <input type="range" id="tempo${n}" min="0" max="1000" value="500" title="Tempo: up = slower, down = faster">
-      </div>
+    <div class="controls parts" id="parts${n}">
+      <span class="plab">PARTS</span>
+      <button class="part p0" id="part${n}_0" title="Vocals on or off (KEYBOARD pad 1)" disabled>Vocals</button>
+      <button class="part p1" id="part${n}_1" title="Drums on or off (KEYBOARD pad 2)" disabled>Drums</button>
+      <button class="part p2" id="part${n}_2" title="Bass on or off (KEYBOARD pad 3)" disabled>Bass</button>
+      <button class="part p3" id="part${n}_3" title="Melody: everything else, like keys, guitars and synths (KEYBOARD pad 4)" disabled>Melody</button>
+      <span class="sep"></span>
+      <button class="pset" id="pAcap${n}" title="Vocals only (KEYBOARD pad 5)" disabled>Acapella</button>
+      <button class="pset" id="pInst${n}" title="Everything but the vocals (KEYBOARD pad 6)" disabled>Instrumental</button>
+      <button class="pset" id="pAll${n}" title="The whole song (KEYBOARD pad 8)" disabled>All</button>
+      <button id="pSplit${n}" title="Split this song into vocals, drums, bass and melody" hidden>✂ Split</button>
+      <button id="pClean${n}" title="Turn down melody that leaks into this song's vocals (a few seconds, no AI)" hidden>Clean vocals</button>
+      <span class="pnote" id="pNote${n}"></span>
     </div>
     <div class="lyr" id="lyr${n}">
       <div class="lyrhead"><span class="plab">LYRICS</span><span class="lyrmsg" id="lyrMsg${n}"></span>
         <button id="lyrWords${n}" hidden title="Let the speech AI listen to the vocals and time every word">⏱ Time words</button>
         <button id="lyrBig${n}" title="Big lyrics view (Y)" disabled>⤢ Big view</button></div>
       <div class="lyrlines" id="lyrLines${n}"></div>
-    </div>
-    <div class="help">Pads: <b>HOT CUE</b> sets and plays cue points (SHIFT + pad deletes), <b>BEAT LOOP</b> loops, <b>BEAT JUMP</b> jumps, <b>SAMPLER</b> plays ${n === 1 ? 'drum rows 1–8 from the beat maker' : 'soundboard pads R1–R8 from the beat maker'}.
-      <b>KEYBOARD</b> (press SHIFT + HOT CUE once, then let go of SHIFT) switches the parts of a split song: tap pads 1–4 to switch vocals, drums, bass and melody on or off (hold SHIFT on a pad for only that part), 5 acapella, 6 instrumental, 7 drums + bass, 8 all.
-      Touch the top of the jog wheel to scratch; turn the edge to nudge. <b>KEY</b> keeps the key when you change the tempo.
-      <b>LYRICS</b>: click a word to jump there, drag across words to loop them; <kbd>Y</kbd> opens the big view.</div>`;
+    </div>`;
   }
-  $('deck1').innerHTML = deckHTML(1);
-  $('deck2').innerHTML = deckHTML(2);
+
+  // ---------- layout: the controller keeps the FLX4's shape; the decks' screens take the space beside it
+  function layoutDJ() {
+    const main = $('djMain');
+    if (!main || main.hidden) return;
+    const hdr = document.querySelector('body > header');
+    document.documentElement.style.setProperty('--hdrH', (hdr ? hdr.offsetHeight : 52) + 'px');
+    const W = main.clientWidth - 32, H = window.innerHeight - (hdr ? hdr.offsetHeight : 52);
+    const waves = $('waves').offsetHeight || 150;
+    let ch = Math.min(780, H - waves - 250 - 24 - 24), cw = ch * CW / CHT;
+    const maxW = W - 2 * 330 - 24;
+    if (cw > maxW) { cw = maxW; ch = cw * CHT / CW; }
+    const stack = ch < 360 || H < 640;
+    main.classList.toggle('stack', stack);
+    if (stack) { ch = Math.min(Math.max(360, H - 24), Math.min(W, 1400) * CHT / CW); cw = ch * CW / CHT; }
+    main.style.setProperty('--ctlW', Math.floor(cw) + 'px');
+    main.style.setProperty('--ctlH', Math.floor(ch) + 'px');
+    $('ctl').style.setProperty('--u', (Math.floor(ch) / CHT).toFixed(4));
+    if (typeof renderList === 'function') renderList();
+  }
+
+  // ---------- the controls: SHIFT, light-up, knobs, jogs, pads
+  const shiftOn = (i) => !!(M.shift[i] || CTL.latch[i] || (CTL.keyShift && kbDeck === decks[i]));
+  function paintShift() {
+    const c = $('ctl'); if (!c) return;
+    const a = shiftOn(0), b = shiftOn(1);
+    c.classList.toggle('sh1', a); c.classList.toggle('sh2', b); c.classList.toggle('shx', a || b);
+    $('shift1').classList.toggle('on', a); $('shift2').classList.toggle('on', b);
+    decks.forEach(paintPads);
+  }
+  function ctlHit(key, hold) {
+    const els = CTL.hw.get(key);
+    if (!els) return false;
+    for (const el of els) {
+      el.classList.add('hit');
+      clearTimeout(CTL.hitT.get(el));
+      CTL.hitT.set(el, setTimeout(() => el.classList.remove('hit'), hold || 180));
+    }
+    return true;
+  }
+  // Called for every message from the FLX4, before it's acted on: lights the control on screen, learns unknown ones.
+  function ctlMidi(data) {
+    const st = data[0]; if (st >= 0xF0) return;
+    const type = st & 0xF0, ch = st & 0x0F, n = data[1], v = data.length > 2 ? data[2] : 0;
+    let key = null;
+    if (type === 0x90 && v > 0) {
+      if (ch >= 7 && ch <= 10) { const dk = ch <= 8 ? 0 : 1, base = n & 0x78, m = MODE_OF_BASE[base]; if (m) setPadMode(decks[dk], m, true); key = `p:${dk}:${n & 7}`; }
+      else key = `n:${ch}:${n}`;
+    } else if (type === 0xB0) key = `c:${ch}:${n >= 0x20 && n < 0x40 && !((ch === 0 || ch === 1) && (n === 0x21 || n === 0x22 || n === 0x23 || n === 0x29)) ? n - 0x20 : n}`;
+    if (!key) return;
+    if (CTL.learn && CTL.learn(type, ch, n, v, key)) return true;
+    ctlHit(key, type === 0xB0 ? 260 : 180);
+    if (Tour.on) Tour.heard(key, type, ch, n, v);
+    return false;
+  }
+  function setPadMode(d, m, fromHw) {
+    const i = d.id - 1;
+    if (CTL.mode[i] === m) return;
+    CTL.mode[i] = m; paintPads(d);
+    if (!fromHw && M.out) { /* the FLX4 keeps its own pad mode; the screen follows it when its pads are used */ }
+  }
+  function modeBtnPress(d, k) {
+    const sh = shiftOn(d.id - 1);
+    const map = { hot: sh ? 'kbd' : 'hot', fx1: sh ? 'fx2' : 'fx1', jump: sh ? 'loop' : 'jump', smp: sh ? 'key' : 'smp' };
+    setPadMode(d, map[k]);
+    if (CTL.latch[d.id - 1]) { CTL.latch[d.id - 1] = false; paintShift(); }
+  }
+  function padLabel(d, i, sh) {
+    const m = CTL.mode[d.id - 1];
+    if (m === 'hot') return d.hot[i] != null ? [`${i + 1}`, sh ? 'delete' : fmtShort(d.hot[i])] : [`${i + 1}`, ''];
+    if (m === 'loop') return [['1/4', '1/2', '1', '2', '4', '8', '16', '32'][i], 'beats'];
+    if (m === 'jump') return [(BEAT_JUMPS[i] > 0 ? '+' : '−') + Math.abs(BEAT_JUMPS[i]), 'beats'];
+    if (m === 'smp') return [d.id === 1 ? `row ${i + 1}` : `R${i + 1}`, d.id === 1 ? 'drum' : 'sound'];
+    if (m === 'kbd') return [['Vocals', 'Drums', 'Bass', 'Melody', 'Acap', 'Inst', 'D+B', 'All'][i], ''];
+    if (m === 'key') { const s = KEY_SHIFTS[i]; return [s === 0 ? '±0' : (s > 0 ? '+' : '−') + Math.abs(s), 'key']; }
+    if (m === 'fx1' || m === 'fx2') { const e = padFxOf(m === 'fx1' ? 0 : 1, i, sh); return [e.short, e.beatTxt]; }
+    return [`${i + 1}`, ''];
+  }
+  const fmtShort = (s) => { const m = Math.floor(s / 60); return m + ':' + String(Math.floor(s % 60)).padStart(2, '0'); };
+  function paintPads(d) {
+    if (!d || !$('hot' + d.id + '_0')) return;
+    const i0 = d.id - 1, m = CTL.mode[i0], sh = shiftOn(i0);
+    const pp = partsOf(d), key = [m, sh, d.hot.join(','), d.loop.on ? d.loopBeats : '', pp.on.join(''), pp.ready, m === 'kbd' && !pp.ready ? M.blink : '', d.keyShift || 0, FXS.padOn[i0] || '', CTL.held.size].join('|');
+    $('padTxt' + d.id).textContent = 'Pads: ' + MODE_NAME[m];
+    ['hot', 'fx1', 'jump', 'smp'].forEach((k) => {
+      const lit = (k === 'hot' && (m === 'hot' || m === 'kbd')) || (k === 'fx1' && (m === 'fx1' || m === 'fx2')) || (k === 'jump' && (m === 'jump' || m === 'loop')) || (k === 'smp' && (m === 'smp' || m === 'key'));
+      const b = $(`pm${d.id}_${k}`); b.classList.toggle('on', lit);
+      b.classList.toggle('alt', lit && ['kbd', 'fx2', 'loop', 'key'].includes(m));
+    });
+    if (CTL.padKey[i0] === key) return;
+    CTL.padKey[i0] = key;
+    for (let i = 0; i < 8; i++) {
+      const b = $(`hot${d.id}_${i}`), [t, s] = padLabel(d, i, sh);
+      b.firstChild.textContent = t; b.lastChild.textContent = s;
+      let lit = false, soft = false, col = '#ff8a3d';
+      if (m === 'hot') { lit = d.hot[i] != null; col = HOT_COLORS[i]; }
+      else if (m === 'loop') { lit = d.loop.on && d.loopBeats === BEAT_LOOPS[i]; soft = !lit; col = '#3fd48a'; }
+      else if (m === 'jump') { soft = true; col = '#4f9dff'; }
+      else if (m === 'smp') { soft = true; col = '#c9a2ff'; }
+      else if (m === 'kbd') { lit = !!partsLed(d, i); soft = !lit && pp.ready; col = ['#ff8a3d', '#4f9dff', '#3fd48a', '#c9a2ff', '#ff8a3d', '#4f9dff', '#3fd48a', '#ece9e4'][i]; }
+      else if (m === 'key') { lit = (d.keyShift || 0) === KEY_SHIFTS[i]; soft = !lit; col = '#f2c14e'; }
+      else { lit = FXS.padOn[i0] === `${m}:${i}:${sh ? 1 : 0}`; soft = !lit; col = m === 'fx1' ? '#ff6ec7' : '#3fd4c8'; }
+      b.classList.toggle('lit', lit); b.classList.toggle('soft', soft); b.style.setProperty('--pc', col);
+    }
+  }
+  function padPress(d, i, down, shiftIn) {
+    const i0 = d.id - 1, m = CTL.mode[i0], sh = shiftIn != null ? shiftIn : shiftOn(i0);
+    if (down) { CTL.lastHot[i0] = m === 'hot' ? i : CTL.lastHot[i0]; }
+    switch (m) {
+      case 'hot': if (down) hotDown(d, i, sh); else hotUp(d, i); break;
+      case 'loop': if (down) beatLoop(d, BEAT_LOOPS[i]); break;
+      case 'jump': if (down) beatJump(d, BEAT_JUMPS[i]); break;
+      case 'smp': if (down) (d.id === 1 ? playDrum : playBoard)(i, 100); break;
+      case 'kbd': if (down) partsPad(d, i, sh, true); break;
+      case 'key': if (down) setKeyShift(d, KEY_SHIFTS[i]); break;
+      case 'fx1': case 'fx2': padFx(d, m === 'fx1' ? 0 : 1, i, sh, down); break;
+    }
+    paintPads(d);
+  }
+  function setKeyShift(d, semis) {
+    d.keyShift = semis;
+    post(d, { type: 'keyShift', semis });
+    const c = $('kshift' + d.id); c.hidden = !semis; c.textContent = 'Key ' + (semis > 0 ? '+' : '−') + Math.abs(semis);
+    $('keyTxt' + d.id).textContent = keyText(d);
+    paintPads(d);
+  }
+  // The song's key as a Camelot code, moved by KEY SHIFT (keys 0-11 are major, 12-23 minor, from C).
+  function keyText(d) {
+    if (!d.track || typeof MX === 'undefined' || !MX) return '–';
+    const s = songOf(d.track), tk = MX.parseKeyTag(d.track.tagKey), k = s ? s.key : tk;
+    if (k == null || k < 0) return '–';
+    const sh = d.keyShift || 0, k2 = sh ? Math.floor(k / 12) * 12 + ((k % 12 + sh) % 12 + 12) % 12 : k;
+    return MX.camelotText(k2) + (keyCell(d.track).unsure ? '?' : '');
+  }
+
+  // ---------- deck actions that follow the FLX4's labels
+  function ctlIn(d, adjust) {
+    if (!d.track) return;
+    if (d.loop.on) { CTL.adj[d.id - 1] = CTL.adj[d.id - 1] === 'in' ? null : 'in'; toastAdj(d); return; }
+    if (!adjust) loopIn(d);
+  }
+  function ctlOut(d, adjust) {
+    if (!d.track) return;
+    if (d.loop.on) { CTL.adj[d.id - 1] = CTL.adj[d.id - 1] === 'out' ? null : 'out'; toastAdj(d); return; }
+    if (!adjust) loopOut(d);
+  }
+  function toastAdj(d) {
+    const a = CTL.adj[d.id - 1];
+    toast(a ? `Deck ${d.id}: turn the jog wheel to move the loop's ${a === 'in' ? 'start' : 'end'}. Press ${a === 'in' ? 'IN' : 'OUT'} again when it sounds right.` : `Deck ${d.id}: loop set.`, 2500);
+    paintDeckBtns(d);
+  }
+  function adjustLoop(d, ticks) {
+    const a = CTL.adj[d.id - 1]; if (!a || !d.loop.on) return false;
+    const step = ticks * 0.002;
+    if (a === 'in') d.loop.in = clamp(d.loop.in + step, 0, d.loop.out - 0.02);
+    else d.loop.out = clamp(d.loop.out + step, d.loop.in + 0.02, d.duration);
+    d.loopBeats = null; sendLoop(d); d.overviewDirty = true;
+    return true;
+  }
+  function fourBeat(d) {
+    if (!d.track) return;
+    if (d.loop.on) { CTL.adj[d.id - 1] = null; reloop(d); return; } // leaves the loop
+    beatLoop(d, 4);
+  }
+  function ctlActive(d) { if (d.track && d.loop.in != null && d.loop.out != null) reloop(d); }
+  function hotTimes(d) { return d.hot.map((t, i) => [t, i]).filter(([t]) => t != null).sort((a, b) => a[0] - b[0]); }
+  function callPrev(d) {
+    if (d.loop.on) { scaleLoop(d, 0.5); return; }
+    const p = posNow(d), list = hotTimes(d).filter(([t]) => t < p - 0.3);
+    if (!list.length) { toast('No hot cue before this spot.', 1500); return; }
+    const [t, i] = list[list.length - 1]; CTL.lastHot[d.id - 1] = i; seek(d, t);
+  }
+  function callNext(d) {
+    if (d.loop.on) { scaleLoop(d, 2); return; }
+    const p = posNow(d), list = hotTimes(d).filter(([t]) => t > p + 0.05);
+    if (!list.length) { toast('No hot cue after this spot.', 1500); return; }
+    const [t, i] = list[0]; CTL.lastHot[d.id - 1] = i; seek(d, t);
+  }
+  function delCue(d) {
+    const i = CTL.lastHot[d.id - 1];
+    if (i == null || d.hot[i] == null) { toast('Use a hot cue first; SHIFT + ◀ then deletes it.', 2000); return; }
+    hotDown(d, i, true); hotUp(d, i); CTL.lastHot[d.id - 1] = null; toast(`Hot cue ${i + 1} deleted.`, 1500);
+  }
+  function memCue(d) {
+    if (!d.track) return;
+    const i = d.hot.findIndex((t) => t == null);
+    if (i < 0) { toast('All 8 pads have hot cues. SHIFT + a pad deletes one.', 2000); return; }
+    hotDown(d, i, false); hotUp(d, i); CTL.lastHot[d.id - 1] = i; toast(`Saved on pad ${i + 1}.`, 1500);
+  }
+  function browsePress(shift) {
+    if (shift) { CTL.browseFocus = 'list'; $('djMain').classList.remove('libview'); layoutDJ(); listEl.focus(); toast('Song list', 1000); return; }
+    CTL.browseFocus = CTL.browseFocus === 'list' ? 'next' : 'list';
+    if (CTL.browseFocus === 'next') { const b = document.querySelector('#mxTabs button[data-tab="next"]'); if (b) b.click(); }
+    paintBrowseFocus();
+    toast(CTL.browseFocus === 'next' ? 'BROWSE now moves through the Next song list.' : 'BROWSE moves through the song list.', 1500);
+  }
+  function paintBrowseFocus() {
+    $('library').classList.toggle('bfocus', CTL.browseFocus === 'list');
+    $('matchSec').classList.toggle('bfocus', CTL.browseFocus === 'next');
+    const rows = [...document.querySelectorAll('#mxNext .mxrow')];
+    rows.forEach((r, i) => r.classList.toggle('bsel', CTL.browseFocus === 'next' && i === (CTL.nextSel || 0)));
+  }
+  function browseTurn(steps) {
+    if (CTL.browseFocus === 'next') {
+      const rows = [...document.querySelectorAll('#mxNext .mxrow')];
+      if (!rows.length) return;
+      CTL.nextSel = clamp((CTL.nextSel || 0) + steps, 0, rows.length - 1);
+      rows[CTL.nextSel].scrollIntoView({ block: 'nearest' });
+      paintBrowseFocus();
+      return;
+    }
+    moveSel(steps);
+  }
+  // LOAD on the FLX4 or on screen: what's highlighted in the song list, or in the Next song list when BROWSE is there.
+  function browsedItem() {
+    if (CTL.browseFocus === 'next') {
+      const r = document.querySelectorAll('#mxNext .mxrow')[CTL.nextSel || 0];
+      const b = r && r.querySelector('button[data-load]');
+      if (r && r.dataset.path) { const it = Lib.items.find((x) => x.path === r.dataset.path); if (it) return it; }
+      if (b && b.dataset.path) { const it = Lib.items.find((x) => x.path === b.dataset.path); if (it) return it; }
+    }
+    return selected();
+  }
+  function ldPress(n, shift) {
+    if (shift) {
+      if (n === 1) { CTL.browseFocus = 'next'; CTL.nextSel = 0; const b = document.querySelector('#mxTabs button[data-tab="next"]'); if (b) b.click(); paintBrowseFocus(); toast('Songs that match deck 1: turn BROWSE, then LOAD.', 2000); }
+      else { $('djMain').classList.toggle('libview'); layoutDJ(); toast($('djMain').classList.contains('libview') ? 'Big song list. SHIFT + LOAD (VIEW) again to go back.' : 'Back to the decks.', 1800); }
+      return;
+    }
+    const d = decks[n - 1];
+    const t = performance.now(), item = browsedItem(), armed = M.loadArmed;
+    const force = armed && armed.item === item && armed.deck === d && t - armed.t < 1500;
+    M.loadArmed = null;
+    loadTrack(d, item, force).then((r) => { if (r === 'blocked') M.loadArmed = { item, t, deck: d }; });
+  }
+
+  function paintDeckBtns(d) {
+    const s = d.id, adj = CTL.adj[s - 1];
+    $('loopIn' + s).classList.toggle('blink', adj === 'in');
+    $('loopOut' + s).classList.toggle('blink', adj === 'out');
+    const lead = d.track && !d.sync && other(d).sync;
+    $('mlab' + s).classList.toggle('lit', !!lead);
+    $('lead' + s).hidden = !lead; $('syncChip' + s).hidden = !d.sync;
+    $('hpChip' + s).hidden = !d.mix.pfl;
+  }
+
+  // ---------- knobs
+  function knobAngle(v) { return -135 + v * 270; }
+  function paintKnob(kn, v) {
+    const a = knobAngle(v), kind = kn.dataset.kind;
+    kn.style.setProperty('--a', a.toFixed(1) + 'deg');
+    let arc = 'none';
+    if (kind === 'min') arc = `conic-gradient(from -135deg, #ff8a3d 0deg ${(a + 135).toFixed(1)}deg, transparent ${(a + 135).toFixed(1)}deg 360deg)`;
+    else if (kind === 'center' && Math.abs(a) > 1.5) arc = a > 0 ? `conic-gradient(from 0deg, #ff8a3d 0deg ${a.toFixed(1)}deg, transparent ${a.toFixed(1)}deg 360deg)` : `conic-gradient(from ${a.toFixed(1)}deg, #ff8a3d 0deg ${(-a).toFixed(1)}deg, transparent ${(-a).toFixed(1)}deg 360deg)`;
+    kn.style.setProperty('--arc', arc);
+  }
+  function wireKnob(kn) {
+    const inp = kn.querySelector('input');
+    const id = kn.id.slice(3);
+    let y0 = 0, v0 = 0, drag = false;
+    const setV = (v) => {
+      v = clamp(v, 0, 1);
+      if (id === 'browseK') return;
+      if (!inp) return;
+      inp.value = Math.round(v * 1000); inp.dispatchEvent(new Event('input', { bubbles: true }));
+    };
+    kn.addEventListener('pointerdown', (e) => {
+      if (kn.classList.contains('hwonly')) return;
+      e.preventDefault(); kn.setPointerCapture(e.pointerId); drag = true; y0 = e.clientY; v0 = inp ? inp.value / 1000 : 0; kn.classList.add('hit');
+      if (id === 'browseK') { CTL.bAcc = 0; CTL.bMoved = false; }
+    });
+    kn.addEventListener('pointermove', (e) => {
+      if (!drag) return;
+      if (id === 'browseK') { const dy = y0 - e.clientY; const steps = Math.trunc((dy - (CTL.bAcc || 0)) / 14); if (steps) { CTL.bAcc += steps * 14; CTL.bMoved = true; browseTurn(-steps); } return; }
+      setV(v0 + (y0 - e.clientY) / (e.shiftKey ? 600 : 180));
+    });
+    const end = () => { if (!drag) return; drag = false; kn.classList.remove('hit'); if (id === 'browseK' && !CTL.bMoved) browsePress(shiftOn(0) || shiftOn(1)); };
+    kn.addEventListener('pointerup', end); kn.addEventListener('pointercancel', end);
+    kn.addEventListener('wheel', (e) => {
+      if (kn.classList.contains('hwonly')) return;
+      e.preventDefault();
+      if (id === 'browseK') { browseTurn(e.deltaY > 0 ? 1 : -1); return; }
+      setV((inp ? inp.value / 1000 : 0) + (e.deltaY < 0 ? 0.02 : -0.02));
+    }, { passive: false });
+    kn.addEventListener('dblclick', () => { if (inp) inp.dispatchEvent(new Event('dblclick')); if (kn.dataset.kind === 'center') setV(0.5); });
+  }
+
+  // ---------- jog wheels on screen: drag the middle to scratch (or nudge, with scratching off), the outer ring to nudge
+  function wireJog(d) {
+    const el = $('jog' + d.id);
+    let last = null, top = false;
+    const ang = (e) => { const r = el.getBoundingClientRect(); return Math.atan2(e.clientX - (r.left + r.width / 2), -(e.clientY - (r.top + r.height / 2))) * 180 / Math.PI; };
+    el.addEventListener('pointerdown', (e) => {
+      e.preventDefault(); el.setPointerCapture(e.pointerId); setKbDeck(d);
+      const r = el.getBoundingClientRect(), dx = e.clientX - (r.left + r.width / 2), dy = e.clientY - (r.top + r.height / 2);
+      top = Math.hypot(dx, dy) < r.width * 0.41;
+      last = ang(e); el.classList.add('grab');
+      if (top) { jogTouch(d, true); el.classList.toggle('touch', !!d.scratching); }
+    });
+    el.addEventListener('pointermove', (e) => {
+      if (last == null) return;
+      const a = ang(e); let da = a - last; if (da > 180) da -= 360; else if (da < -180) da += 360; last = a;
+      const ticks = da / 360 * 720;
+      if (shiftOn(d.id - 1)) { jogSearch(d, ticks / 2); return; }
+      if (adjustLoop(d, ticks)) return;
+      jogTurn(d, ticks, top);
+    });
+    const end = () => { if (last == null) return; last = null; el.classList.remove('grab', 'touch'); if (top) jogTouch(d, false); top = false; };
+    el.addEventListener('pointerup', end); el.addEventListener('pointercancel', end);
+  }
+
+  // ---------- hover help: what each control does here, with its FLX4 name
+  function showTip(el) {
+    const tip = $('ctlTip');
+    let name = el.dataset.name || '', help = el.dataset.help || '', val = '';
+    if (el.classList.contains('pad')) { const d = decks[+el.dataset.deck]; help = padHelp(d, +el.dataset.pad); }
+    const out = el.querySelector && el.querySelector('output');
+    if (out && out.textContent) val = out.textContent;
+    if (el.classList.contains('kn') && el.classList.contains('hwonly')) { const lv = CTL.levels[el.id.slice(3)]; if (lv != null) val = Math.round(lv * 100) + '%'; }
+    if (!name && !help) return;
+    tip.innerHTML = `<b>${ctlEsc(name)}${val ? ` <span class="tv">${ctlEsc(val)}</span>` : ''}</b>${ctlEsc(help)}`;
+    tip.hidden = false;
+    const r = el.getBoundingClientRect(), tw = tip.offsetWidth, th = tip.offsetHeight;
+    let x = r.left + r.width / 2 - tw / 2, y = r.bottom + 8;
+    if (y + th > window.innerHeight - 8) y = r.top - th - 8;
+    x = clamp(x, 8, window.innerWidth - tw - 8);
+    tip.style.left = x + 'px'; tip.style.top = y + 'px';
+  }
+  function padHelp(d, i) {
+    const m = CTL.mode[d.id - 1], sh = shiftOn(d.id - 1);
+    switch (m) {
+      case 'hot': return d.hot[i] != null ? `Hot cue ${i + 1} at ${fmtShort(d.hot[i])}: press to jump there. SHIFT + pad deletes it.` : `Press to save this spot as hot cue ${i + 1}.`;
+      case 'loop': return `Loops ${['1/4', '1/2', '1', '2', '4', '8', '16', '32'][i]} beat${i > 2 ? 's' : ''} from here; press again to leave the loop.`;
+      case 'jump': return `Jumps ${Math.abs(BEAT_JUMPS[i])} beat${Math.abs(BEAT_JUMPS[i]) > 1 ? 's' : ''} ${BEAT_JUMPS[i] < 0 ? 'back' : 'forward'}.`;
+      case 'smp': return d.id === 1 ? `Plays drum row ${i + 1} from the beat maker.` : `Plays soundboard pad R${i + 1} from the beat maker.`;
+      case 'kbd': return ['Vocals on or off (SHIFT: vocals only).', 'Drums on or off (SHIFT: drums only).', 'Bass on or off (SHIFT: bass only).', 'Melody on or off (SHIFT: melody only).', 'Acapella: vocals only.', 'Instrumental: everything but the vocals.', 'Drums and bass only.', 'The whole song.'][i] + ' Needs a split song.';
+      case 'key': { const s = KEY_SHIFTS[i]; return s === 0 ? 'Back to the song\'s own key.' : `Moves the key ${Math.abs(s)} semitone${Math.abs(s) > 1 ? 's' : ''} ${s > 0 ? 'up' : 'down'}, at the same tempo.`; }
+      default: { const e = padFxOf(m === 'fx1' ? 0 : 1, i, sh); return `Hold for ${e.name}${e.beatTxt ? ', ' + e.beatTxt + ' beat' : ''}; let go and it stops. ${sh ? '' : 'SHIFT + pad: ' + padFxOf(m === 'fx1' ? 0 : 1, i, true).name + '.'}`; }
+    }
+  }
+
+  // ---------- fullscreen
+  function toggleFull() {
+    if (document.fullscreenElement) { document.exitFullscreen().catch(() => {}); return; }
+    const p = document.documentElement.requestFullscreen ? document.documentElement.requestFullscreen() : null;
+    if (p && p.catch) p.catch(() => toast('This browser wouldn\'t go fullscreen. F11 does the same.'));
+  }
+  function paintFull() { const b = $('btnFull'); if (b) { b.querySelector('.long').textContent = document.fullscreenElement ? ' Exit fullscreen' : ' Fullscreen'; b.dataset.name = document.fullscreenElement ? 'Exit fullscreen (F or Esc)' : 'Fullscreen (F)'; } setTimeout(layoutDJ, 60); }
+
+  // ---------- settings panel
+  function toggleSettings(show) {
+    const p = $('setPanel');
+    const on = show != null ? show : p.hidden;
+    p.hidden = !on;
+    if (on) { const r = $('btnSettings').getBoundingClientRect(); p.style.top = (r.bottom + 8) + 'px'; p.style.left = Math.max(8, Math.min(window.innerWidth - p.offsetWidth - 8, r.right - p.offsetWidth)) + 'px'; paintMicUI(); }
+  }
+
+  function ctlFrame() {
+    if (!CTL.ready) return;
+    for (const d of decks) {
+      const p = d.track ? posNow(d) : 0, s = d.id;
+      const rot = (p * 200) % 360; // a 33 1/3 rpm record turns 200 degrees a second
+      $('jogM' + s).style.setProperty('--rot', rot.toFixed(1) + 'deg');
+      $('jogP' + s).style.setProperty('--p', (d.duration ? p / d.duration * 100 : 0).toFixed(1) + '%');
+      const t = fmtShort(p); if ($('jogT' + s).textContent !== t) $('jogT' + s).textContent = t;
+      const li = d.track ? Math.round(rot / 22.5) % 16 : -1, leds = $('jog' + s).querySelectorAll('.led');
+      if (CTL['led' + s] !== li) { CTL['led' + s] = li; leds.forEach((e, k) => { const dist = li < 0 ? 99 : Math.min(Math.abs(k - li), 16 - Math.abs(k - li)); e.classList.toggle('on', dist === 0); e.classList.toggle('near', dist === 1); }); }
+      $('jog' + s).classList.toggle('kbdeck', kbDeck === d);
+      paintDeckBtns(d);
+      if (performance.now() - (d.padPaintT || 0) > 120) { d.padPaintT = performance.now(); paintPads(d); }
+    }
+    document.querySelectorAll('#ctl .kn').forEach((kn) => {
+      const inp = kn.querySelector('input');
+      const id = kn.id.slice(3);
+      const v = inp ? inp.value / 1000 : (CTL.levels[id] != null ? CTL.levels[id] : (id === 'browseK' ? 0.5 : 0));
+      if (CTL.knobVals.get(kn) !== v) { CTL.knobVals.set(kn, v); paintKnob(kn, v); }
+    });
+    const mr = $('micRing'); if (mr) mr.style.setProperty('--lvl', ((FXS.micLvl || 0) * 100).toFixed(1) + '%');
+    $('midiPill').classList.toggle('ok', !!M.in);
+    paintFxUI();
+  }
+
+  function ctlInit() {
+    for (const d of decks) {
+      const s = d.id, i0 = s - 1;
+      // buttons that follow the FLX4's labels (fresh copies drop the old handlers)
+      const fresh = (id) => { const el = $(id); const c = el.cloneNode(true); el.replaceWith(c); return c; };
+      fresh('loopIn' + s).onclick = () => { ctlIn(d, shiftOn(i0)); };
+      fresh('loopOut' + s).onclick = () => { ctlOut(d, shiftOn(i0)); };
+      fresh('reloop' + s).onclick = () => { if (shiftOn(i0)) ctlActive(d); else fourBeat(d); };
+      fresh('half' + s).onclick = () => { if (shiftOn(i0)) delCue(d); else callPrev(d); };
+      fresh('double' + s).onclick = () => { if (shiftOn(i0)) memCue(d); else callNext(d); };
+      const sy = fresh('sync' + s);
+      let syncT = null, syncLong = false;
+      sy.addEventListener('pointerdown', () => { syncLong = false; syncT = setTimeout(() => { syncLong = true; setLeader(d); }, 900); });
+      sy.addEventListener('pointerup', () => { clearTimeout(syncT); if (syncLong) return; if (shiftOn(i0)) cycleRange(); else toggleSync(d); });
+      sy.addEventListener('pointerleave', () => clearTimeout(syncT));
+      const cu = fresh('cue' + s);
+      cu.addEventListener('pointerdown', () => { if (shiftOn(i0)) toStart(d); else cueDown(d); });
+      cu.addEventListener('pointerup', () => cueUp(d)); cu.addEventListener('pointerleave', () => cueUp(d));
+      fresh('play' + s).onclick = () => playPress(d);
+      $('shift' + s).onclick = () => { CTL.latch[i0] = !CTL.latch[i0]; paintShift(); };
+      ['hot', 'fx1', 'jump', 'smp'].forEach((k) => { $(`pm${s}_${k}`).onclick = () => modeBtnPress(d, k); });
+      for (let i = 0; i < 8; i++) {
+        const b = $(`hot${s}_${i}`);
+        b.addEventListener('pointerdown', (e) => { e.preventDefault(); CTL.held.add(b); b.classList.add('held'); padPress(d, i, true, e.shiftKey || null); });
+        const up = () => { if (!CTL.held.has(b)) return; CTL.held.delete(b); b.classList.remove('held'); padPress(d, i, false); };
+        b.addEventListener('pointerup', up); b.addEventListener('pointerleave', up);
+      }
+      wireJog(d);
+      document.querySelectorAll(`#ctl .d${s}`).forEach((el) => el.addEventListener('pointerdown', () => setKbDeck(d)));
+    }
+    applyHwMap(); // light-up map: every control's FLX4 messages (after the buttons above were replaced with fresh copies)
+    document.querySelectorAll('#ctl .kn').forEach(wireKnob);
+    $('ldBtn1').onclick = () => ldPress(1, shiftOn(0) || shiftOn(1));
+    $('ldBtn2').onclick = () => ldPress(2, shiftOn(0) || shiftOn(1));
+    $('smartCfx').onclick = () => { if (shiftOn(0) || shiftOn(1)) cfxPreset(1); else setSmartCfx(!FXS.smartCfx); };
+    $('smartFader').onclick = () => setSmartFader(!FXS.smartFader);
+    $('masterCue').onclick = () => setMasterCue(!FXS.masterCue);
+    $('fxSel').onclick = () => fxSelect(shiftOn(0) || shiftOn(1) ? -1 : 1);
+    $('fxBeatL').onclick = () => { if (shiftOn(0) || shiftOn(1)) fxAuto(); else fxBeat(-1); };
+    $('fxBeatR').onclick = () => { if (shiftOn(0) || shiftOn(1)) fxTap(); else fxBeat(1); };
+    $('fxOn').onclick = () => { if (shiftOn(0) || shiftOn(1)) fxRelease(); else fxToggle(); };
+    $('fxDepth').addEventListener('input', (e) => fxDepth(e.target.value / 1000));
+    const lev = $('fxLever');
+    lev.addEventListener('click', (e) => { const r = lev.getBoundingClientRect(), f = (e.clientX - r.left) / r.width; fxLever(f < 0.36 ? '1' : f < 0.66 ? '2' : 'm'); });
+    lev.addEventListener('keydown', (e) => { if (e.key === 'ArrowLeft' || e.key === 'ArrowRight') { const o = ['1', '2', 'm'], i = o.indexOf(FXS.lever); fxLever(o[clamp(i + (e.key === 'ArrowRight' ? 1 : -1), 0, 2)]); e.preventDefault(); } });
+    // hover help
+    const over = (e) => { const el = e.target.closest('[data-help], .pad'); if (el && (el.closest('#ctl') || el.closest('header') || el.closest('.deck'))) showTip(el); else $('ctlTip').hidden = true; };
+    document.addEventListener('pointerover', over);
+    document.addEventListener('focusin', over);
+    document.addEventListener('pointerdown', () => { $('ctlTip').hidden = true; }, true);
+    // keyboard SHIFT shows the SHIFT labels for the keyboard deck
+    document.addEventListener('keydown', (e) => { if (e.key === 'Shift' && !CTL.keyShift) { CTL.keyShift = true; paintShift(); } if (e.code === 'KeyF' && !e.ctrlKey && !e.metaKey && !e.altKey && !typing(e) && !Beat.active) toggleFull(); });
+    document.addEventListener('keyup', (e) => { if (e.key === 'Shift') { CTL.keyShift = false; paintShift(); } });
+    window.addEventListener('blur', () => { if (CTL.keyShift) { CTL.keyShift = false; paintShift(); } });
+    // top bar: fullscreen, settings, tour
+    $('btnFull').onclick = toggleFull;
+    document.addEventListener('fullscreenchange', paintFull);
+    $('btnSettings').onclick = (e) => { e.stopPropagation(); toggleSettings(); };
+    document.addEventListener('pointerdown', (e) => { const p = $('setPanel'); if (!p.hidden && !p.contains(e.target) && e.target !== $('btnSettings')) toggleSettings(false); });
+    $('btnTour').onclick = () => Tour.start();
+    window.addEventListener('resize', layoutDJ);
+    new ResizeObserver(() => layoutDJ()).observe(document.querySelector('body > header'));
+    CTL.ready = true;
+    layoutDJ();
+    decks.forEach((d) => { paintPads(d); paintDeckBtns(d); });
+    paintShift();
+  }
+
+  // ---------- the guided tour: each step lights up a part of the on-screen FLX4 and waits for you to use it on the real one
+  const Tour = {
+    on: false, i: 0, done: false, steps: null,
+    rectOf(s) {
+      if (s.sel) { const el = document.querySelector(s.sel); if (el) return el.getBoundingClientRect(); }
+      const c = $('ctl').getBoundingClientRect(), k = c.width / CW, [x0, y0, x1, y1] = s.area;
+      return { left: c.left + x0 * k, top: c.top + y0 * k, width: (x1 - x0) * k, height: (y1 - y0) * k, right: c.left + x1 * k, bottom: c.top + y1 * k };
+    },
+    start() {
+      if (Beat.active) bmShow(false);
+      this.steps = TOUR_STEPS; this.on = true; this.i = 0; this.show();
+    },
+    end() { this.on = false; CTL.learn = null; $('tourDim').hidden = true; $('tourBox').hidden = true; settings.tourSeen = true; saveSettings(); },
+    go(k) { CTL.learn = null; this.i = clamp(this.i + k, 0, this.steps.length - 1); this.show(); },
+    show() {
+      const s = this.steps[this.i], dim = $('tourDim'), box = $('tourBox');
+      this.done = false;
+      const r = s.area || s.sel ? this.rectOf(s) : null;
+      if (r) { dim.hidden = false; Object.assign(dim.style, { left: (r.left - 6) + 'px', top: (r.top - 6) + 'px', width: (r.width + 12) + 'px', height: (r.height + 12) + 'px' }); }
+      else dim.hidden = true;
+      box.hidden = false;
+      box.innerHTML = `<div class="tstep">STEP ${this.i + 1} OF ${this.steps.length}</div><h3>${s.title}</h3><div>${s.text}</div>` +
+        (s.wait || s.learn ? `<div class="twait" id="tourWait">${s.waitText || 'Waiting for you to try it on the FLX4…'}</div>` : '') +
+        `<div class="trow"><button id="tourEnd">End tour</button><span class="grow"></span>${this.i > 0 ? '<button id="tourBack">Back</button>' : ''}<button id="tourNext" class="primary">${this.i === this.steps.length - 1 ? 'Finish' : (s.wait || s.learn) ? 'Skip' : 'Next'}</button></div>`;
+      $('tourEnd').onclick = () => this.end();
+      if ($('tourBack')) $('tourBack').onclick = () => this.go(-1);
+      $('tourNext').onclick = () => (this.i === this.steps.length - 1 ? this.end() : this.go(1));
+      // place the box beside the lit part, inside the window
+      const bw = box.offsetWidth, bh = box.offsetHeight;
+      let x = r ? r.right + 18 : (window.innerWidth - bw) / 2, y = r ? r.top : (window.innerHeight - bh) / 2;
+      if (r && x + bw > window.innerWidth - 10) x = r.left - bw - 18;
+      if (x < 10) { x = clamp(r ? r.left : 10, 10, window.innerWidth - bw - 10); y = r ? r.bottom + 16 : y; }
+      box.style.left = clamp(x, 10, window.innerWidth - bw - 10) + 'px'; box.style.top = clamp(y, 10, window.innerHeight - bh - 10) + 'px';
+      if (s.learn) this.startLearn(s);
+    },
+    heard(key, type, ch, n, v) {
+      const s = this.steps && this.steps[this.i];
+      if (!this.on || this.done || !s || !s.wait) return;
+      if (s.wait.includes(key)) this.ok(s.okText || 'Got it!');
+    },
+    ok(text) {
+      this.done = true;
+      const w = $('tourWait'); if (w) { w.textContent = '✓ ' + text; w.classList.add('done'); }
+      const b = $('tourNext'); if (b) b.textContent = this.i === this.steps.length - 1 ? 'Finish' : 'Next';
+      clearTimeout(this.t); this.t = setTimeout(() => { if (this.on && this.done) this.go(1); }, 1600);
+    },
+    // learn which message a control sends (the FLX4's level knobs and master CUE aren't in the public maps)
+    startLearn(s) {
+      const kind = s.learn.kind;
+      CTL.learn = (type, ch, n, v, key) => {
+        if (CTL.known.has(key)) return false;
+        if (kind === 'cc' && type !== 0xB0) return false;
+        if (kind === 'note' && !(type === 0x90 && v > 0)) return false;
+        const num = type === 0xB0 ? (n >= 0x20 && n < 0x40 ? n - 0x20 : n) : n;
+        settings.hwMap = Object.assign({}, CTL.hwMap, settings.hwMap || {});
+        for (const k of ['micLevel', 'masterLevel', 'hpLevel', 'masterCue']) { const e = settings.hwMap[k]; if (e && e.type === kind && e.ch === ch && e.num === num) settings.hwMap[k] = null; }
+        settings.hwMap[s.learn.name] = { type: kind, ch, num };
+        saveSettings(); applyHwMap();
+        CTL.learn = null;
+        this.ok(`${s.learn.label} learned (${kind === 'cc' ? 'knob' : 'button'} ${num} on channel ${ch + 1}).`);
+        return true;
+      };
+    }
+  };
+  const TOUR_STEPS = [
+    { title: 'Your FLX4, on screen', text: 'Every control on screen sits where it is on your controller. This tour lights up one part at a time: try it on the FLX4 and the step moves on by itself. Point at anything on screen for a reminder of what it does.' },
+    { title: 'Pick a song and load it', area: [740, 20, 1060, 135], text: 'Turn <b>BROWSE</b> to move through your songs, then press <b>LOAD</b> on the left to put the song on deck 1.', wait: ['n:6:70', 'n:6:71'] },
+    { title: 'Play and cue', area: [20, 640, 160, 990], text: 'Press <b>PLAY/PAUSE</b>. <b>CUE</b> jumps back to the cue point; hold it to listen from there.', wait: ['n:0:11', 'n:1:11'] },
+    { title: 'The jog wheel', sel: '#jog1', text: 'Turn the <b>edge</b> of the jog wheel: the song speeds up or slows down for a moment. That nudge lines up beats by ear. Touching the top scratches when Scratch is on in Settings.', wait: ['c:0:33', 'c:0:34', 'c:0:35', 'c:1:33', 'c:1:34', 'c:1:35'] },
+    { title: 'Tempo and BEAT SYNC', area: [460, 40, 612, 990], text: 'The <b>TEMPO</b> slider sets the speed. <b>BEAT SYNC</b> matches this deck to the other deck for you. Press BEAT SYNC on either deck.', wait: ['n:0:88', 'n:1:88'] },
+    { title: 'SHIFT: every control\'s second job', area: [20, 640, 160, 730], text: 'Hold <b>SHIFT</b>. On screen, the small boxed labels swap with the big ones: that\'s what each control does while SHIFT is held.', wait: ['n:0:63', 'n:1:63'] },
+    { title: 'Loops', area: [30, 40, 330, 185], text: 'Press <b>4 BEAT/EXIT</b> to loop 4 beats; press it again to leave the loop. IN and OUT make a loop of any length.', wait: ['n:0:77', 'n:1:77'] },
+    { title: 'Pads and pad modes', area: [140, 730, 480, 965], text: 'The four buttons above the pads pick what the pads do. Press <b>HOT CUE</b>, then tap a pad to save a cue point; tap it again to jump back. The screen shows what each pad does in every mode.', wait: ['p:0:0', 'p:0:1', 'p:0:2', 'p:0:3', 'p:0:4', 'p:0:5', 'p:0:6', 'p:0:7', 'p:1:0', 'p:1:1', 'p:1:2', 'p:1:3', 'p:1:4', 'p:1:5', 'p:1:6', 'p:1:7'] },
+    { title: 'The EQ', area: [770, 110, 1030, 470], text: 'Each channel has <b>TRIM</b> (how loud it comes in) and three EQ knobs. Turn a <b>LOW</b> knob down and back up: the kick and bass drop out and come back.', wait: ['c:0:15', 'c:1:15'] },
+    { title: 'Faders and the crossfader', area: [770, 600, 1030, 980], text: 'Channel faders set each deck\'s volume; the <b>crossfader</b> fades from deck 1 to deck 2. Move the crossfader.', wait: ['c:6:31'] },
+    { title: 'Headphones', area: [620, 580, 1030, 790], text: 'Press a channel\'s <b>CUE</b> to hear it in your headphones. <b>MIX</b> blends the cued deck (left) with the main mix (right).', wait: ['n:0:84', 'n:1:84'] },
+    { title: 'BEAT FX', area: [1050, 280, 1180, 900], text: 'Pick an effect with <b>FX SELECT</b>, its length with <b>BEAT</b>, how much with <b>LEVEL/DEPTH</b>, and where with the switch (deck 1, deck 2 or both). Press <b>ON/OFF</b> to hear it.', wait: ['n:4:71', 'n:5:71'] },
+    { title: 'SMART CFX and SMART FADER', area: [630, 480, 750, 880], text: '<b>SMART CFX</b> makes the CFX knobs add a mix of effects (SHIFT + it picks the mix). <b>SMART FADER</b> glides the tempo and swaps the bass as you crossfade. Press SMART CFX.', wait: ['n:6:0'] },
+    { title: 'Learn: MIC LEVEL', area: [630, 270, 750, 400], text: 'Your FLX4 reports some knobs that no public map lists. Turn <b>MIC LEVEL</b> a little so the app learns which one it is. (No mic needed.)', learn: { kind: 'cc', name: 'micLevel', label: 'MIC LEVEL' }, waitText: 'Turn MIC LEVEL…' },
+    { title: 'Learn: MASTER LEVEL', area: [1050, 95, 1180, 210], text: 'Now turn <b>MASTER LEVEL</b> a little (it\'s fine to turn it back).', learn: { kind: 'cc', name: 'masterLevel', label: 'MASTER LEVEL' }, waitText: 'Turn MASTER LEVEL…' },
+    { title: 'Learn: HEADPHONES LEVEL', area: [630, 680, 750, 790], text: 'And turn the headphones <b>LEVEL</b> knob a little.', learn: { kind: 'cc', name: 'hpLevel', label: 'HEADPHONES LEVEL' }, waitText: 'Turn the headphones LEVEL…' },
+    { title: 'Learn: master CUE', area: [1070, 235, 1155, 270], text: 'Press the <b>CUE</b> button under MASTER LEVEL. It sends the main mix to your headphones.', learn: { kind: 'note', name: 'masterCue', label: 'Master CUE' }, waitText: 'Press the master CUE…' },
+    { title: 'That\'s your FLX4', text: 'Point at any control for a reminder. You can take the tour again from the top bar. Have fun!' }
+  ];
+
+  // What the tour learned (or the best guess): the FLX4's level knobs and master CUE.
+  function applyHwMap() {
+    const m = Object.assign({ micLevel: { type: 'cc', ch: 6, num: 22 }, masterLevel: { type: 'cc', ch: 6, num: 13 }, hpLevel: { type: 'cc', ch: 6, num: 5 }, masterCue: null }, settings.hwMap || {});
+    CTL.hwMap = m;
+    ['micLevel', 'masterLevel', 'hpLevel', 'masterCue'].forEach((k) => {
+      const el = $(k === 'masterCue' ? 'masterCue' : 'kn_' + k); if (!el) return;
+      const e = m[k]; el.dataset.hw = e ? `${e.type === 'cc' ? 'c' : 'n'}:${e.ch}:${e.num}` : '';
+    });
+    CTL.hw.clear();
+    document.querySelectorAll('#ctl [data-hw]').forEach((el) => el.dataset.hw.split(' ').filter(Boolean).forEach((k) => { if (!CTL.hw.has(k)) CTL.hw.set(k, []); CTL.hw.get(k).push(el); }));
+    const assignable = new Set(['micLevel', 'masterLevel', 'hpLevel', 'masterCue'].map((k) => m[k] && `${m[k].type === 'cc' ? 'c' : 'n'}:${m[k].ch}:${m[k].num}`).filter(Boolean));
+    CTL.known = new Set([...CTL.hw.keys()].filter((k) => !assignable.has(k)));
+  }
+  // A 14-bit knob the FLX4 sends on the mixer channel that the app doesn't use otherwise: maybe a level knob.
+  function hwLevel(ch, num, val) {
+    const m = CTL.hwMap || {};
+    for (const k of ['micLevel', 'masterLevel', 'hpLevel']) { const e = m[k]; if (e && e.type === 'cc' && e.ch === ch && e.num === num) { CTL.levels[k] = val; return true; } }
+    return false;
+  }
+  function hwNote(ch, num, down) {
+    const e = CTL.hwMap && CTL.hwMap.masterCue;
+    if (e && e.type === 'note' && e.ch === ch && e.num === num) { if (down) setMasterCue(!FXS.masterCue); return true; }
+    return false;
+  }
+
+  // ---------- effects: BEAT FX (one unit, on deck 1, deck 2 or the whole mix), PAD FX (per deck), SMART CFX, SMART FADER,
+  // master CUE and the FLX4's mic input. All built from Web Audio nodes; lengths follow the beat.
+  const FX_BEATS = [1 / 8, 1 / 4, 1 / 2, 3 / 4, 1, 2, 4, 8];
+  const FX_BEAT_TXT = ['1/8', '1/4', '1/2', '3/4', '1', '2', '4', '8'];
+  const BEAT_FX = [
+    { id: 'echo', name: 'ECHO', beat: 2 }, { id: 'pingpong', name: 'PING PONG', beat: 2 }, { id: 'reverb', name: 'REVERB', beat: 4 },
+    { id: 'flanger', name: 'FLANGER', beat: 6 }, { id: 'phaser', name: 'PHASER', beat: 6 }, { id: 'filter', name: 'FILTER', beat: 6 },
+    { id: 'trans', name: 'TRANS', beat: 1 }, { id: 'roll', name: 'ROLL', beat: 2 }
+  ];
+  const SEND_FX = new Set(['echo', 'pingpong', 'reverb']);
+  // PAD FX1, PAD FX1 + SHIFT, PAD FX2, PAD FX2 + SHIFT: [effect, beats]
+  const PAD_FX = [
+    [['echo', 1 / 2], ['echo', 1], ['roll', 1 / 4], ['roll', 1 / 2], ['trans', 1 / 4], ['flanger', 2], ['filter', 1], ['reverb', 1]],
+    [['echo', 1 / 4], ['echo', 3 / 4], ['roll', 1 / 8], ['roll', 1], ['trans', 1 / 8], ['phaser', 2], ['pingpong', 1 / 2], ['reverb', 4]],
+    [['pingpong', 1 / 4], ['pingpong', 1], ['roll', 3 / 4], ['roll', 2], ['trans', 1 / 2], ['flanger', 4], ['phaser', 4], ['filter', 4]],
+    [['echo', 2], ['pingpong', 3 / 4], ['roll', 1 / 16], ['trans', 1], ['trans', 2], ['phaser', 1], ['flanger', 1], ['reverb', 8]]
+  ];
+  const FX_NAME = { echo: 'ECHO', pingpong: 'PING PONG', reverb: 'REVERB', flanger: 'FLANGER', phaser: 'PHASER', filter: 'FILTER', trans: 'TRANS', roll: 'ROLL' };
+  const FX_SHORT = { echo: 'ECHO', pingpong: 'PING', reverb: 'VERB', flanger: 'FLNG', phaser: 'PHSR', filter: 'FLTR', trans: 'TRANS', roll: 'ROLL' };
+  const CFX_PRESETS = [{ id: 'dub', name: 'DUB ECHO' }, { id: 'sweep', name: 'SWEEP' }, { id: 'noise', name: 'NOISE' }, { id: 'crush', name: 'CRUSH' }, { id: 'space', name: 'SPACE' }];
+  const FXS = { sel: 0, beatOf: {}, on: false, lever: '2', depth: 0.5, tap: null, taps: [], releasing: null, smartCfx: false, cfxPreset: 0, smartFader: false, masterCue: false,
+    padOn: [null, null], padUnit: [null, null], micLvl: 0, mic: null, micState: 'off', micIsMix: false, env: { mic: [], mix: [] }, uiKey: '', sf: null };
+  const btxt = (b) => (b === 1 / 16 ? '1/16' : b === 1 / 8 ? '1/8' : b === 1 / 4 ? '1/4' : b === 1 / 2 ? '1/2' : b === 3 / 4 ? '3/4' : String(b));
+  function padFxOf(bank, i, shift) { const [id, beat] = PAD_FX[bank * 2 + (shift ? 1 : 0)][i]; return { id, beat, name: FX_NAME[id], short: FX_SHORT[id], beatTxt: btxt(beat) }; }
+
+  // ---- building blocks
+  let impulses = null;
+  function impulse(ctx, secs) {
+    impulses = impulses || new Map();
+    const key = ctx.sampleRate + ':' + secs;
+    if (impulses.has(key)) return impulses.get(key);
+    const n = Math.round(ctx.sampleRate * secs), b = ctx.createBuffer(2, n, ctx.sampleRate);
+    let s = 12345;
+    for (let c = 0; c < 2; c++) {
+      const d = b.getChannelData(c);
+      for (let i = 0; i < n; i++) { s = (Math.imul(s, 1664525) + 1013904223) >>> 0; const t = i / n; d[i] = (s / 2147483648 - 1) * Math.pow(1 - t, 2.2) * (i < 0.012 * ctx.sampleRate ? i / (0.012 * ctx.sampleRate) : 1); }
+    }
+    impulses.set(key, b);
+    return b;
+  }
+  function noiseBuffer(ctx) {
+    const n = ctx.sampleRate * 2, b = ctx.createBuffer(2, n, ctx.sampleRate);
+    let s = 777;
+    for (let c = 0; c < 2; c++) { const d = b.getChannelData(c); for (let i = 0; i < n; i++) { s = (Math.imul(s, 1664525) + 1013904223) >>> 0; d[i] = s / 2147483648 - 1; } }
+    return b;
+  }
+  // Chrome (and Brave) add one block of audio (128 samples) to every trip round a feedback loop, so a loop set to t repeats
+  // every t + 128 samples and drifts off the beat. Loops are set that much shorter; startAudio measures the real amount.
+  const loopQ = (ctx) => (FXS.loopN != null ? FXS.loopN : 128) / ctx.sampleRate;
+  async function measureLoop() {
+    try {
+      const sr = 48000, c = new OfflineAudioContext(1, 4096, sr), b = c.createBuffer(1, 4096, sr);
+      b.getChannelData(0)[64] = 1;
+      const src = c.createBufferSource(), d = c.createDelay(1), g = c.createGain();
+      src.buffer = b; d.delayTime.value = 0.01; g.gain.value = 0.5;
+      src.connect(d); d.connect(g); g.connect(d); d.connect(c.destination); src.start();
+      const y = (await c.startRendering()).getChannelData(0), hits = [];
+      for (let i = 1; i < y.length; i++) if (Math.abs(y[i]) > 0.2 && (!hits.length || i - hits[hits.length - 1] > 100)) hits.push(i);
+      if (hits.length >= 2) FXS.loopN = Math.max(0, Math.min(512, hits[1] - hits[0] - 480));
+    } catch (e) { /* keep the default */ }
+  }
+  // One effect: send -> [effect] -> wet. Units stay built once made; ROLL keeps recording so it can repeat the last beat.
+  function makeUnit(ctx, id) {
+    const u = { id, send: ctx.createGain(), wet: ctx.createGain(), on: false, nodes: [] };
+    u.send.gain.value = 0; u.wet.gain.value = 0;
+    const lfo = (freqParamTargets) => { const o = ctx.createOscillator(); o.type = 'sine'; o.start(); u.lfo = o; return o; };
+    switch (id) {
+      case 'echo': {
+        const d = ctx.createDelay(8), fb = ctx.createGain(), lp = ctx.createBiquadFilter();
+        lp.type = 'lowpass'; lp.frequency.value = 4200; fb.gain.value = 0.5;
+        u.send.connect(d); d.connect(lp); lp.connect(fb); fb.connect(d); d.connect(u.wet);
+        u.set = (t, depth, now) => { d.delayTime.setTargetAtTime(Math.min(7.9, Math.max(loopQ(ctx), t - loopQ(ctx))), now, 0.02); u.setDepth(depth, now); };
+        u.setDepth = (depth, now) => fb.gain.setTargetAtTime(0.3 + 0.38 * depth, now, 0.02);
+        u.level = (depth) => depth * 0.95; u.tail = 4; break;
+      }
+      case 'pingpong': {
+        // left at t, 3t, 5t…, right at 2t, 4t…: two loops with one delay each, so every repeat stays on the beat
+        const pre = ctx.createDelay(8), aIn = ctx.createGain(), aD = ctx.createDelay(8), aFb = ctx.createGain(), bD = ctx.createDelay(8), bFb = ctx.createGain();
+        const pl = ctx.createStereoPanner(), pr = ctx.createStereoPanner();
+        pl.pan.value = -0.9; pr.pan.value = 0.9; aIn.gain.value = aFb.gain.value = bFb.gain.value = 0.5;
+        u.send.connect(pre); pre.connect(pl); pre.connect(aIn); aIn.connect(aD); aD.connect(aFb); aFb.connect(aD); aD.connect(pl);
+        u.send.connect(bD); bD.connect(bFb); bFb.connect(bD); bD.connect(pr);
+        pl.connect(u.wet); pr.connect(u.wet);
+        u.set = (t, depth, now) => {
+          const q = loopQ(ctx), tt = Math.min(3.95, t), two = Math.max(q, 2 * tt - q);
+          pre.delayTime.setTargetAtTime(tt, now, 0.02); aD.delayTime.setTargetAtTime(two, now, 0.02); bD.delayTime.setTargetAtTime(two, now, 0.02);
+          u.setDepth(depth, now);
+        };
+        u.setDepth = (depth, now) => { const fb = 0.28 + 0.36 * depth; aIn.gain.setTargetAtTime(fb, now, 0.02); aFb.gain.setTargetAtTime(fb, now, 0.02); bFb.gain.setTargetAtTime(fb, now, 0.02); };
+        u.level = (depth) => depth * 0.95; u.tail = 4; break;
+      }
+      case 'reverb': {
+        const cv = ctx.createConvolver(), hp = ctx.createBiquadFilter();
+        hp.type = 'highpass'; hp.frequency.value = 180;
+        u.send.connect(hp); hp.connect(cv); cv.connect(u.wet);
+        u.secs = 0;
+        u.set = (t, depth) => { const secs = t < 0.4 ? 1.2 : t < 1.2 ? 2.2 : t < 3 ? 3.2 : 4.5; if (secs !== u.secs) { u.secs = secs; cv.buffer = impulse(ctx, secs); } };
+        u.setDepth = () => {};
+        u.level = (depth) => depth * 1.1; u.tail = 5; break;
+      }
+      case 'flanger': {
+        const d = ctx.createDelay(0.03), fb = ctx.createGain(), o = lfo(), og = ctx.createGain();
+        d.delayTime.value = 0.004; og.gain.value = 0.0032; fb.gain.value = 0.55;
+        o.connect(og); og.connect(d.delayTime);
+        u.send.connect(d); d.connect(fb); fb.connect(d); d.connect(u.wet);
+        u.set = (t, depth, now) => { o.frequency.setTargetAtTime(1 / Math.max(0.2, t), now, 0.05); u.setDepth(depth, now); };
+        u.setDepth = (depth, now) => fb.gain.setTargetAtTime(0.35 + 0.5 * depth, now, 0.05);
+        u.insert = (depth) => [1 - 0.35 * depth, 0.75 * depth + 0.15]; break;
+      }
+      case 'phaser': {
+        // six all-pass stages swept by the beat; mixed with the dry sound they cut moving notches
+        const o = lfo(), og = ctx.createGain();
+        og.gain.value = 650;
+        let prev = u.send;
+        for (let k = 0; k < 6; k++) { const ap = ctx.createBiquadFilter(); ap.type = 'allpass'; ap.frequency.value = 700 + k * 260; ap.Q.value = 0.8; og.connect(ap.frequency); prev.connect(ap); prev = ap; }
+        o.connect(og); prev.connect(u.wet);
+        u.set = (t, depth, now) => { o.frequency.setTargetAtTime(1 / Math.max(0.2, t), now, 0.05); u.setDepth(depth, now); };
+        u.setDepth = (depth, now) => og.gain.setTargetAtTime(300 + 600 * depth, now, 0.05);
+        u.insert = (depth) => [1 - 0.4 * depth, 0.8 * depth + 0.1]; break;
+      }
+      case 'filter': {
+        const f = ctx.createBiquadFilter(), o = lfo(), og = ctx.createGain();
+        f.type = 'lowpass'; f.frequency.value = 1400; f.Q.value = 7; og.gain.value = 1250;
+        o.connect(og); og.connect(f.frequency); u.send.connect(f); f.connect(u.wet);
+        u.set = (t, depth, now) => { o.frequency.setTargetAtTime(1 / Math.max(0.2, t), now, 0.05); u.setDepth(depth, now); };
+        u.setDepth = (depth, now) => f.Q.setTargetAtTime(2 + 9 * depth, now, 0.05);
+        u.insert = (depth) => [1 - depth, 0.2 + 0.85 * depth]; break;
+      }
+      case 'trans': {
+        const g = ctx.createGain(), sq = ctx.createGain();
+        g.gain.value = 1; sq.gain.value = 0;
+        u.send.connect(g); g.connect(u.wet);
+        u.set = (t, depth, now, startAt) => {
+          if (u.osc) { try { u.osc.stop(); u.osc.disconnect(); } catch (e) { /* ignore */ } }
+          const o = ctx.createOscillator(); o.type = 'square'; o.frequency.value = 1 / Math.max(0.03, t); o.connect(sq); sq.connect(g.gain);
+          o.start(startAt || now); u.osc = o;
+          u.setDepth(depth, now);
+        };
+        u.setDepth = (depth, now) => { g.gain.setTargetAtTime(1 - 0.5 * depth, now, 0.01); sq.gain.setTargetAtTime(0.5 * depth, now, 0.01); };
+        u.insert = () => [0, 1]; break;
+      }
+      case 'roll': {
+        const d = ctx.createDelay(4.2), ig = ctx.createGain(), fb = ctx.createGain();
+        ig.gain.value = 1; fb.gain.value = 0;
+        u.send.gain.value = 1; // keeps recording, so the last beat is there when the roll starts
+        u.send.connect(ig); ig.connect(d); d.connect(fb); fb.connect(d); d.connect(u.wet);
+        u.roll = (on, t, at) => {
+          if (on) { d.delayTime.setValueAtTime(Math.min(4.1, Math.max(loopQ(ctx), t - loopQ(ctx))), at - 0.001); ig.gain.setValueAtTime(0, at); fb.gain.setValueAtTime(1, at); }
+          else { ig.gain.setTargetAtTime(1, at, 0.005); fb.gain.setTargetAtTime(0, at, 0.005); }
+        };
+        u.set = () => {}; u.setDepth = () => {};
+        u.insert = () => [0, 1]; u.keepSend = true; break;
+      }
+    }
+    return u;
+  }
+  // Where effects plug in: each deck's channel after the crossfader, and the whole mix before the limiter.
+  function makeSlot(ctx, name) {
+    const s = { name, ctx, input: ctx.createGain(), dry: ctx.createGain(), output: ctx.createGain(), units: new Map() };
+    s.input.connect(s.dry); s.dry.connect(s.output);
+    return s;
+  }
+  function slotUnit(s, owner, id) {
+    const k = owner + ':' + id;
+    if (!s.units.has(k)) { const u = makeUnit(s.ctx, id); s.input.connect(u.send); u.wet.connect(s.output); s.units.set(k, u); }
+    return s.units.get(k);
+  }
+  function fxSlots() {
+    if (!A.ctx || !A.mfx) return null;
+    return { '1': deck1.fxSlot, '2': deck2.fxSlot, m: A.mfx };
+  }
+  function deckBpm(d) { return d.bpm && d.track ? d.bpm * d.rate : null; }
+  function fxDeck() {
+    if (FXS.lever === '1') return deck1;
+    if (FXS.lever === '2') return deck2;
+    const lead = decks.find((d) => d.playing && !d.sync && d.bpm) || decks.find((d) => d.playing && d.bpm) || deck1;
+    return lead;
+  }
+  function fxBpm() { if (FXS.tap) return FXS.tap; const d = fxDeck(); return deckBpm(d) || deckBpm(other(d)) || 120; }
+  // Seconds until the next multiple of g beats on deck d's beat grid (0 when it isn't playing).
+  function gridWait(d, g) {
+    if (!d || !d.playing || !d.bpm) return 0;
+    const b = (posNow(d) - (d.firstBeat || 0)) * d.bpm / 60, next = Math.ceil(b / g - 1e-6) * g;
+    return Math.max(0, (next - b) * 60 / d.bpm / (d.rate || 1));
+  }
+  // The slot's dry level: the lowest any effect that's on asks for (insert effects replace some of the sound).
+  function applyDry(s, at) { let dry = 1; for (const u of s.units.values()) if (u.on && u.dryVal != null) dry = Math.min(dry, u.dryVal); s.dry.gain.setTargetAtTime(dry, at, 0.006); }
+  // Switches unit u in slot s on or off. depth 0-1; beats = the effect's length.
+  function engage(s, u, on, beats, depth, d, quantize) {
+    const ctx = s.ctx, now = ctx.currentTime, bpm = d && deckBpm(d) ? deckBpm(d) : fxBpm(), t = beats * 60 / bpm;
+    const at = quantize ? now + gridWait(d, Math.min(beats, 1)) + 0.005 : now + 0.005;
+    if (on) {
+      u.set(t, depth, now, at);
+      if (u.roll) u.roll(true, t, at);
+      u.on = true;
+      if (u.insert) { const [dry, wet] = u.insert(depth); u.dryVal = dry; u.wet.gain.setTargetAtTime(wet, at, 0.006); }
+      else { u.dryVal = null; u.wet.gain.setTargetAtTime(u.level(depth), now, 0.01); }
+      applyDry(s, at);
+      if (!u.keepSend) u.send.gain.setTargetAtTime(1, at, 0.004);
+    } else {
+      if (u.roll) u.roll(false, 0, now);
+      if (!u.keepSend) u.send.gain.setTargetAtTime(0, now, 0.004);
+      u.on = false; u.dryVal = null;
+      applyDry(s, now);
+      u.wet.gain.setTargetAtTime(0, now, u.insert ? 0.008 : 0.03);
+    }
+  }
+  // LEVEL/DEPTH turned while the effect plays: no restart, so a roll keeps its loop.
+  function depthLive(s, u, depth) {
+    const now = s.ctx.currentTime;
+    u.setDepth(depth, now);
+    if (u.insert) { const [dry, wet] = u.insert(depth); u.dryVal = dry; u.wet.gain.setTargetAtTime(wet, now, 0.01); applyDry(s, now); }
+    else u.wet.gain.setTargetAtTime(u.level(depth), now, 0.02);
+  }
+  function beatOf(i) { return FXS.beatOf[i] != null ? FXS.beatOf[i] : BEAT_FX[i].beat; }
+
+  // ---- BEAT FX
+  function beatUnitFor(lever) { const sl = fxSlots(); return sl ? slotUnit(sl[lever], 'beat', BEAT_FX[FXS.sel].id) : null; }
+  function fxApply() {
+    const sl = fxSlots(); if (!sl) return;
+    const u = beatUnitFor(FXS.lever), d = fxDeck(), beats = FX_BEATS[beatOf(FXS.sel)];
+    if (FXS.on) engage(sl[FXS.lever], u, true, beats, FXS.depth, FXS.tap ? null : d, BEAT_FX[FXS.sel].id === 'roll' || BEAT_FX[FXS.sel].id === 'trans');
+  }
+  function fxAllOff(except) {
+    const sl = fxSlots(); if (!sl) return;
+    for (const k of ['1', '2', 'm']) for (const [key, u] of sl[k].units) if (key.startsWith('beat:') && u !== except && u.on) engage(sl[k], u, false);
+  }
+  async function fxToggle() {
+    await startAudio();
+    FXS.on = !FXS.on; clearTimeout(FXS.releasing); FXS.releasing = null;
+    if (FXS.on) { fxAllOff(); fxApply(); } else fxAllOff();
+    paintFxUI(true);
+  }
+  function fxRelease() {
+    if (!FXS.on) return;
+    FXS.on = false;
+    const sl = fxSlots(); if (!sl) return;
+    const u = beatUnitFor(FXS.lever);
+    if (SEND_FX.has(u.id)) { // stop feeding it; the echoes or reverb fade out by themselves
+      const now = sl[FXS.lever].ctx.currentTime;
+      u.send.gain.setTargetAtTime(0, now, 0.004); u.on = false;
+      FXS.releasing = setTimeout(() => { u.wet.gain.setTargetAtTime(0, sl[FXS.lever].ctx.currentTime, 0.2); FXS.releasing = null; }, u.tail * 1000);
+    } else engage(sl[FXS.lever], u, false);
+    paintFxUI(true);
+  }
+  function fxSelect(dir) {
+    const was = FXS.on;
+    if (was) fxAllOff();
+    FXS.sel = (FXS.sel + dir + BEAT_FX.length) % BEAT_FX.length;
+    if (was) fxApply();
+    paintFxUI(true);
+  }
+  function fxBeat(dir) {
+    const i = FXS.sel; FXS.beatOf[i] = clamp(beatOf(i) + dir, 0, BEAT_FX[i].id === 'roll' ? 5 : FX_BEATS.length - 1);
+    if (FXS.on) fxApply();
+    paintFxUI(true);
+  }
+  function fxAuto() { FXS.tap = null; FXS.taps = []; if (FXS.on) fxApply(); paintFxUI(true); toast('BEAT FX follows the deck\'s tempo (AUTO).', 1500); }
+  function fxTap() {
+    const t = performance.now();
+    FXS.taps = FXS.taps.filter((x) => t - x < 2500); FXS.taps.push(t);
+    if (FXS.taps.length >= 2) {
+      const gaps = []; for (let k = 1; k < FXS.taps.length; k++) gaps.push(FXS.taps[k] - FXS.taps[k - 1]);
+      const bpm = 60000 / (gaps.reduce((a, b) => a + b, 0) / gaps.length);
+      if (bpm > 50 && bpm < 220) { FXS.tap = Math.round(bpm * 10) / 10; if (FXS.on) fxApply(); }
+    }
+    paintFxUI(true);
+  }
+  function fxDepth(v, fromHw) {
+    FXS.depth = clamp(v, 0, 1);
+    if (fromHw) $('fxDepth').value = Math.round(FXS.depth * 1000);
+    const sl = fxSlots();
+    if (FXS.on && sl) depthLive(sl[FXS.lever], beatUnitFor(FXS.lever), FXS.depth);
+  }
+  function fxLever(pos) {
+    if (FXS.lever === pos) return;
+    const was = FXS.on;
+    if (was) fxAllOff();
+    FXS.lever = pos;
+    if (was) fxApply();
+    paintFxUI(true);
+  }
+  function paintFxUI(force) {
+    const e = BEAT_FX[FXS.sel], b = FX_BEAT_TXT[beatOf(FXS.sel)];
+    const info = `${FXS.lever === 'm' ? 'CH 1&2' : 'CH ' + FXS.lever} · ${FXS.tap ? 'TAP ' + FXS.tap.toFixed(1) : fxBpm().toFixed(1)} · ${FXS.on ? 'ON' : 'off'}`;
+    const key = [e.name, b, info, FXS.smartCfx, FXS.cfxPreset, FXS.smartFader, FXS.masterCue].join('|');
+    if (!force && key === FXS.uiKey) return;
+    FXS.uiKey = key;
+    if (!$('fxName')) return;
+    $('fxName').textContent = `${e.name} · ${b}`; $('fxInfo').textContent = info;
+    $('fxDisp').classList.toggle('on', FXS.on);
+    $('fxOn').classList.toggle('on', FXS.on);
+    $('fxLeverK').style.left = FXS.lever === '1' ? '4%' : FXS.lever === '2' ? '35%' : '66%';
+    ['1', '2', 'm'].forEach((k) => $('lv' + k).classList.toggle('lit', FXS.lever === k));
+    $('smartCfx').classList.toggle('on', FXS.smartCfx);
+    $('smartFader').classList.toggle('on', FXS.smartFader);
+    $('masterCue').classList.toggle('on', FXS.masterCue);
+  }
+
+  // ---- PAD FX: hold a pad, the effect plays on that deck; let go and it stops
+  function padFx(d, bank, i, shift, down) {
+    if (!d.fxSlot) { startAudio(); return; }
+    const e = padFxOf(bank, i, shift), i0 = d.id - 1;
+    const u = slotUnit(d.fxSlot, 'pad', e.id);
+    if (down) {
+      if (FXS.padUnit && FXS.padUnit[i0] && FXS.padUnit[i0] !== u) engage(d.fxSlot, FXS.padUnit[i0], false);
+      FXS.padUnit = FXS.padUnit || [null, null]; FXS.padUnit[i0] = u;
+      engage(d.fxSlot, u, true, e.beat, 0.75, d, e.id === 'roll' || e.id === 'trans');
+      FXS.padOn[i0] = `${bank ? 'fx2' : 'fx1'}:${i}:${shift ? 1 : 0}`;
+    } else if (FXS.padOn[i0] === `${bank ? 'fx2' : 'fx1'}:${i}:${shift ? 1 : 0}` || FXS.padUnit[i0] === u) {
+      engage(d.fxSlot, u, false); FXS.padOn[i0] = null; FXS.padUnit[i0] = null;
+    }
+    paintPads(d);
+  }
+
+  // ---- SMART CFX: the CFX knob adds a mix of effects on top of its filter
+  function buildSmart(d) {
+    const ctx = A.ctx, c = d.ch, sm = {};
+    sm.echo = ctx.createDelay(2); sm.echoFb = ctx.createGain(); sm.echoLp = ctx.createBiquadFilter(); sm.echoSend = ctx.createGain();
+    sm.echoLp.type = 'lowpass'; sm.echoLp.frequency.value = 2600; sm.echoFb.gain.value = 0.55; sm.echoSend.gain.value = 0;
+    c.post.connect(sm.echoSend); sm.echoSend.connect(sm.echo); sm.echo.connect(sm.echoLp); sm.echoLp.connect(sm.echoFb); sm.echoFb.connect(sm.echo); sm.echoLp.connect(c.cfxSum);
+    sm.rev = ctx.createConvolver(); sm.rev.buffer = impulse(ctx, 2.6); sm.revSend = ctx.createGain(); sm.revSend.gain.value = 0;
+    c.post.connect(sm.revSend); sm.revSend.connect(sm.rev); sm.rev.connect(c.cfxSum);
+    sm.noise = ctx.createBufferSource(); sm.noise.buffer = noiseBuffer(ctx); sm.noise.loop = true; sm.noiseG = ctx.createGain(); sm.noiseG.gain.value = 0;
+    sm.noise.connect(sm.noiseG); sm.noiseG.connect(c.cfxLP); sm.noise.start();
+    sm.crush = ctx.createWaveShaper(); sm.crushG = ctx.createGain(); sm.crushG.gain.value = 0;
+    const curve = new Float32Array(4096); for (let i = 0; i < 4096; i++) { const x = i / 2047.5 - 1; curve[i] = Math.round(x * 12) / 12; } sm.crush.curve = curve;
+    c.eq.connect(sm.crush); sm.crush.connect(sm.crushG); sm.crushG.connect(c.cfxLP);
+    d.smart = sm;
+  }
+  // Called from applyMix: turns the smart parts up with the knob. Returns the knob value the filter should use.
+  function smartApply(d, v) {
+    const sm = d.smart; if (!sm || !A.ctx) return v;
+    const t = A.ctx.currentTime, set = (p, x) => p.setTargetAtTime(x, t, 0.02);
+    const a = clamp((Math.abs(v - 0.5) - 0.03) / 0.47, 0, 1), on = FXS.smartCfx && a > 0, id = CFX_PRESETS[FXS.cfxPreset].id;
+    set(sm.echoSend.gain, on && id === 'dub' ? a * 0.9 : 0);
+    set(sm.revSend.gain, on && (id === 'sweep' || id === 'space') ? a * (id === 'space' ? 0.95 : 0.75) : 0);
+    set(sm.noiseG.gain, on && id === 'noise' ? a * a * 0.07 : 0);
+    set(sm.crushG.gain, on && id === 'crush' ? a * 0.9 : 0);
+    set(d.ch.preCfx.gain, on && id === 'crush' ? 1 - 0.7 * a : 1);
+    const bpm = deckBpm(d) || 120; sm.echo.delayTime.setTargetAtTime(Math.min(1.9, 0.75 * 60 / bpm - loopQ(A.ctx)), t, 0.05);
+    return on && id === 'space' ? 0.5 + (v - 0.5) * 0.55 : v;
+  }
+  function setSmartCfx(on) { startAudio(); FXS.smartCfx = on; decks.forEach(applyMix); paintFxUI(true); toast(on ? `SMART CFX on: ${CFX_PRESETS[FXS.cfxPreset].name}. Turn a CFX knob. SHIFT + SMART CFX picks another mix.` : 'SMART CFX off: the CFX knobs are filters again.', 2200); }
+  function cfxPreset(dir) { FXS.cfxPreset = (FXS.cfxPreset + dir + CFX_PRESETS.length) % CFX_PRESETS.length; if (!FXS.smartCfx) FXS.smartCfx = true; decks.forEach(applyMix); paintFxUI(true); toast('SMART CFX: ' + CFX_PRESETS[FXS.cfxPreset].name, 1600); }
+
+  // ---- SMART FADER: crossfading glides the tempo from one song to the other and swaps the bass
+  const smooth = (a, b, x) => { const t = clamp((x - a) / (b - a), 0, 1); return t * t * (3 - 2 * t); };
+  function smartBlend() {
+    if (Math.abs(xf.pos - 0.5) > 0.04) return xf.pos;
+    const a = faderGain(deck1.mix.fader), b = faderGain(deck2.mix.fader);
+    return a + b > 0.001 ? b / (a + b) : 0.5;
+  }
+  const smartLive = () => FXS.smartFader && deck1.playing && deck2.playing && deck1.bpm && deck2.bpm;
+  function smartLow(d) {
+    if (!smartLive()) return 1;
+    const s = smooth(0.35, 0.65, smartBlend());
+    return d.id === 1 ? 1 - 0.97 * s : 0.03 + 0.97 * s;
+  }
+  // Each deck keeps the tempo it had while it played alone (deck 2: its own slider's, until then); in between, the tempo
+  // glides. Arriving at either end finishes the glide, even after a quick cut; while a deck plays alone, its tempo is the DJ's.
+  function smartTempo() {
+    if (!smartLive()) { FXS.sf = null; return; }
+    const p = smartBlend(), zone = p <= 0.04 ? 'a' : p >= 0.96 ? 'b' : 'mid';
+    const T = FXS.sf || (FXS.sf = { h1: deck1.bpm * deck1.rate, h2: deck2.bpm * rateAt(deck2.tempoPos), zone });
+    if (zone !== 'mid' && T.zone === zone) { if (zone === 'a') T.h1 = deck1.bpm * deck1.rate; else T.h2 = deck2.bpm * deck2.rate; return; }
+    T.zone = zone;
+    const target = T.h1 + (T.h2 - T.h1) * smooth(0.1, 0.9, p);
+    const lead = p < 0.5 ? deck1 : deck2, fol = other(lead);
+    if (lead.sync) syncOff(lead);
+    if (!fol.sync) toggleSync(fol);
+    lead.rateHold = target / lead.bpm; lead.phaseAdj = 0;
+    updateTempo(lead); refreshDeck(lead);
+  }
+  function setSmartFader(on) { FXS.smartFader = on; FXS.sf = null; decks.forEach(applyMix); paintFxUI(true); toast(on ? 'SMART FADER on: crossfading now glides the tempo and swaps the bass for you.' : 'SMART FADER off.', 2200); }
+  function setMasterCue(on) {
+    FXS.masterCue = on;
+    if (A.mcue && A.ctx) A.mcue.gain.setTargetAtTime(on ? 1 : 0, A.ctx.currentTime, 0.01);
+    paintFxUI(true);
+    if (on && A.nCh < 4) toast('Headphone cue needs the FLX4 as the sound output (4 channels).');
+  }
+
+  // ---- the FLX4's mic: it mixes the mic into its own output; on Windows it also shows up as an input ("Line"),
+  // which the app can listen to for the MIC LEVEL ring and add to recordings.
+  async function micStart(userAsked) {
+    if (FXS.mic || !navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) return;
+    await startAudio();
+    const want = { echoCancellation: false, noiseSuppression: false, autoGainControl: false };
+    try {
+      let stream = await navigator.mediaDevices.getUserMedia({ audio: want });
+      const devs = await navigator.mediaDevices.enumerateDevices();
+      const flx = devs.find((x) => x.kind === 'audioinput' && /flx4|ddj/i.test(x.label));
+      const cur = stream.getAudioTracks()[0];
+      if (!flx && !window.FUD_MIC_ANY) { stream.getTracks().forEach((t) => t.stop()); FXS.micState = 'none'; paintMicUI(); if (userAsked) toast('No FLX4 input found. Is the FLX4 plugged in, and is microphone access on for browsers in Windows Settings (Privacy & security > Microphone)?', 7000); return; }
+      if (flx && cur.getSettings().deviceId !== flx.deviceId) { stream.getTracks().forEach((t) => t.stop()); stream = await navigator.mediaDevices.getUserMedia({ audio: Object.assign({ deviceId: { exact: flx.deviceId }, channelCount: 2 }, want) }); }
+      const ctx = A.ctx, src = ctx.createMediaStreamSource(stream), meter = ctx.createAnalyser();
+      meter.fftSize = 1024; src.connect(meter); src.connect(A.micRec);
+      FXS.mic = { stream, src, meter, label: flx ? flx.label : stream.getAudioTracks()[0].label };
+      FXS.micState = 'on'; FXS.micIsMix = false; FXS.env = { mic: [], mix: [] };
+      settings.micOn = true; saveSettings();
+      micRecGain();
+      stream.getAudioTracks()[0].addEventListener('ended', () => micStop(true));
+      paintMicUI();
+      if (userAsked) toast(`Listening to "${FXS.mic.label}". Plug in a mic and turn MIC LEVEL: the ring around it moves.`, 5000);
+    } catch (e) {
+      FXS.micState = 'denied'; paintMicUI();
+      if (userAsked) toast('The browser didn\'t allow the mic input: ' + (e && e.message || e), 6000);
+    }
+  }
+  function micStop(lost) {
+    if (FXS.mic) { FXS.mic.stream.getTracks().forEach((t) => t.stop()); try { FXS.mic.src.disconnect(); } catch (e) { /* ignore */ } }
+    FXS.mic = null; FXS.micLvl = 0; FXS.micState = lost ? 'none' : 'off';
+    if (!lost) { settings.micOn = false; saveSettings(); }
+    paintMicUI();
+  }
+  // The mic goes into recordings only, never out to the speakers (the FLX4 already plays it). Recordings delay the music
+  // by the sound card's round trip, so the voice lines up with the beat you heard.
+  function micRecGain() {
+    if (!A.ctx || !A.micRec) return;
+    const rec = !!(FXS.mic && settings.micRecord !== false && !FXS.micIsMix);
+    A.micRec.gain.setTargetAtTime(rec ? 1 : 0, A.ctx.currentTime, 0.02);
+    const lat = rec ? clamp((A.ctx.outputLatency || A.ctx.baseLatency || 0.02) + 0.01, 0, 0.4) : 0;
+    A.recDelay.delayTime.setTargetAtTime(lat, A.ctx.currentTime, 0.02);
+  }
+  function micFrame() {
+    if (!FXS.mic) { FXS.micLvl = 0; return; }
+    FXS.micLvl = Math.max(levelOf(peakOf(FXS.mic.meter)), FXS.micLvl * 0.9);
+    // If the input follows the music exactly, it's the FLX4's whole mix, not just the mic: don't record it twice.
+    const t = performance.now();
+    if (t - (FXS.envT || 0) < 250) return;
+    FXS.envT = t;
+    const mix = A.masterMeter ? levelOf(peakOf(A.masterMeter)) : 0, mic = levelOf(peakOf(FXS.mic.meter));
+    const E = FXS.env; E.mic.push(mic); E.mix.push(mix); if (E.mic.length > 24) { E.mic.shift(); E.mix.shift(); }
+    if (E.mic.length === 24 && !FXS.micIsMix) {
+      const avg = (a) => a.reduce((x, y) => x + y, 0) / a.length, am = avg(E.mic), ax = avg(E.mix);
+      let sxy = 0, sxx = 0, syy = 0; for (let k = 0; k < 24; k++) { const a = E.mic[k] - am, b = E.mix[k] - ax; sxy += a * b; sxx += a * a; syy += b * b; }
+      const r = sxy / Math.sqrt(sxx * syy + 1e-12);
+      if (ax > 0.25 && am > 0.15 && syy > 0.02 && r > 0.9) { FXS.micIsMix = true; micRecGain(); paintMicUI(); toast('The FLX4\'s input carries your whole mix, not just the mic, so it isn\'t added to recordings again.', 6000); }
+    }
+  }
+  function paintMicUI() {
+    const s = $('micStatus'); if (!s) return;
+    const t = { off: 'Off.', on: `Listening to “${FXS.mic ? FXS.mic.label : ''}”.` + (FXS.micIsMix ? ' It carries the whole mix, so recordings leave it out.' : ''), none: 'No FLX4 input found.', denied: 'The browser didn\'t allow it.' }[FXS.micState] || '';
+    s.textContent = t;
+    $('btnMic').textContent = FXS.mic ? 'Stop listening' : 'Listen to the FLX4\'s mic input';
+    $('micRecord').checked = settings.micRecord !== false;
+  }
+
+  $('deck1').innerHTML = screenHTML(1);
+  $('deck2').innerHTML = screenHTML(2);
+  $('ctl').innerHTML = ctlHTML();
 
   // ---------- settings
   const settings = Object.assign({ outputId: 'default', tempoRange: 0.10, tempoFlip: false, vinyl: true, hpMix: 0.25, masterVol: 0.9, keylock: [true, true], cleanVocals: true, timeWords: true, lyricsOnline: true, blendBars: 16, nameOrder: 'artist-title', hints: 'coach', listenAI: false },
@@ -3930,7 +5287,7 @@ function shareOf(v, x) {
     return [left, right];
   }
 
-  // One mixer channel: trim -> 3-band kill EQ -> CFX filter -> (headphone cue tap, meter) -> fader -> crossfader.
+  // One mixer channel: trim -> 3-band kill EQ -> CFX filter (+ SMART CFX) -> (headphone cue tap, meter) -> fader -> crossfader.
   function buildChannel(ctx) {
     // Web Audio reads Q in dB for lowpass/highpass (-3.01 dB = Butterworth) but as a plain ratio for allpass.
     const biq = (type, f, q) => {
@@ -3950,14 +5307,14 @@ function shareOf(v, x) {
     chain([c.trim, biq('highpass', 250), biq('highpass', 250), biq('lowpass', 2500), biq('lowpass', 2500), c.gMid, c.eq]);
     chain([c.trim, biq('highpass', 250), biq('highpass', 250), biq('highpass', 2500), biq('highpass', 2500), c.gHigh, c.eq]);
     c.cfxLP = biq('lowpass', 22000, 0.9); c.cfxHP = biq('highpass', 10, 0.9);
-    c.post = ctx.createGain();
-    chain([c.eq, c.cfxLP, c.cfxHP, c.post]);
+    c.post = ctx.createGain(); c.preCfx = ctx.createGain(); c.cfxSum = ctx.createGain();
+    chain([c.eq, c.preCfx, c.cfxLP, c.cfxHP, c.post, c.cfxSum]); // SMART CFX adds its effects into cfxSum
     c.pfl = ctx.createGain(); c.pfl.gain.value = 0;
-    c.post.connect(c.pfl);
+    c.cfxSum.connect(c.pfl);
     c.meter = ctx.createAnalyser(); c.meter.fftSize = 1024;
-    c.post.connect(c.meter);
+    c.cfxSum.connect(c.meter);
     c.fader = ctx.createGain(); c.xfade = ctx.createGain();
-    chain([c.post, c.fader, c.xfade]);
+    chain([c.cfxSum, c.fader, c.xfade]);
     c.out = c.xfade;
     return c;
   }
@@ -3979,10 +5336,12 @@ function shareOf(v, x) {
     o.master = ctx.createGain(); o.master.gain.value = settings.masterVol;
     o.cueBus = ctx.createGain();
     o.samplerBus = ctx.createGain(); o.samplerBus.gain.value = 0.9; o.samplerBus.connect(o.master);
-    o.masterLim = limiter(); o.master.connect(o.masterLim);
+    o.mfx = makeSlot(ctx, 'm'); o.master.connect(o.mfx.input); // BEAT FX on 1&2
+    o.masterLim = limiter(); o.mfx.output.connect(o.masterLim);
     o.masterMeter = ctx.createAnalyser(); o.masterMeter.fftSize = 1024; o.masterLim.connect(o.masterMeter);
     o.hpCue = ctx.createGain(); o.hpMaster = ctx.createGain(); o.hpSum = ctx.createGain();
-    o.cueBus.connect(o.hpCue); o.master.connect(o.hpMaster);
+    o.cueBus.connect(o.hpCue); o.mfx.output.connect(o.hpMaster);
+    o.mcue = ctx.createGain(); o.mcue.gain.value = 0; o.mfx.output.connect(o.mcue); o.mcue.connect(o.cueBus); // master CUE
     o.hpCue.connect(o.hpSum); o.hpMaster.connect(o.hpSum);
     o.hpLim = limiter(); o.hpSum.connect(o.hpLim);
     o.mSplit = ctx.createChannelSplitter(2); o.hSplit = ctx.createChannelSplitter(2);
@@ -4033,6 +5392,7 @@ function shareOf(v, x) {
     const ctx = new AudioContext({ latencyHint: 'interactive' });
     A.ctx = ctx;
     ctx.onstatechange = updateAudioUI;
+    measureLoop(); // how much a feedback loop adds in this browser (for echoes and rolls on the beat)
     A.starting = (async () => {
       await ctx.audioWorklet.addModule(srcURL('src-worklet'));
       if (settings.outputId && settings.outputId !== 'default' && typeof ctx.setSinkId === 'function') {
@@ -4041,6 +5401,7 @@ function shareOf(v, x) {
       buildOutputs();
       decks.forEach(buildDeckAudio);
       buildRecorder();
+      if (settings.micOn && navigator.permissions) navigator.permissions.query({ name: 'microphone' }).then((p) => { if (p.state === 'granted') micStart(false); }).catch(() => {});
       ctx.resume().catch(() => {});
       updateAudioUI();
       return ctx;
@@ -4066,11 +5427,12 @@ function shareOf(v, x) {
     if (!A.ctx || !A.merger) { chip.textContent = 'Audio: click anywhere to start'; chip.className = 'chip'; return; }
     if (!running) { chip.textContent = 'Audio: paused, click to start'; chip.className = 'chip warn'; return; }
     const lat = Math.round(((A.ctx.baseLatency || 0) + (A.ctx.outputLatency || 0)) * 1000);
+    const say = (what, cls, tip) => { chip.innerHTML = `Audio<span class="long">: ${what}</span> · ${lat} ms`; chip.className = 'chip ' + cls; chip.title = tip; };
     if (A.nCh >= 4) {
-      chip.textContent = `Audio: speakers + headphones · ${lat} ms`; chip.className = 'chip ok';
+      say('speakers + headphones', 'ok', `Sound goes to the FLX4: speakers on channels 1–2, headphones on 3–4. Delay ${lat} ms.`);
       note.textContent = 'Headphones ready (FLX4 channels 3–4)';
     } else {
-      chip.textContent = `Audio: 2 channels only · ${lat} ms`; chip.className = 'chip warn';
+      say('2 channels only', 'warn', `This output has 2 channels, so there's no headphone cue. Pick the FLX4 in the list at the top. Delay ${lat} ms.`);
       note.textContent = 'Headphone cue needs the FLX4 as the output (4 channels). Pick it in the list at the top.';
     }
   }
@@ -4683,7 +6045,8 @@ function shareOf(v, x) {
     d.node.port.onmessage = (e) => onReport(d, e.data);
     d.ch = buildChannel(ctx);
     d.node.connect(d.ch.input);
-    d.ch.out.connect(A.master);
+    d.fxSlot = makeSlot(ctx, String(d.id)); d.ch.out.connect(d.fxSlot.input); d.fxSlot.output.connect(A.master); // BEAT FX and PAD FX
+    buildSmart(d);
     d.ch.pfl.connect(A.cueBus);
     applyMix(d);
     post(d, { type: 'keylock', on: d.keylock });
@@ -4924,8 +6287,8 @@ function shareOf(v, x) {
     if (d.ch && A.ctx) {
       const t = A.ctx.currentTime, set = (p, v) => p.setTargetAtTime(v, t, 0.01);
       set(d.ch.trim.gain, trimGain(m.trim));
-      set(d.ch.gHigh.gain, eqGain(m.hi)); set(d.ch.gMid.gain, eqGain(m.mid)); set(d.ch.gLow.gain, eqGain(m.low));
-      const f = cfxFreqs(m.cfx);
+      set(d.ch.gHigh.gain, eqGain(m.hi)); set(d.ch.gMid.gain, eqGain(m.mid)); set(d.ch.gLow.gain, eqGain(m.low) * smartLow(d));
+      const f = cfxFreqs(smartApply(d, m.cfx));
       set(d.ch.cfxLP.frequency, f.lp); set(d.ch.cfxHP.frequency, f.hp);
       set(d.ch.fader.gain, faderGain(m.fader));
       set(d.ch.xfade.gain, xfadeGains(xf.pos)[d.id - 1]);
@@ -4942,9 +6305,10 @@ function shareOf(v, x) {
     $('pfl' + sfx).classList.toggle('on', m.pfl);
     ledsForDeck(d);
   }
-  function setMix(d, key, v) { d.mix[key] = v; applyMix(d); }
+  function setMix(d, key, v) { d.mix[key] = v; applyMix(d); if (key === 'fader' && FXS.smartFader) { smartTempo(); other(d).ch && applyMix(other(d)); } }
   function setXfade(v) {
     xf.pos = v;
+    if (FXS.smartFader) smartTempo();
     decks.forEach(applyMix);
     $('xfader').value = Math.round(xf.pos * 1000);
     $('xfaderV').textContent = Math.abs(xf.pos - 0.5) < 0.02 ? 'center' : xf.pos < 0.5 ? 'left' : 'right';
@@ -5051,6 +6415,8 @@ function shareOf(v, x) {
       cue: 0, hot: Array(8).fill(null), loop: { on: false, in: null, out: null }, loopBeats: null,
       bpm: null, firstBeat: 0, an: null, cuePreview: false, hotPreview: -1, playLatch: false, scratching: false, bend: 0, phaseAdj: 0,
       parts: { ready: false, loading: false, on: opts && opts.parts ? opts.parts.map(Boolean) : [true, true, true, true] }, vocMono: null });
+    if (d.keyShift) setKeyShift(d, 0); // a new song starts in its own key, as on the FLX4
+    CTL.adj[d.id - 1] = null; CTL.lastHot[d.id - 1] = null;
     if (item.match && item.match.v === MATCH_V && item.match.bpm) { d.bpm = item.match.bpm; d.firstBeat = item.match.firstBeat || 0; } // (measured before: the BPM is known right away)
     updateTempo(d);
     d.loading = false;
@@ -5088,20 +6454,6 @@ function shareOf(v, x) {
   }
 
   // ---------- deck display
-  function buildHots(d) {
-    const wrap = $('hots' + d.id);
-    for (let i = 0; i < 8; i++) {
-      const b = document.createElement('button');
-      b.className = 'hot'; b.id = `hot${d.id}_${i}`; b.textContent = i + 1;
-      b.title = `Hot cue ${i + 1} (shift-click deletes)`;
-      b.addEventListener('pointerdown', (e) => { hotDown(d, i, e.shiftKey); });
-      b.addEventListener('pointerup', () => hotUp(d, i));
-      b.addEventListener('pointerleave', () => hotUp(d, i));
-      wrap.append(b);
-    }
-  }
-  decks.forEach(buildHots);
-
   function refreshDeck(d) {
     const s = d.id;
     if (!d.loading) {
@@ -5109,16 +6461,11 @@ function shareOf(v, x) {
       $('artist' + s).textContent = d.track ? (d.track.artist || '') : 'Choose your music folder below, then press LOAD on this deck';
     }
     $('play' + s).classList.toggle('on', d.playing);
-    $('play' + s).textContent = d.playing ? '❚❚' : '▶';
     $('sync' + s).classList.toggle('on', d.sync);
     $('key' + s).classList.toggle('on', d.keylock);
-    for (let i = 0; i < 8; i++) {
-      const b = $(`hot${s}_${i}`);
-      const set = d.hot[i] != null;
-      b.classList.toggle('set', set);
-      b.style.background = set ? HOT_COLORS[i] : '';
-      b.style.borderColor = set ? HOT_COLORS[i] : '';
-    }
+    paintPads(d);
+    if (d.keyShift && !d.track) setKeyShift(d, 0);
+    try { $('keyTxt' + s).textContent = keyText(d); } catch (e) { /* the key shows once the song is measured */ }
     $('loopIn' + s).classList.toggle('on', d.loop.in != null && !d.loop.on);
     $('loopOut' + s).classList.toggle('on', d.loop.on);
     $('reloop' + s).classList.toggle('on', d.loop.on);
@@ -5271,6 +6618,7 @@ function shareOf(v, x) {
       if (A.masterMeter) { masterVu = Math.max(levelOf(peakOf(A.masterMeter)), masterVu * 0.9); $('meterM').style.width = (masterVu * 100).toFixed(1) + '%'; }
       if (Rec.on && performance.now() - recPaint > 250) { recPaint = performance.now(); paintRec(); }
       if (performance.now() - (frame.mx || 0) > 200) { frame.mx = performance.now(); framePart('match', watchRef); }
+      framePart('controller', () => { ctlFrame(); micFrame(); });
       framePart('countdown', cueFrame);
       framePart('beat maker', bmFrame);
     } finally { requestAnimationFrame(frame); }
@@ -5281,7 +6629,8 @@ function shareOf(v, x) {
   function buildRecorder() {
     const ctx = A.ctx;
     A.recNode = new AudioWorkletNode(ctx, 'mix-recorder', { numberOfInputs: 1, numberOfOutputs: 1, outputChannelCount: [1], channelCount: 2, channelCountMode: 'explicit', channelInterpretation: 'discrete' });
-    A.masterLim.connect(A.recNode);
+    A.recDelay = ctx.createDelay(1); A.recSum = ctx.createGain(); A.micRec = ctx.createGain(); A.micRec.gain.value = 0;
+    A.masterLim.connect(A.recDelay); A.recDelay.connect(A.recSum); A.micRec.connect(A.recSum); A.recSum.connect(A.recNode);
     const mute = ctx.createGain(); mute.gain.value = 0;
     A.recNode.connect(mute); mute.connect(ctx.destination); // keeps the recorder running; it outputs silence
     A.recNode.port.onmessage = (e) => {
@@ -5469,9 +6818,10 @@ function shareOf(v, x) {
     }
   }
   function rebuildRecorder() {
-    try { A.masterLim.disconnect(A.recNode); } catch (e) { /* ignore */ }
+    try { A.masterLim.disconnect(A.recDelay); } catch (e) { /* ignore */ }
     try { A.recNode.disconnect(); } catch (e) { /* ignore */ }
     buildRecorder();
+    if (FXS.mic) { try { FXS.mic.src.connect(A.micRec); } catch (e) { /* ignore */ } micRecGain(); }
     A.recNode.port.postMessage('start');
   }
   const escapeHTML = (t) => String(t).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
@@ -5916,7 +7266,13 @@ function shareOf(v, x) {
       initLeds();
     } else midiChip('Controller: not found. Plug in the FLX4', 'warn');
   }
-  function midiChip(text, cls) { const c = $('midiChip'); c.textContent = text; c.className = 'chip ' + (cls || ''); $('btnMidi').hidden = cls === 'ok'; }
+  function midiChip(text, cls) {
+    const c = $('midiChip');
+    c.textContent = ''; c.title = text;
+    if (cls === 'ok' && text.startsWith('Controller: ')) { const sp = document.createElement('span'); sp.className = 'long'; sp.textContent = 'Controller: '; c.append(sp, text.slice(12)); }
+    else c.textContent = text;
+    c.className = 'chip ' + (cls || ''); $('btnMidi').hidden = cls === 'ok';
+  }
 
   // 14-bit controls send a coarse value then a fine value; we act on the fine one.
   function hiRes(ch, msbNum, lsb) { return (((M.msb.get(ch * 128 + msbNum) || 0) << 7) | lsb) / 16383; }
@@ -5924,6 +7280,7 @@ function shareOf(v, x) {
   function onMidi(data, ts) {
     const st = data[0];
     if (st >= 0xF0) return;
+    if (ctlMidi(data)) return; // lights the control on screen; the tour may be learning this one
     const type = st & 0xF0, ch = st & 0x0F, d1 = data[1], d2 = data.length > 2 ? data[2] : 0;
     if (type === 0xB0) { if (Beat.active && bmCC(ch, d1, d2)) return; onCC(ch, d1, d2); return; }
     if (type === 0x90 || type === 0x80) { const down = type === 0x90 && d2 > 0; if (Beat.active && bmNote(ch, d1, down, d2, ts)) return; onNote(ch, d1, down, d2); }
@@ -5933,7 +7290,7 @@ function shareOf(v, x) {
     if (ch === 0 || ch === 1) {
       const d = decks[ch];
       if (n < 0x20) { M.msb.set(ch * 128 + n, v); return; }
-      if (n === 0x21 || n === 0x22 || n === 0x23) { jogTurn(d, v - 64, n === 0x22); return; }
+      if (n === 0x21 || n === 0x22 || n === 0x23) { if (adjustLoop(d, v - 64)) return; jogTurn(d, v - 64, n === 0x22); return; }
       if (n === 0x29) { jogSearch(d, v - 64); return; }
       const val = hiRes(ch, n - 0x20, v);
       switch (n) {
@@ -5947,14 +7304,27 @@ function shareOf(v, x) {
       return;
     }
     if (ch === 6) {
-      if (n === 0x40 || n === 0x64) { const steps = v < 64 ? v : v - 128; moveSel(steps * (n === 0x64 ? 10 : 1)); return; }
+      if (n === 0x40 || n === 0x64) { const steps = v < 64 ? v : v - 128; browseTurn(steps * (n === 0x64 ? 10 : 1)); return; }
       if (n < 0x20) { M.msb.set(ch * 128 + n, v); return; }
       const val = hiRes(ch, n - 0x20, v);
+      if (hwLevel(ch, n - 0x20, val)) return; // MIC LEVEL, MASTER LEVEL, headphones LEVEL
       if (n === 0x37) setMix(deck1, 'cfx', val);
       else if (n === 0x38) setMix(deck2, 'cfx', val);
       else if (n === 0x3F) setXfade(val);
       else if (n === 0x2C) setHpMix(val);
+      return;
     }
+    if (ch === 4 || ch === 5) { // BEAT FX: LEVEL/DEPTH (sent on channel 5 or 6, as the FX switch is set)
+      if (n < 0x20) { M.msb.set(ch * 128 + n, v); return; }
+      if (n === 0x22) fxDepth(hiRes(ch, 0x02, v), true);
+    }
+  }
+  // The BEAT FX switch: 1 and 2 each send a note; 1&2 is where neither is pressed.
+  function fxLeverHw(ch, n, down) {
+    const pos = n === 0x10 ? '1' : '2';
+    clearTimeout(FXS.leverT);
+    if (down) { fxLever(pos); return; }
+    if (FXS.lever === pos) FXS.leverT = setTimeout(() => fxLever('m'), 80);
   }
 
   function repaintPads(d) {
@@ -5967,7 +7337,7 @@ function shareOf(v, x) {
   function onNote(ch, n, down, vel) {
     if (ch === 0 || ch === 1) {
       const d = decks[ch];
-      if (n === 0x3F) { M.shift[ch] = down; M.shiftUsed[ch] = false; return; }
+      if (n === 0x3F) { M.shift[ch] = down; M.shiftUsed[ch] = false; paintShift(); return; }
       switch (n) {
         case 0x0B: if (down) playPress(d); break;
         case 0x0C: down ? cueDown(d) : cueUp(d); break;
@@ -5976,29 +7346,47 @@ function shareOf(v, x) {
         case 0x5C: if (down) setLeader(d); break;
         case 0x60: if (down) cycleRange(); break;
         case 0x36: case 0x67: jogTouch(d, down); break;
-        case 0x10: if (down) loopIn(d); break;
-        case 0x11: if (down) loopOut(d); break;
-        case 0x4D: if (down) reloop(d); break;
-        case 0x51: if (down) scaleLoop(d, 0.5); break;
-        case 0x53: if (down) scaleLoop(d, 2); break;
+        case 0x10: if (down) ctlIn(d, false); break;   // IN (while a loop plays: IN ADJ)
+        case 0x4C: if (down) ctlIn(d, true); break;    // SHIFT + IN
+        case 0x11: if (down) ctlOut(d, false); break;  // OUT (while a loop plays: OUT ADJ)
+        case 0x4E: if (down) ctlOut(d, true); break;   // SHIFT + OUT
+        case 0x4D: if (down) fourBeat(d); break;       // 4 BEAT/EXIT
+        case 0x50: if (down) ctlActive(d); break;      // SHIFT + 4 BEAT/EXIT = ACTIVE
+        case 0x51: if (down) callPrev(d); break;       // CUE/LOOP CALL ◀ (1/2X with a loop)
+        case 0x53: if (down) callNext(d); break;       // CUE/LOOP CALL ▶ (2X with a loop)
+        case 0x3E: if (down) delCue(d); break;         // SHIFT + ◀ = DEL
+        case 0x3D: if (down) memCue(d); break;         // SHIFT + ▶ = MEMORY
         case 0x54: if (down) togglePfl(d); break;
         case 0x1B: case 0x1E: case 0x20: case 0x22: case 0x69: case 0x6B: case 0x6D: case 0x6F:
           // Pad mode change: light the mode button and repaint the pads for the new mode. A SHIFT press that switched
           // the mode (SHIFT + HOT CUE = KEYBOARD) is used up: pads pressed while it's still held count as plain presses.
-          if (down) { if (n >= 0x69) M.shiftUsed[ch] = true; sendLed(0x90 + ch, n, 0x7F, true); setTimeout(() => repaintPads(d), 60); }
+          if (down) { if (n >= 0x69) M.shiftUsed[ch] = true; sendLed(0x90 + ch, n, 0x7F, true); setTimeout(() => repaintPads(d), 60); setPadMode(d, MODE_BTN[n], true); }
           break;
       }
       return;
     }
     if (ch === 6) {
-      if ((n === 0x46 || n === 0x47) && down) {
-        // Loading over a playing song needs a second press on the same song within 1.5 s (or SHIFT held).
-        const d = n === 0x46 ? deck1 : deck2;
-        const t = performance.now(), item = selected(), armed = M.loadArmed;
-        const force = M.shift[0] || M.shift[1] || (armed && armed.item === item && armed.deck === d && t - armed.t < 1500);
-        M.loadArmed = null;
-        loadTrack(d, item, force).then((r) => { if (r === 'blocked') M.loadArmed = { item, t, deck: d }; });
+      // LOAD: loading over a playing song needs a second press on the same song within 1.5 s.
+      // SHIFT + LOAD: deck 1 jumps to the songs that match it, deck 2 (VIEW) makes the song list bigger.
+      if ((n === 0x46 || n === 0x47) && down) { ldPress(n === 0x46 ? 1 : 2, M.shift[0] || M.shift[1]); return; }
+      if (n === 0x41 && down) { browsePress(false); return; }   // BROWSE press
+      if (n === 0x42 && down) { browsePress(true); return; }    // SHIFT + press = BACK
+      if (n === 0x00 && down) { if (M.shift[0] || M.shift[1]) cfxPreset(1); else setSmartCfx(!FXS.smartCfx); return; } // SMART CFX
+      if (n === 0x01 && down) { setSmartFader(!FXS.smartFader); return; }                                              // SMART FADER
+      hwNote(ch, n, down);
+      return;
+    }
+    if (ch === 4 || ch === 5) { // BEAT FX
+      if (n === 0x10 || n === 0x11) { fxLeverHw(ch, n, down); return; }
+      if (!down) return;
+      const sh = M.shift[0] || M.shift[1];
+      switch (n) {
+        case 0x63: fxSelect(1); return; case 0x64: fxSelect(-1); return;
+        case 0x4A: if (sh) fxAuto(); else fxBeat(-1); return;
+        case 0x4B: if (sh) fxTap(); else fxBeat(1); return;
+        case 0x47: fxToggle(); return; case 0x43: fxRelease(); return;
       }
+      hwNote(ch, n, down);
       return;
     }
     if (ch >= 7 && ch <= 10) {
@@ -6009,7 +7397,11 @@ function shareOf(v, x) {
       if (base === 0x60 && down && !shift) { beatLoop(d, BEAT_LOOPS[i]); return; }
       if (base === 0x20 && down && !shift) { beatJump(d, BEAT_JUMPS[i]); return; }
       if (base === 0x40) { if (down) partsPad(d, i, M.shift[deckNo - 1] && !M.shiftUsed[deckNo - 1], true); return; } // (SHIFT: the button, as held now)
+      if (base === 0x10 || base === 0x50) { padFx(d, base === 0x10 ? 0 : 1, i, shift, down); return; } // PAD FX1, PAD FX2
+      if (base === 0x70) { if (down) setKeyShift(d, KEY_SHIFTS[i]); return; }                          // KEY SHIFT
+      return;
     }
+    hwNote(ch, n, down);
   }
 
   setInterval(() => { M.blink = !M.blink; if (Beat.active) bmPaintPads(); else decks.forEach(ledsForDeck); }, 400);
@@ -9510,6 +10902,7 @@ ${cmp}
   function paintScore() {
     const r = Sc.last;
     $('btnReport').disabled = !r;
+    $('scoreLast').classList.toggle('none', !r);
     $('scoreLast').innerHTML = r ? `Last mix: <b style="color:${scoreColor(r.total)}">${r.total == null ? '–' : r.total}</b> ${esc(r.grade || '')} <span class="muted">(${esc(r.name.replace(/\.wav$/i, ''))})</span>` : 'Press ● REC and mix: when you stop, you get a score.';
     $('cmpWith').textContent = Sc.ref ? `Comparing with ${Sc.ref.name} (${Sc.ref.minutes} min).` : '';
     $('btnCmpOff').hidden = !Sc.ref;
@@ -9813,6 +11206,12 @@ ${cmp}
     paintScore();
   })();
 
+  ctlInit();
+  $('btnMic').onclick = () => (FXS.mic ? micStop() : micStart(true));
+  $('micRecord').onchange = (e) => { settings.micRecord = e.target.checked; saveSettings(); micRecGain(); };
+  $('btnRelearn').onclick = () => { toggleSettings(false); Tour.start(); Tour.i = TOUR_STEPS.findIndex((x) => x.learn); Tour.show(); };
+  if (!settings.tourSeen) $('btnTour').classList.add('new');
+
   // For tests and debugging in the browser console.
   window.__app = { A, decks, deck1, deck2, Lib, M, Rec, settings, startAudio, loadTrack, installBuffer, onMidi, buildChannel, makeOutputs, wireMerger, srcURL,
     parseID3, parseFLAC, parseName, eqGain, trimGain, cfxFreqs, xf, posNow, setItems, makeItem, walk, analyze, select: (i) => select(i),
@@ -9828,7 +11227,10 @@ ${cmp}
     SPX, Sp, spConnect, spGotCode, spStart, spOpen, spRows, paintSp, spDisconnect, spGet,
     SCR, Sc, Ai, AI_V, scoreSample, scoreTick, scoreSong, showHint, scoreRecStart, scoreRecStop, buildReport, reportHTML, showReport, saveReportFile, paintScore,
     ensureAI, listenWorker, listenItem, hasAI, aiOn, aiWants, startListening, measureSet, setChunks, wavLayout, mp3Sync, measureRecording, needsMeasure, needsAnalysis,
-    play, pause, setMix, setXfade, screenTempo, updateTempo };
+    play, pause, setMix, setXfade, screenTempo, updateTempo,
+    CTL, FXS, BEAT_FX, PAD_FX, CFX_PRESETS, layoutDJ, padPress, setPadMode, paintPads, fourBeat, ctlActive, callPrev, callNext, delCue, memCue, ctlIn, ctlOut, adjustLoop,
+    fxToggle, fxSelect, fxBeat, fxLever, fxDepth, fxTap, fxAuto, fxRelease, setSmartCfx, cfxPreset, setSmartFader, setMasterCue, smartLow, smartBlend, smartTempo,
+    padFx, padFxOf, makeSlot, slotUnit, engage, micStart, micStop, micRecGain, setKeyShift, keyText, Tour, TOUR_STEPS, applyHwMap, hwLevel, toggleFull, browsePress, ldPress, browseTurn, shiftOn, ctlMidi };
 })();
 </script>
 </body>

@@ -17,6 +17,7 @@ It's built step by step for the **Pioneer DJ DDJ-FLX4** controller on Windows. F
 | 7 | Match score for picking songs and mashups | Done |
 | + | Spotify playlists, matched to the songs in your music folder | Done |
 | 8 | DJ score with live hints, a report after each mix and a DJ's set to compare with | Done |
+| + | The FLX4 on screen, full window: every control lights up when used, with hover help, a tour, and BEAT FX, PAD FX, SMART CFX, SMART FADER, KEY SHIFT, master CUE and the mic input working | Done |
 | 9 | Trend fit: coaching toward what's popular now, for mixing and picking songs | Planned |
 | 10 | Beat coach and song mode for making instrumentals | Planned |
 
@@ -31,11 +32,25 @@ Details are in [docs/ROADMAP.md](docs/ROADMAP.md).
 
 For headphone cueing, make the DDJ-FLX4 your sound output. The app plays the main mix on its speaker output and the cue on its headphone output.
 
-Press **● REC** in the mixer to record your mix. The first time, the browser asks for permission to save into your music folder; allow it, and the mix goes into a **Mixes** folder there as a WAV file. If you don't allow it, the app asks where to save instead, right away or on your next press of REC.
+Press **● REC** in the top bar to record your mix. The first time, the browser asks for permission to save into your music folder; allow it, and the mix goes into a **Mixes** folder there as a WAV file. If you don't allow it, the app asks where to save instead, right away or on your next press of REC.
 
 While it records, a red **● REC** light with the time shows at the top of the page, and the text next to the button shows the time, size and file name. If recording can't start, that text turns red and says why.
 
 Press **■ STOP** to finish the file. Until then, Chrome writes to a temporary file whose name ends in `.crswap`, and it renames it to the `.wav` when you press STOP. A recording that isn't stopped (because the tab or the browser closed) is lost, so the app warns you before you close the tab.
+
+### The FLX4 on screen
+
+The middle of the screen is your FLX4, drawn to its real shape, with each deck's screen beside it. **Fullscreen** (or the F key) fills the whole screen; Esc leaves.
+
+- **It follows the controller.** Every button, knob, fader and pad you touch on the FLX4 lights up on screen. Hold **SHIFT** and the small boxed labels swap in, so you see each control's second job. On screen, click SHIFT to keep it on. The pads show what they do in each pad mode.
+- **Hover help:** point at any control for what it does here.
+- **Take the tour** (top bar): each step lights up one part and moves on when you try it on the FLX4. It also learns MIC LEVEL, MASTER LEVEL, the headphones LEVEL and the master CUE, which no public map of the FLX4 lists. **Settings → Learn them now** runs just that part again.
+- **The buttons do what their labels say.** 4 BEAT/EXIT loops 4 beats and leaves a loop; SHIFT + it (ACTIVE) turns the last loop back on. While a loop plays, IN and OUT let the jog wheel move its start or end, and CUE/LOOP CALL ◀ ▶ halve and double it; otherwise ◀ ▶ jump between hot cues, SHIFT + ◀ deletes the last one used and SHIFT + ▶ saves this spot on the first empty pad. Pressing BROWSE switches it to the Next song list; SHIFT + LOAD on deck 1 jumps there, and on deck 2 (VIEW) makes the song list big.
+- **BEAT FX:** echo, ping pong, reverb, flanger, phaser, filter, trans and roll, on deck 1, deck 2 or the whole mix (the channel switch), with BEAT ◀ ▶ for the length, LEVEL/DEPTH and ON/OFF. SHIFT + ON/OFF lets echoes and reverb ring out, SHIFT + BEAT ▶ taps a tempo and SHIFT + BEAT ◀ follows the deck again.
+- **PAD FX1 and PAD FX2:** hold a pad for an effect on that deck; let go and it stops. 16 effects per mode with SHIFT.
+- **SMART CFX** turns the CFX knobs into a mix of effects (SHIFT + it picks one of five). **SMART FADER** glides the tempo from one song to the other and swaps the bass as you crossfade.
+- **KEY SHIFT** (SHIFT + SAMPLER): the pads move the song's key up to 4 semitones up or 3 down, at the same tempo. A new song starts in its own key.
+- **The mic:** the FLX4 mixes its mic into its own output, so your audience hears it without the app. **Settings → Listen to the FLX4's mic input** lets the app hear it too (Windows lists it as an input of the FLX4): the ring around MIC LEVEL shows its level, and it goes into your recordings. If Windows blocks it, turn on microphone access for your browser in Windows Settings → Privacy & security → Microphone.
 
 **Using Brave?** Brave keeps its File System Access feature off unless you turn it on, so the app can't remember your music folder or save mixes into it. REC still works: the mix downloads as a WAV file when you press STOP, and it shows up in the library until you close the tab. To turn the feature on, type `brave://flags` in the address bar, search for **File System Access**, set it to **Enabled** and relaunch Brave. Firefox and Safari don't have this feature, so they work the same way as Brave with it off.
 
@@ -102,7 +117,7 @@ The sign-in comes back to a small page on this project's GitHub Pages ([`spotify
 
 ### DJ score
 
-While you mix, the app watches what the decks do and scores your blends on three things. **Smooth transitions:** beats lined up, one bass at a time, no vocals over vocals, steady levels. **Phrasing:** the new song coming in on the phrase, so the two songs' sections line up. **Song choice & flow:** keys, tempo and energy from song to song. It's plain arithmetic on what the decks did and what the app measured in your songs, so the same mix always gets the same score. The DJ score box is under REC in the mixer.
+While you mix, the app watches what the decks do and scores your blends on three things. **Smooth transitions:** beats lined up, one bass at a time, no vocals over vocals, steady levels. **Phrasing:** the new song coming in on the phrase, so the two songs' sections line up. **Song choice & flow:** keys, tempo and energy from song to song. It's plain arithmetic on what the decks did and what the app measured in your songs, so the same mix always gets the same score. The DJ score box is next to REC in the top bar.
 
 - **Hints** show under the waveforms while you mix. **Coach me** (to start with) says what's going well and what to fix, plus tips: a minute left on the playing song with nothing loaded, or the next deck's beats not lined up yet in your headphones. **Problems only** says just what to fix: tempos apart, beats out of line, two basses at once, vocals over vocals, coming in off the phrase, the mix too loud (the limiter squashing it) or a dip in the sound. **Off** turns them off. When a blend ends, Coach gives its score and the one thing to work on.
 - **The report:** press **● REC**, mix, and press **■ STOP**. For a mix of a minute or more the report opens over the app, and **Last report** opens it any time. It shows the score out of 100 and its three parts, what went well and what to work on, each song's energy through the mix, the set list, and every blend with its own scores and notes. It's saved next to the mix as `<mix> - DJ score.html`, a page that opens in any browser. In Brave with File System Access off, it downloads with the mix.
@@ -127,6 +142,9 @@ While you mix, the app watches what the decks do and scores your blends on three
 - Timed lyrics from .lrc files, song tags, LRCLIB and the Whisper speech AI, shown under the decks and in a big view. Click a word to jump there, drag across words to loop them, and fix words by hand.
 - A match score from measured tempo, key, energy, sections and vocals, with no AI: Key, Energy and Match columns, a next-song list, a mashup finder, and blend plans drawn on the waveforms with a countdown while you mix. Acapellas are suggested over the playing song's beat, not after it.
 - Spotify playlists and liked songs matched to the songs in your music folder, with the missing ones marked.
+- The FLX4 on screen, full window or fullscreen: controls that light up when used, SHIFT labels, hover help and a guided tour that learns the level knobs no public map lists.
+- Every FLX4 control does what its label says: BEAT FX (8 effects, on either deck or the whole mix, with TAP), PAD FX1 and PAD FX2 (32 effects), SMART CFX, SMART FADER, KEY SHIFT, the master CUE and the loop and cue buttons' SHIFT jobs. Echo and roll repeats stay exactly on the beat.
+- The FLX4's mic input: its level on screen and its sound in your recordings.
 - A DJ score for each mix: smooth transitions, phrasing, and song choice & flow, with hints while you mix (Coach me, Problems only or Off), a report saved next to each recording, a small listening AI for each song's style, and a DJ's set measured the same way to compare with.
 
 ## Controllers
@@ -135,7 +153,7 @@ Only the DDJ-FLX4 so far. Its MIDI map is in [`controllers/ddj-flx4.json`](contr
 
 ## Tests
 
-The tests run the pages in headless Chrome with a simulated FLX4 and generated test songs. They need Node.js, Python 3 with numpy, and ffmpeg. The song-splitting tests use a tiny stand-in for the AI model with the same inputs and outputs ([`tests/mock-model.js`](tests/mock-model.js)), and run ONNX Runtime Web from `node_modules`, so they don't download anything. The lyrics tests use a stand-in LRCLIB server and a stand-in speech AI that "hears" given words, with made-up lyrics. The match tests use made-up songs with known tempos, keys, sections and vocals. The Spotify tests use a stand-in Spotify, with the real sign-in page. The DJ score tests play out blends on simulated decks, use a tiny stand-in for the listening AI ([`tests/mock-yamnet.js`](tests/mock-yamnet.js)) and made-up songs and sets.
+The tests run the pages in headless Chrome with a simulated FLX4 and generated test songs. They need Node.js, Python 3 with numpy, and ffmpeg. The song-splitting tests use a tiny stand-in for the AI model with the same inputs and outputs ([`tests/mock-model.js`](tests/mock-model.js)), and run ONNX Runtime Web from `node_modules`, so they don't download anything. The lyrics tests use a stand-in LRCLIB server and a stand-in speech AI that "hears" given words, with made-up lyrics. The match tests use made-up songs with known tempos, keys, sections and vocals. The Spotify tests use a stand-in Spotify, with the real sign-in page. The DJ score tests play out blends on simulated decks, use a tiny stand-in for the listening AI ([`tests/mock-yamnet.js`](tests/mock-yamnet.js)) and made-up songs and sets. The on-screen FLX4 test uses Chrome's fake microphone as the FLX4's input and renders the effects offline to check what they do to the sound.
 
 ```
 npm install
@@ -149,7 +167,7 @@ npm test
 
 ## Credits
 
-The DDJ-FLX4 MIDI numbers come from the [Mixxx](https://github.com/mixxxdj/mixxx) project's open-source DDJ-FLX4 mapping (GPL-2.0-or-later). SMART CFX, SMART FADER and a few other details were confirmed on a real FLX4 with Controller Lab.
+The DDJ-FLX4 MIDI numbers come from the [Mixxx](https://github.com/mixxxdj/mixxx) project's open-source DDJ-FLX4 mapping (GPL-2.0-or-later). SMART CFX, SMART FADER and a few other details were confirmed on a real FLX4 with Controller Lab. The on-screen FLX4 follows the DDJ-FLX4 drawing in the [Mixxx user manual](https://manual.mixxx.org/) for where each control sits, and Pioneer DJ's rekordbox guide for the FLX4 for what each button does.
 
 Song splitting uses these open-source projects, all under the MIT license:
 
