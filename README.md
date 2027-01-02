@@ -16,7 +16,9 @@ It's built step by step for the **Pioneer DJ DDJ-FLX4** controller on Windows. F
 | 6 | Timed lyrics: jump to a line or word, and set loops by lyrics | Done, tried on the PC |
 | 7 | Match score for picking songs and mashups | Done |
 | + | Spotify playlists, matched to the songs in your music folder | Done |
-| 8 | DJ score with live hints and a report after each mix | Planned |
+| 8 | DJ score with live hints, a report after each mix and a DJ's set to compare with | Done |
+| 9 | Trend fit: coaching toward what's popular now, for mixing and picking songs | Planned |
+| 10 | Beat coach and song mode for making instrumentals | Planned |
 
 Details are in [docs/ROADMAP.md](docs/ROADMAP.md).
 
@@ -98,6 +100,15 @@ The sign-in comes back to a small page on this project's GitHub Pages ([`spotify
 - The app keeps each playlist once it has it, and asks Spotify again only when the playlist has changed or you press **↻ Refresh**. Spotify limits how much personal apps can ask for without saying how much; if the app hits that limit, it stops and says when to try again.
 - The sign-in stays in this browser, and the app talks to Spotify directly. **Disconnect** removes the sign-in and the playlists the app kept.
 
+### DJ score
+
+While you mix, the app watches what the decks do and scores your blends on three things. **Smooth transitions:** beats lined up, one bass at a time, no vocals over vocals, steady levels. **Phrasing:** the new song coming in on the phrase, so the two songs' sections line up. **Song choice & flow:** keys, tempo and energy from song to song. It's plain arithmetic on what the decks did and what the app measured in your songs, so the same mix always gets the same score. The DJ score box is under REC in the mixer.
+
+- **Hints** show under the waveforms while you mix. **Coach me** (to start with) says what's going well and what to fix, plus tips: a minute left on the playing song with nothing loaded, or the next deck's beats not lined up yet in your headphones. **Problems only** says just what to fix: tempos apart, beats out of line, two basses at once, vocals over vocals, coming in off the phrase, the mix too loud (the limiter squashing it) or a dip in the sound. **Off** turns them off. When a blend ends, Coach gives its score and the one thing to work on.
+- **The report:** press **● REC**, mix, and press **■ STOP**. For a mix of a minute or more the report opens over the app, and **Last report** opens it any time. It shows the score out of 100 and its three parts, what went well and what to work on, each song's energy through the mix, the set list, and every blend with its own scores and notes. It's saved next to the mix as `<mix> - DJ score.html`, a page that opens in any browser. In Brave with File System Access off, it downloads with the mix.
+- **The listening AI** (tick **Listening AI**) is a small AI, YAMNet by Google, that listens to each song once, on your computer: when it loads on a deck, or with **Analyze all**. That takes about 3 seconds a song. It hears each song's style, so song choice & flow can count changes of vibe, and it notices where it hears a voice. The first time, the app asks before downloading it (7.5 MB from Hugging Face), and the browser keeps it.
+- **Compare with a DJ's set…** measures a mix you have as an audio file (WAV, MP3, M4A, FLAC and others) from its sound alone. It works out about how many songs there are, how long the blends take, how clearly the beats line up in them, how steady the level stays, the keys and tempo steps, the energy and, with the listening AI, the vibe from song to song. Your recordings are then measured the same way, and the report puts the two side by side. Measuring from the sound alone is rough (a drop inside a song can count as a new song), but it's rough the same way for both.
+
 [`labs/controller_lab.html`](labs/controller_lab.html) checks a controller before you use the app. It names every control you touch, runs a light show and tests the speaker and headphone outputs.
 
 ## What works so far
@@ -116,6 +127,7 @@ The sign-in comes back to a small page on this project's GitHub Pages ([`spotify
 - Timed lyrics from .lrc files, song tags, LRCLIB and the Whisper speech AI, shown under the decks and in a big view. Click a word to jump there, drag across words to loop them, and fix words by hand.
 - A match score from measured tempo, key, energy, sections and vocals, with no AI: Key, Energy and Match columns, a next-song list, a mashup finder, and blend plans drawn on the waveforms with a countdown while you mix. Acapellas are suggested over the playing song's beat, not after it.
 - Spotify playlists and liked songs matched to the songs in your music folder, with the missing ones marked.
+- A DJ score for each mix: smooth transitions, phrasing, and song choice & flow, with hints while you mix (Coach me, Problems only or Off), a report saved next to each recording, a small listening AI for each song's style, and a DJ's set measured the same way to compare with.
 
 ## Controllers
 
@@ -123,7 +135,7 @@ Only the DDJ-FLX4 so far. Its MIDI map is in [`controllers/ddj-flx4.json`](contr
 
 ## Tests
 
-The tests run the pages in headless Chrome with a simulated FLX4 and generated test songs. They need Node.js, Python 3 with numpy, and ffmpeg. The song-splitting tests use a tiny stand-in for the AI model with the same inputs and outputs ([`tests/mock-model.js`](tests/mock-model.js)), and run ONNX Runtime Web from `node_modules`, so they don't download anything. The lyrics tests use a stand-in LRCLIB server and a stand-in speech AI that "hears" given words, with made-up lyrics. The match tests use made-up songs with known tempos, keys, sections and vocals. The Spotify tests use a stand-in Spotify, with the real sign-in page.
+The tests run the pages in headless Chrome with a simulated FLX4 and generated test songs. They need Node.js, Python 3 with numpy, and ffmpeg. The song-splitting tests use a tiny stand-in for the AI model with the same inputs and outputs ([`tests/mock-model.js`](tests/mock-model.js)), and run ONNX Runtime Web from `node_modules`, so they don't download anything. The lyrics tests use a stand-in LRCLIB server and a stand-in speech AI that "hears" given words, with made-up lyrics. The match tests use made-up songs with known tempos, keys, sections and vocals. The Spotify tests use a stand-in Spotify, with the real sign-in page. The DJ score tests play out blends on simulated decks, use a tiny stand-in for the listening AI ([`tests/mock-yamnet.js`](tests/mock-yamnet.js)) and made-up songs and sets.
 
 ```
 npm install
@@ -154,5 +166,7 @@ Timed lyrics use:
 The app doesn't come with any lyrics.
 
 The match score finds keys by comparing a song's notes with David Temperley's key profiles (from the Kostka-Payne corpus), and measures loudness the way ITU-R BS.1770 does.
+
+The DJ score's listening AI is [YAMNet](https://github.com/tensorflow/models/tree/master/research/audioset/yamnet) by Google (Apache-2.0), trained on Google's AudioSet, as the ONNX export by audiojs ([audiojs/yamnet](https://huggingface.co/audiojs/yamnet), Apache-2.0), pinned to one version and checked by its SHA-256. ONNX Runtime Web runs it. Its input is computed the way YAMNet's own code does it.
 
 The Spotify tab gets playlist and song details from the [Spotify Web API](https://developer.spotify.com/documentation/web-api), and every song links back to Spotify. Spotify is a trademark of Spotify AB; this project isn't made or endorsed by Spotify.

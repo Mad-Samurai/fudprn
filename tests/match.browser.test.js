@@ -113,7 +113,7 @@ const server = http.createServer((req, res) => {
   // ======================================================================================= Chrome
   console.log('-- measuring songs: on the decks and with Analyze all');
   let { ctx, page, errs } = await open();
-  check('page loaded without errors, header says step 7', errs.length === 0 && /step 7/.test(await page.textContent('h1')), errs);
+  check('page loaded without errors, header says step 8', errs.length === 0 && /step 8/.test(await page.textContent('h1')), errs);
   check('the library has Key, Energy and Match columns and an Analyze all button',
     (await page.evaluate(() => [...document.querySelectorAll('.thead span')].map((s) => s.textContent).join(','))) === 'Title,Artist,BPM,Key,Energy,Time,Match' && !(await hidden(page, 'btnAnaAll')));
   check('the Match panel: a pair card, and Next song and Mashups tabs', await page.evaluate(() => !!document.getElementById('pairCard') && [...document.querySelectorAll('#mxTabs button')].map((b) => b.textContent).join(',') === 'Next song,Mashups'));
